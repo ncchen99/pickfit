@@ -1,0 +1,897 @@
+{
+  "schema_version": "software.v1",
+  "slug": "openany-mcp",
+  "repo_id": "gh:1444262158",
+  "name": "OpenAny MCP",
+  "summary": "Remote MCP server that lets AI agents search and call thousands of third-party APIs and AI models, with pay-per-call execution.",
+  "aliases": [],
+  "status": "listed",
+  "status_reason": null,
+  "category": "mcp_server",
+  "kind": "mcp_server_or_agent_plugin",
+  "audience": "end_user",
+  "maturity": null,
+  "tags": [
+    "dsh-plugin",
+    "gemini-cli-extension"
+  ],
+  "use_cases": [
+    "fetch recent tweets from a user",
+    "look up backlinks for a domain",
+    "get the price of bitcoin",
+    "look up a company's registration",
+    "get the latest CPI figure"
+  ],
+  "alternatives_to": [],
+  "features": [
+    "search APIs and AI models by keyword",
+    "execute a selected API or model call",
+    "view live catalog counts by category",
+    "inspect an API's details and price"
+  ],
+  "capabilities": [
+    {
+      "label": "Access thousands of APIs through one MCP endpoint",
+      "area": "integrations"
+    },
+    {
+      "label": "Search models and APIs by keyword",
+      "area": "tools"
+    },
+    {
+      "label": "Report live catalog counts",
+      "area": "tools"
+    },
+    {
+      "label": "Inspect one model or API details",
+      "area": "tools"
+    },
+    {
+      "label": "Execute an API or model call",
+      "area": "tools"
+    },
+    {
+      "label": "Check prices without an API key",
+      "area": "pricing"
+    },
+    {
+      "label": "Call AI models for chat, image, video, audio",
+      "items": [
+        "GPT",
+        "Claude",
+        "Gemini",
+        "DeepSeek",
+        "Qwen",
+        "Kimi",
+        "GLM",
+        "MiniMax",
+        "Midjourney",
+        "FLUX",
+        "Nano Banana",
+        "Seedream",
+        "GPT Image",
+        "Veo",
+        "Kling",
+        "Seedance",
+        "Hailuo",
+        "Wan"
+      ],
+      "area": "models"
+    },
+    {
+      "label": "Query crypto and on-chain data",
+      "items": [
+        "CoinGecko",
+        "DefiLlama",
+        "DexScreener",
+        "GeckoTerminal",
+        "Hyperliquid",
+        "Polymarket",
+        "Jupiter",
+        "Uniswap",
+        "GoPlus",
+        "RugCheck"
+      ],
+      "area": "data sources"
+    },
+    {
+      "label": "Use SEO, search and scraping APIs",
+      "items": [
+        "DataForSEO",
+        "Serper",
+        "Tavily",
+        "You.com",
+        "web scraping"
+      ],
+      "area": "data sources"
+    },
+    {
+      "label": "Fetch social media content",
+      "items": [
+        "X/Twitter",
+        "TikTok",
+        "Wikipedia"
+      ],
+      "area": "data sources"
+    },
+    {
+      "label": "Look up company and lead data",
+      "items": [
+        "Hunter",
+        "Crustdata",
+        "QCC company registry"
+      ],
+      "area": "data sources"
+    },
+    {
+      "label": "Retrieve finance and macro data",
+      "items": [
+        "FRED",
+        "Financial Datasets"
+      ],
+      "area": "data sources"
+    },
+    {
+      "label": "Query legal data from PKULaw",
+      "items": [
+        "PKULaw"
+      ],
+      "area": "data sources"
+    },
+    {
+      "label": "Use full catalog of per-API tools",
+      "area": "tools"
+    },
+    {
+      "label": "Install as plugin in agent clients",
+      "items": [
+        "Claude Code",
+        "Cursor",
+        "Codex",
+        "Pi",
+        "Hermes",
+        "OpenClaw",
+        "DeepSeek Harness",
+        "Gemini CLI",
+        "Google Antigravity"
+      ],
+      "area": "integrations"
+    }
+  ],
+  "why_worth_it": null,
+  "homepage": "https://openany.si",
+  "repo": {
+    "url": "https://github.com/openanysi/openany-mcp",
+    "full_name": "openanysi/openany-mcp",
+    "created_at": "2026-11-03T12:30:07Z",
+    "archived": false
+  },
+  "platforms": [],
+  "prerequisites": {
+    "runtimes": [],
+    "system_packages": [],
+    "gpu": null,
+    "apple_silicon_only": null,
+    "min_ram_gb": null,
+    "network": "required",
+    "api_keys": [
+      "OpenAny API key (only for run_api)"
+    ]
+  },
+  "install": {
+    "macos": null,
+    "linux": null,
+    "windows": null
+  },
+  "pricing": {
+    "model": "freemium",
+    "note": null
+  },
+  "open_source": true,
+  "license": "MIT",
+  "processing": "cloud",
+  "last_release": null,
+  "verification": {
+    "level": "unverified",
+    "unverified_reason": "needs_toolchain",
+    "checked_at": "2026-11-26T20:19:57.321930+08:00",
+    "runs": [
+      {
+        "id": "verify-openany-mcp-20261126-201937-e15e",
+        "level": "unverified",
+        "unverified_reason": "needs_toolchain",
+        "os": "linux",
+        "arch": "x86_64",
+        "method": "sandbox",
+        "runner": "modal-gvisor",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-11-26T20:19:57.321930+08:00",
+        "tool_version": null,
+        "install_method": null,
+        "replayed": false,
+        "steps": [],
+        "smoke_tests": [],
+        "pitfalls": [
+          {
+            "readme_said": "Install via claude/gemini/codex plugin commands pointing at https://mcp.openany.si",
+            "actually_needed": "Those plugins only register the hosted remote endpoint in a client (claude, gemini and codex are not installed here). They start no local server. Running the server locally means building the Go 1.25 module in cmd/ and giving it Postgres (pgx).",
+            "kind": "note"
+          }
+        ],
+        "blocking_error": null,
+        "judge": null,
+        "evidence": {
+          "trace_path": "runs/verify/verify-openany-mcp-20261126-201937-e15e/report.json",
+          "log_path": null,
+          "screenshot_paths": [],
+          "evidence_url": null
+        },
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.127437
+      }
+    ]
+  },
+  "mcp": {
+    "transports": [
+      "streamable_http"
+    ],
+    "launch_command": null,
+    "client_configs": [
+      {
+        "client": "generic_json",
+        "snippet": "{\n  \"mcpServers\": {\n    \"openany\": {\n      \"url\": \"https://mcp.openany.si\",\n      \"headers\": {\n        \"Authorization\": \"Bearer ${OPENANY_API_KEY}\"\n      }\n    }\n  }\n}"
+      }
+    ],
+    "env_vars": [
+      {
+        "name": "OPENANY_API_KEY",
+        "required": false,
+        "purpose": "OpenAny API key for run_api calls"
+      }
+    ],
+    "tools": [
+      "openany_overview",
+      "search_apis",
+      "get_api",
+      "run_api"
+    ]
+  },
+  "security": {
+    "version": "sec.v2",
+    "status": "clean",
+    "unchecked_reason": null,
+    "sources": [
+      "github.com/openanysi/openany-mcp@86218bc072b5",
+      "go.mod",
+      "providers/js/openany-ai-sdk-provider/package-lock.json",
+      "providers/python/langchain-openany/uv.lock"
+    ],
+    "packages_checked": 95,
+    "findings_total": 0,
+    "advisories_total": 0,
+    "findings": [],
+    "database": "OSV.dev",
+    "checked_at": "2026-11-26T20:20:05+08:00",
+    "observation": {
+      "scanner": "pickfit-security",
+      "scanner_version": "sec.v2",
+      "target": "repo_lockfile",
+      "commit": "86218bc072b5d51d8f50c64e115f57c7166f775c",
+      "run_id": null,
+      "tool_version": null,
+      "artifact_sha256": [],
+      "packages": {
+        "go": 15,
+        "npm": 46,
+        "pypi": 34
+      },
+      "scopes": {
+        "runtime": 58,
+        "peer": 3,
+        "dev": 34
+      },
+      "advisories_fetched_at": "2026-11-26T20:20:05+08:00",
+      "kev_catalog": "2026.11.25",
+      "epss_date": "2026-11-26",
+      "findings_total": 3,
+      "details": "security/openany-mcp.json",
+      "details_sha256": "dfae8629afb557b0414fd8ada84f047f4a991d69cdadd4bba206e7156b23d180"
+    },
+    "assessment": {
+      "level": "none",
+      "policy_version": "sec.v2",
+      "reasons": [],
+      "counts": {},
+      "uncounted": 3,
+      "assessed_at": "2026-11-26T20:20:05+08:00"
+    },
+    "coverage": {
+      "state": "complete",
+      "target": "repo_lockfile",
+      "packages_found": 95,
+      "packages_checked": 95,
+      "components": [
+        {
+          "ecosystem": "go",
+          "component": "go.mod",
+          "status": "scanned",
+          "packages": 15,
+          "gaps": []
+        },
+        {
+          "ecosystem": "npm",
+          "component": "providers/js/openany-ai-sdk-provider/package-lock.json",
+          "status": "scanned",
+          "packages": 46,
+          "gaps": []
+        },
+        {
+          "ecosystem": "pypi",
+          "component": "providers/python/langchain-openany/uv.lock",
+          "status": "scanned",
+          "packages": 34,
+          "gaps": []
+        }
+      ],
+      "gaps": []
+    }
+  },
+  "scores": {
+    "formula_version": "b3.v8",
+    "computed_at": "2026-11-26T20:20:05+08:00",
+    "quality": {
+      "total": 66.2,
+      "raw_total": 66.2,
+      "confidence": 0.4,
+      "cap": null,
+      "cap_reason": null,
+      "components": {
+        "sandbox_verification": {
+          "score": null,
+          "weight": 20.0
+        },
+        "install_docs": {
+          "score": 0.75,
+          "weight": 25.0
+        },
+        "maintenance": {
+          "score": 0.35,
+          "weight": 10.0
+        },
+        "engineering_hygiene": {
+          "score": 0.85,
+          "weight": 5.0
+        },
+        "responsiveness": {
+          "score": null,
+          "weight": 10.0
+        },
+        "usage_outcomes": {
+          "score": null,
+          "weight": 10.0
+        },
+        "feature_results": {
+          "score": null,
+          "weight": 20.0
+        }
+      },
+      "security": {
+        "level": "none",
+        "basis": "assessment",
+        "effect": "none",
+        "deduction": 0.0
+      }
+    },
+    "popularity": {
+      "score": 7.3,
+      "signals": {
+        "stars": 1,
+        "monthly_downloads": null,
+        "forks": 0,
+        "dependents": null,
+        "release_downloads": null,
+        "hn_top_score": 0,
+        "registries_count": 0
+      },
+      "age_days": 22,
+      "packages": []
+    },
+    "treasure": {
+      "is_treasure": false,
+      "value": 61.37,
+      "blocked_by": "unverified"
+    },
+    "docs_rubric": {
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:57.339159+08:00",
+      "sources_sha": "c5f690d8baa20c45fe033ebe4f48a00656a66dcd4b1c56a4edc1b38569b385bd",
+      "items": {
+        "what_it_does": {
+          "score": 2,
+          "quote": "OpenAny is the B2A (business to agent) marketplace. Add one MCP endpoint, https://mcp.openany.si, and your agent can find and use 4,400+ APIs and 168+ AI models."
+        },
+        "who_it_is_for": {
+          "score": 1,
+          "quote": "Try a real task: recent tweets from a user, backlinks for a domain, the price of bitcoin, a company's registration, the latest CPI, or an image."
+        },
+        "prerequisites": {
+          "score": 1,
+          "quote": "Searching and checking prices is free with no key. You only need an OpenAny API key to run a call, and you pay per call."
+        },
+        "install_per_os": {
+          "score": 2,
+          "quote": "claude plugin marketplace add openanysi/openany-mcp --scope user\nclaude plugin install openany@openanysi --scope user"
+        },
+        "first_run_example": {
+          "score": 1,
+          "quote": "2. Ask: \"What can OpenAny do for me?\""
+        },
+        "config_and_keys": {
+          "score": 2,
+          "quote": "`Authorization: Bearer <OpenAny API key>` is optional. Only `run_api` needs it."
+        },
+        "troubleshooting_uninstall": {
+          "score": 2,
+          "quote": "claude plugin uninstall openany@openanysi --scope user"
+        },
+        "license_and_platforms": {
+          "score": 1,
+          "quote": "[MIT](LICENSE). Copyright (c) 2026 Alephant AI LLC."
+        }
+      },
+      "unquoted": [],
+      "input_sha": "34512706ae101cd229b6cd78f9eac7846f8c9925d542063370fdcbb8116af232",
+      "prompt_version": "rubric-p1",
+      "renderer_version": "r1",
+      "grader": "anthropic"
+    },
+    "inputs": {
+      "version": "inputs.v1",
+      "github": {
+        "source": "pipeline_db",
+        "fetched_at": "2026-11-26T20:19:16+08:00",
+        "stars": 1,
+        "forks": 0,
+        "open_issues": 1,
+        "created_at": "2026-11-03T12:30:07Z",
+        "pushed_at": "2026-11-26T02:36:33Z",
+        "releases": [],
+        "contributors": null,
+        "files": {
+          "count": 213,
+          "truncated": false,
+          "ci": ".github/workflows/provider-packages.yml",
+          "tests": "cmd/openany-mcp/main_test.go",
+          "changelog": null,
+          "lockfile": "go.sum"
+        }
+      },
+      "issues": {
+        "source": "github_live",
+        "fetched_at": "2026-11-26T20:19:57+08:00",
+        "items": [],
+        "pull_requests": 33,
+        "page_full": false
+      }
+    }
+  },
+  "outcomes": {
+    "external": {
+      "installed": 0,
+      "install_failed": 0,
+      "first_run_ok": 0,
+      "first_run_failed": 0,
+      "still_using": 0,
+      "replaced": 0,
+      "abandoned": 0
+    },
+    "eval": {
+      "installed": 0,
+      "install_failed": 0,
+      "first_run_ok": 0,
+      "first_run_failed": 0,
+      "still_using": 0,
+      "replaced": 0,
+      "abandoned": 0
+    },
+    "demo": {
+      "installed": 0,
+      "install_failed": 0,
+      "first_run_ok": 0,
+      "first_run_failed": 0,
+      "still_using": 0,
+      "replaced": 0,
+      "abandoned": 0
+    },
+    "dev": {
+      "installed": 0,
+      "install_failed": 0,
+      "first_run_ok": 0,
+      "first_run_failed": 0,
+      "still_using": 0,
+      "replaced": 0,
+      "abandoned": 0
+    },
+    "replaced_by": {},
+    "last_report_at": null,
+    "synced_at": null
+  },
+  "sources": [
+    {
+      "id": "github_api",
+      "kind": "github_api",
+      "url": "https://api.github.com/repos/openanysi/openany-mcp",
+      "fetched_at": "2026-11-26T20:19:19+08:00"
+    },
+    {
+      "id": "readme",
+      "kind": "readme",
+      "url": "https://github.com/openanysi/openany-mcp/blob/main/README.md",
+      "fetched_at": "2026-11-26T20:19:16+08:00"
+    }
+  ],
+  "evidence": [
+    {
+      "field": "/kind",
+      "source_id": "readme",
+      "quote": "**Transport:** Streamable HTTP, not legacy SSE.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/audience",
+      "source_id": "readme",
+      "quote": "Add https://mcp.openany.si to your MCP client.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/category",
+      "source_id": "readme",
+      "quote": "Add https://mcp.openany.si to your MCP client.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/summary",
+      "source_id": "readme",
+      "quote": "Add one MCP endpoint, https://mcp.openany.si, and your agent can find and use 4,400+ APIs and 168+ AI models.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/name",
+      "source_id": "readme",
+      "quote": "# OpenAny MCP",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/prerequisites/network",
+      "source_id": "readme",
+      "quote": "Connect to https://mcp.openany.si using Streamable HTTP.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/prerequisites/api_keys/0",
+      "source_id": "readme",
+      "quote": "Only `run_api` needs an OpenAny API key.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/repo",
+      "source_id": "github_api",
+      "quote": null,
+      "method": "api",
+      "model": null,
+      "checked_at": "2026-11-26T20:19:19+08:00"
+    },
+    {
+      "field": "/license",
+      "source_id": "github_api",
+      "quote": null,
+      "method": "api",
+      "model": null,
+      "checked_at": "2026-11-26T20:19:19+08:00"
+    },
+    {
+      "field": "/open_source",
+      "source_id": "github_api",
+      "quote": null,
+      "method": "rule",
+      "model": null,
+      "checked_at": "2026-11-26T20:19:19+08:00"
+    },
+    {
+      "field": "/homepage",
+      "source_id": "github_api",
+      "quote": null,
+      "method": "api",
+      "model": null,
+      "checked_at": "2026-11-26T20:19:19+08:00"
+    },
+    {
+      "field": "/tags",
+      "source_id": "github_api",
+      "quote": null,
+      "method": "api",
+      "model": null,
+      "checked_at": "2026-11-26T20:19:19+08:00"
+    },
+    {
+      "field": "/use_cases/0",
+      "source_id": "readme",
+      "quote": "recent tweets from a user",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/use_cases/1",
+      "source_id": "readme",
+      "quote": "backlinks for a domain",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/use_cases/2",
+      "source_id": "readme",
+      "quote": "the price of bitcoin",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/use_cases/3",
+      "source_id": "readme",
+      "quote": "a company's registration",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/use_cases/4",
+      "source_id": "readme",
+      "quote": "the latest CPI",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/features/0",
+      "source_id": "readme",
+      "quote": "`search_apis`: Find OpenAny models and APIs by keywords",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/features/1",
+      "source_id": "readme",
+      "quote": "`run_api`: Execute one selected OpenAny API, or send one selected model to chat completions",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/features/2",
+      "source_id": "readme",
+      "quote": "`openany_overview` reports live catalog counts.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/features/3",
+      "source_id": "readme",
+      "quote": "`get_api`: Read one model or API selected from search_apis.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/pricing",
+      "source_id": "github_api",
+      "quote": "Browse free; pay per call.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/processing",
+      "source_id": "readme",
+      "quote": "Requests and\ntool inputs are sent to OpenAny and leave the machine.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/mcp/transports",
+      "source_id": "readme",
+      "quote": "**Transport:** Streamable HTTP, not legacy SSE.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/mcp/client_configs/0",
+      "source_id": "readme",
+      "quote": "{\n  \"mcpServers\": {\n    \"openany\": {\n      \"url\": \"https://mcp.openany.si\",\n      \"headers\": {\n        \"Authorization\": \"Bearer ${OPENANY_API_KEY}\"\n      }\n    }\n  }\n}",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/mcp/env_vars/0",
+      "source_id": "readme",
+      "quote": "OPENANY_API_KEY",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/mcp/tools/0",
+      "source_id": "readme",
+      "quote": "**Tools:** `openany_overview`, `search_apis`, `get_api`, `run_api`.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/mcp/tools/1",
+      "source_id": "readme",
+      "quote": "**Tools:** `openany_overview`, `search_apis`, `get_api`, `run_api`.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/mcp/tools/2",
+      "source_id": "readme",
+      "quote": "**Tools:** `openany_overview`, `search_apis`, `get_api`, `run_api`.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/mcp/tools/3",
+      "source_id": "readme",
+      "quote": "**Tools:** `openany_overview`, `search_apis`, `get_api`, `run_api`.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:19:31+08:00"
+    },
+    {
+      "field": "/capabilities/0/label",
+      "source_id": "readme",
+      "quote": "Add one MCP endpoint, https://mcp.openany.si, and your agent can find and use 4,400+ APIs and 168+ AI models.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:20:21+08:00"
+    },
+    {
+      "field": "/capabilities/1/label",
+      "source_id": "readme",
+      "quote": "`search_apis`: Find OpenAny models and APIs by keywords and optional kind (api, model, or all; default all), provider, category, data_platform, data_product or capability.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:20:21+08:00"
+    },
+    {
+      "field": "/capabilities/2/label",
+      "source_id": "readme",
+      "quote": "`openany_overview` reports live catalog counts.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:20:21+08:00"
+    },
+    {
+      "field": "/capabilities/3/label",
+      "source_id": "readme",
+      "quote": "`get_api`: Read one model or API selected from search_apis.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:20:21+08:00"
+    },
+    {
+      "field": "/capabilities/4/label",
+      "source_id": "readme",
+      "quote": "`run_api`: Execute one selected OpenAny API, or send one selected model to chat completions, with the caller's current credentials.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:20:21+08:00"
+    },
+    {
+      "field": "/capabilities/5/label",
+      "source_id": "readme",
+      "quote": "Searching and checking prices is free with no key.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:20:21+08:00"
+    },
+    {
+      "field": "/capabilities/6/label",
+      "source_id": "readme",
+      "quote": "Models include chat and reasoning (GPT, Claude, Gemini, DeepSeek, Qwen, Kimi, GLM, MiniMax), image (Midjourney, FLUX, Nano Banana, Seedream, GPT Image), video (Veo, Kling, Seedance, Hailuo, Wan) and audio.",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:20:21+08:00"
+    },
+    {
+      "field": "/capabilities/7/label",
+      "source_id": "readme",
+      "quote": "Crypto & on-chain (650): CoinGecko, DefiLlama, DexScreener, GeckoTerminal, Hyperliquid, Polymarket, Jupiter, Uniswap, GoPlus, RugCheck",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:20:21+08:00"
+    },
+    {
+      "field": "/capabilities/8/label",
+      "source_id": "readme",
+      "quote": "SEO, search & scraping (950): DataForSEO, Serper, Tavily, You.com, web scraping",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:20:21+08:00"
+    },
+    {
+      "field": "/capabilities/9/label",
+      "source_id": "readme",
+      "quote": "Social & content (1,247 APIs): X/Twitter, TikTok and other platforms, Wikipedia",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:20:21+08:00"
+    },
+    {
+      "field": "/capabilities/10/label",
+      "source_id": "readme",
+      "quote": "Company & leads (308): Hunter, Crustdata, QCC company registry",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:20:21+08:00"
+    },
+    {
+      "field": "/capabilities/11/label",
+      "source_id": "readme",
+      "quote": "Finance & macro (77): FRED, Financial Datasets",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:20:21+08:00"
+    },
+    {
+      "field": "/capabilities/12/label",
+      "source_id": "readme",
+      "quote": "Legal (37): PKULaw",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:20:21+08:00"
+    },
+    {
+      "field": "/capabilities/13/label",
+      "source_id": "readme",
+      "quote": "It exposes 3,268 per-API tools across 45 providers",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:20:21+08:00"
+    },
+    {
+      "field": "/capabilities/14/label",
+      "source_id": "readme",
+      "quote": "Install this repository as a Gemini CLI extension:",
+      "method": "model",
+      "model": "claude-opus-5-5",
+      "checked_at": "2026-11-26T20:20:21+08:00"
+    }
+  ],
+  "first_seen_at": "2026-11-26T20:19:16+08:00",
+  "updated_at": "2026-11-26T20:20:21+08:00"
+}
