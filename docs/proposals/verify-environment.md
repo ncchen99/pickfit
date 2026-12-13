@@ -46,7 +46,7 @@ gui_only 3, model_too_large 1.
 | L5 root, Docker, toolchain | 5 (74) | This branch: the root VM in watch reruns, Docker and toolchain on request | EC2 |
 | L6 display and hardware | 6 (129) | This branch: display on request; see section 4 for camera and speaker | none |
 | L7 GPU and resources | 7 (96) | This branch: a T4 rerun with 16 GB memory and 8 GB disk | Modal GPU |
-| L8 verdict and replay | 8 (749) | Raise the "too long for the record" limit; review the 454 not_shown notes; diff the agent box and the fresh box for the 49 replay failures | none |
+| L8 verdict and replay | 8 (749) | Done in code (3b): long checks kept, unsupported claims sent back, replay output kept. Left: re-judge or re-run the 454 not_shown (most are help, status or empty outputs from runs before 11/16) | model calls for a re-judge |
 | L9 tool faults | 9 (16) | Report upstream | none |
 | L10 other OS | 10 and the not_run macOS/Windows records | The tart (mac) and Windows lanes already exist | Mac rent, EC2 |
 
@@ -74,6 +74,29 @@ L8 is the largest and needs no cloud credit, so it can start first. L1 and L2 to
   stops a ticket at US$0.20 and everything at US$5 a UTC day, and allows 20 requests a minute per ticket. Without
   `PICKFIT_LLM_PROXY_URL` and `PICKFIT_LLM_PROXY_SECRET` the provider refuses and points the agent to Ollama.
   Anthropic's Messages API only; OpenAI-style tools use Ollama.
+
+## 3b. Second round (12/13): what needs no credit
+
+What could be fixed in code without a run. None of it changes a stored record: each takes effect on the next run.
+
+- **Long checks are kept** (`result.fold_check`). A passing check over 500 characters that cannot be split at `&&`
+  used to be dropped ("too long for the record", 25 features, 12 of them after 11/16 although the guide warned).
+  Now an example check becomes a setup step that writes it to `~/.pickfit/checks/<hash>.sh` and the command
+  `bash ~/.pickfit/checks/<hash>.sh`; a probe tool call keeps its probe line and moves `--args` into a JSON file
+  passed with the new `mcp_probe --args-file`. Kinds the replay reads from the command text (version, generation,
+  a launch, an operation, a listen, a handshake) are never folded.
+- **Unsupported feature claims go back to the agent once** (`agent.py` finish). Until now finish went back only for
+  the level or for features not reported at all, so a claim the log did not support ended the run with commands
+  left: 123 "did not pass in the log" and 63 "no failed check in the log". Now these, a checked feature whose every
+  check prints only a usage text or nothing (`features.weak_check`), and a feature left not_attempted with 3 or more
+  commands to spare (381 never tried) are listed in one send-back. Install-only runs are left alone.
+- **A replay failure keeps what the fresh box printed** (`features.coverage`). The 40 "did not pass again in a fresh
+  box" features say only that; the note now ends with the fresh box's output, so the cause can be read later.
+- **The confidence test that failed on main** (`tests/test_coverage.py`) now applies b3.v8's new-record discount
+  (`score.new_confidence`, 0.85 while standing is "new"), which web.v1 does not have. The stored records were right.
+
+Not done here, because it needs a run or a person: re-judging the 454 not_shown features (a model call each),
+re-running the 52 install-only records, and anything in section 4 that needs a new box image.
 
 ## 4. Hardware audit
 
