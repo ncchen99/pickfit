@@ -132,3 +132,17 @@ Proposed next, not in this branch because each touches the box image or `limits.
 | E6 | Re-run 10 GPU records on a T4 and check 16 GB memory and 8 GB disk are enough | about US$15 |
 
 Total under US$45, within the US$150 cap set earlier.
+
+## 6. What is left, and all of it costs credit (12/13)
+
+| Item | Records | Estimate | Why |
+|---|---:|---:|---|
+| Pilot E1-E6 (section 5) | about 60 | under US$45 | proves the branch on real boxes first |
+| Sample re-run with this branch | 50 | about US$13 | measures how much the send-back and the long-check fold recover before spending more |
+| Re-run the rest of category 8 (not_shown, unsupported claims, replay, too long) | 360 | about US$90 | the stored outputs are only 300-character excerpts, so a re-judge without a re-run is not possible |
+| Re-run records with features never tried | 144 | about US$36 | |
+| Re-run the install-only records | 52 | about US$13 | |
+
+The three re-runs overlap: 528 records in all, about US$130. The estimate is the past model cost per record (mean
+US$0.14 over 1,087 runs, mostly Muse Spark) plus about US$0.11 of sandbox time for the agent's box and the fresh box;
+Anthropic models may cost more or less per run.
