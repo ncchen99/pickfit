@@ -396,11 +396,15 @@ def coverage(resolved: list[dict[str, Any]], smoke_index: dict[int, int], smoke:
             if held:
                 checks.append(FeatureCheck(feature=name, status="checked", smoke_tests=held))
                 continue
-            kept = any(cid in smoke_index for cid in item["command_ids"])
+            kept = [smoke[smoke_index[cid]] for cid in item["command_ids"] if cid in smoke_index]
             why = "did not pass again in a fresh box" if kept else "is too long for the record"
             notes.append(f"feature {name!r}: its check {why}")
+            # What the fresh box printed: 40 such features in data/software say only that it failed, so the cause
+            # (a file an uncited command wrote, the network being off, a service not started) cannot be read back.
+            seen = next((t.observed_excerpt for t in kept if t.observed_excerpt), None)
             checks.append(FeatureCheck(feature=name, status="not_checked", reason="other",
-                                       note=f"its check passed in the agent's box but {why}"))
+                                       note=_clip(f"its check passed in the agent's box but {why}"
+                                                  + (f"; the fresh box showed: {seen}" if seen else ""))))
         elif status == "test_failed":
             held: list[int] = []
             excerpt = None

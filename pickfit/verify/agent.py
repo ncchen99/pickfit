@@ -77,6 +77,7 @@ DEFAULT_COMMAND_TIMEOUT_S = 300
 BACKGROUND_WAIT_S = 90
 MAX_NUDGES = 2
 MAX_FINISH_RETRIES = 1  # a finish the log does not support goes back to the model once
+MIN_LEFT_TO_TRY = 3  # commands left at finish for a feature reported not_attempted to go back once
 WRAP_UP_SECONDS = 90  # leave this much of the time limit for the finish-only turn
 OPERATE_RESERVE_S = 300  # operate_gui: the operator's turns take minutes; none starts without them
 OPERATE_MAX, OPERATE_PER_FEATURE = 6, 2  # operate_gui calls per run, and per listed feature
@@ -1284,7 +1285,13 @@ class VerifyAgent:
             # 12/13: the run ended with commands left that could have checked them.
             demoted = [f"F{f.number} {f.feature} ({'; '.join(f.problems)})" for f in resolved
                        if f.problems and f.status == "not_checked" and f.claimed in ("checked", "test_failed")]
-            weak = demoted + feature_checks.weak_features(resolved, self.report.commands)
+            # A feature left not_attempted while commands remain (381 features in data/software were never tried,
+            # 301 of them with no note) is either worth one check or has a reason this box cannot give it.
+            may_try = left >= MIN_LEFT_TO_TRY and self.limits.max_operations > 0  # 0: an install-only run
+            skipped = [f"F{f.number} {f.feature} (reported not_attempted with {left} commands left)"
+                       for f in resolved if may_try and f.claimed == "not_checked"
+                       and f.reason == "not_attempted" and f.note != "install-only run"]
+            weak = demoted + feature_checks.weak_features(resolved, self.report.commands) + skipped
             if weak and left > 0:
                 self.finish_retries += 1
                 self._say(f"  finish sent back once: {len(weak)} feature(s) the log does not show")

@@ -852,8 +852,8 @@ def test_a_stand_in_endpoint_marks_the_run_and_leaves_a_model_endpoint_grant(tmp
         return Provided(True, f"OPENAI_BASE_URL={url}", markers=(url,), usd=0.0 if ask.name == "stand-in" else 0.2)
 
     features = [{"feature": 1, "status": "checked", "command_ids": [4], "reason": None, "failure": None, "note": ""},
-                {"feature": 2, "status": "not_checked", "command_ids": [], "reason": "not_attempted",
-                 "failure": None, "note": ""}]
+                {"feature": 2, "status": "not_checked", "command_ids": [], "reason": "needs_display",
+                 "failure": None, "note": "no browser in the box"}]  # not_attempted with commands left goes back
     feature_judge = judge_answer({"features": [{"number": 1, "verdict": "shows_it_working", "why": "an arrow"}]})
     for name, fidelity, boxes in (("openai", "compatible", Boxes()), ("stand-in", "stand_in", Boxes(services=True))):
         replies = [*work(request("model_endpoint", name), features=features), judge_answer(), feature_judge]

@@ -294,6 +294,7 @@ def test_a_check_that_does_not_pass_again_in_the_fresh_box_does_not_cover(tmp_pa
     assert run.level == "function"  # the README example still holds the level
     themes = by_name(run)["switch color themes"]
     assert (themes.status, themes.reason) == ("not_checked", "other")
+    assert "the fresh box showed: Error: themes directory missing" in themes.note
     assert by_name(run)["render a graph as ASCII art"].status == "checked"
 
 
@@ -618,3 +619,10 @@ def test_the_guide_says_what_a_feature_check_must_print():
                   "a list of tools or settings", "`echo done`", "something to find or change",
                   "--color=always", "longer than 500 characters cannot be kept", "up to 4000 characters"):
         assert words in GUIDE, words
+
+
+def test_a_feature_left_not_attempted_with_commands_to_spare_goes_back_once(tmp_path: Path):
+    skipped = [*REPORTED[:2], feature(3, "not_checked", reason="not_attempted", note="")]
+    outcome, lines = verify(tmp_path, [*turns(skipped), as_it_is(skipped), *judges()], Boxes(script(), script()))
+    assert "  finish sent back once: 1 feature(s) the log does not show" in lines
+    assert by_name(outcome.run)["show the graph in a browser"].reason == "not_attempted"  # kept when sent again
