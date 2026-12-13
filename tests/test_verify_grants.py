@@ -115,9 +115,9 @@ def request(kind: str, name: str, why: str = "the tool needs it") -> tuple[str, 
 # ---------------------------------------------------------------- the policy table
 
 
-def test_the_repository_policy_is_off_and_names_only_what_pickfit_has():
+def test_the_repository_policy_is_on_and_names_only_what_pickfit_has():
     held = load_policy()
-    assert held.enabled is False  # the agent gets the tool only once the table is switched on
+    assert held.enabled is True  # switched on (念誠, 12/13): the agent asks for what it needs and pickfit answers
     assert (held.max_escalations, held.max_requests_per_run) == (2, 6)
     assert 0 < held.rerun_reserve_usd < held.max_usd_per_record
     # One record's spending limit is the loop's limit for one item (loop/budget.json, US$5.00: 念誠, 11/21).
@@ -152,7 +152,8 @@ def test_the_policy_file_can_be_named_by_the_environment(tmp_path: Path, monkeyp
 ])
 def test_a_policy_with_something_pickfit_does_not_have_is_refused(change: dict[str, Any], said: str):
     data = table()
-    data["rules"][0] = {**data["rules"][0], **change}
+    first = next(n for n, r in enumerate(data["rules"]) if "box" not in r)  # a rule that names no box yet
+    data["rules"][first] = {**data["rules"][first], **change}
     with pytest.raises(ValueError, match=said):
         parse_policy(data)
 
@@ -214,8 +215,8 @@ def test_refused_names_the_reason_code_pickfit_already_has():
     assert refused("test_identity", "notion")[0] == "needs_account"  # the policy never gives it
     assert refused("extra_machine", "second-node")[0] == "needs_more_resources"
     assert refused("service", "kafka") == (
-        "needs_service", "pickfit runs no such service; it has postgres, redis, mysql, http-mock, smtp, aws, git and "
-                         "llm-stub")
+        "needs_service", "pickfit runs no such service; it has ollama, postgres, redis, mysql, http-mock, smtp, aws, "
+                         "git and llm-stub")
     assert refused("model_endpoint", "openai") == ("needs_account", "pickfit cannot give this yet")  # no provider
     assert refused("root", "sudo")[0] == "needs_root"  # no root box on this runner
     assert refused("system_package", "not-a-package") == (
@@ -302,8 +303,9 @@ def test_providers_are_registered_by_kind_and_a_name_may_have_its_own():
         providers.register("kernel_module", lambda b, ask: Provided(True))
     held = default_providers()
     assert held.get("service") is pickfit_services and held.get("system_package") is not None
-    # The stand-in model endpoint has a provider; any other model endpoint is the billing proxy's, which is not built.
-    assert held.get("model_endpoint", "stand-in") is stand_in_model and held.get("model_endpoint", "openai") is None
+    # The stand-in model endpoint has a provider; any other model endpoint is the billing proxy's (llm_proxy.py).
+    from pickfit.verify.llm_proxy import proxy_model
+    assert held.get("model_endpoint", "stand-in") is stand_in_model and held.get("model_endpoint", "openai") is proxy_model
     # Root and a container engine are never a provider's to give: the box has them or the request is refused.
     assert held.get("root", "sudo") is None and held.get("container_engine", "docker") is None
 
@@ -460,7 +462,8 @@ def test_the_agent_has_the_tool_only_with_a_desk(tmp_path: Path):
 
 
 def test_a_switched_off_policy_gives_the_agent_no_tool(tmp_path: Path):
-    outcome, _, server = verify(tmp_path, [*work(), judge_answer()], Boxes(), policy=load_policy())
+    off = dataclasses.replace(load_policy(), enabled=False)
+    outcome, _, server = verify(tmp_path, [*work(), judge_answer()], Boxes(), policy=off)
     assert outcome.passed and outcome.grants == []
     assert "request_capability" not in [t["name"] for t in server.requests[0]["tools"]]
     assert not (outcome.evidence_dir / "grants.json").exists()  # a run with nothing given keeps its files as before
@@ -903,7 +906,8 @@ def test_a_run_whose_plan_installed_packages_records_them_once(tmp_path: Path):
     path = bare_record(tmp_path / "data")
     boxes = sysdeps.PackagedBoxes(make, ["libxcb1", "libc6", "tool.deb"], log=lambda s: None)
     # The repository's table, switched off: plan grants are recorded all the same.
-    outcome, _, server = verify(tmp_path, [*work(), judge_answer()], boxes, policy=load_policy(), write=True,
+    off = dataclasses.replace(load_policy(), enabled=False)
+    outcome, _, server = verify(tmp_path, [*work(), judge_answer()], boxes, policy=off, write=True,
                                 data_dir=path.parent)
     assert outcome.passed and outcome.run.replayed and outcome.written
     assert "request_capability" not in [t["name"] for t in server.requests[0]["tools"]]
@@ -951,7 +955,7 @@ def test_every_service_kind_has_a_rule_with_its_fidelity_and_its_url():
     # Each kind's URL, as pickfit-services prints it, shows one of its markers.
     urls = {"postgres": services.PG_URL, "redis": services.REDIS_URL, "http-mock": services.MOCK_URL,
             "mysql": services.MYSQL_URL, "smtp": services.SMTP_URL, "aws": services.AWS_URL,
-            "git": services.GIT_URL, "llm-stub": services.LLM_URL}
+            "git": services.GIT_URL, "llm-stub": services.LLM_URL, "ollama": services.OLLAMA_URL}
     assert set(urls) == set(services.KIND_NAMES)
     for kind, url in urls.items():
         assert any(marker in url for marker in held.rule("service", kind).markers), kind
@@ -987,7 +991,7 @@ def test_services_the_plan_started_are_recorded_like_postgres_and_redis():
         FakeBox(), "service", "smtp").answer == "rerun"
 
 
-def test_the_stand_in_model_endpoint_is_the_services_boxs_llm_stub():
+def test_the_stand_in_model_endpoint_is_the_services_boxs_llm_stub(monkeypatch: pytest.MonkeyPatch):
     started = {"pickfit-services start llm-stub": (0, f"llm-stub: {services.LLM_URL} (OpenAI-compatible)", "")}
     box = KindBox(started, services=True)
     desk = Desk(policy(), default_providers(), run_id=RUN_ID)
@@ -1020,10 +1024,12 @@ def test_the_stand_in_model_endpoint_is_the_services_boxs_llm_stub():
     down = KindBox({"pickfit-services start llm-stub": (1, "", "llm-stub did not start; its log: ...")}, services=True)
     refused = Desk(policy(), default_providers()).request(down, "model_endpoint", "stand-in")
     assert (refused.answer, refused.gap) == ("refused", "needs_account") and "did not start" in refused.message
-    # The billing proxy is not built: any other model endpoint has no provider, in any box.
+    # Any other model endpoint is the billing proxy's; on a machine without its address and secret it is refused.
+    monkeypatch.delenv("PICKFIT_LLM_PROXY_URL", raising=False)
+    monkeypatch.delenv("PICKFIT_LLM_PROXY_SECRET", raising=False)
     for other in (FakeBox(), KindBox(started, services=True)):
         proxy = Desk(policy(), default_providers()).request(other, "model_endpoint", "openai")
-        assert (proxy.answer, proxy.gap, proxy.message) == ("refused", "needs_account", "pickfit cannot give this yet")
+        assert (proxy.answer, proxy.gap) == ("refused", "needs_account") and "no metered model key" in proxy.message
 
 
 class PrivilegedBox(FakeBox):

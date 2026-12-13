@@ -1001,7 +1001,9 @@ class VerifyAgent:
         elif not box.display and limits.max_operations <= 0:
             self.instructions += MCP_INSTALL_ONLY_RULE if is_mcp(task) else CLI_INSTALL_ONLY_RULE
         if desk is not None:
-            self.instructions += CAPABILITY_RULES
+            from pickfit.verify.deps import PROMPT as DEPENDENCY_RULES
+
+            self.instructions += CAPABILITY_RULES + DEPENDENCY_RULES
             self.tools = with_requests(self.tools)
         self.commands_used = 0
         self.finish_retries = 0

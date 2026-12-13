@@ -702,7 +702,8 @@ def test_the_lanes_instances_share_the_two_slots_with_every_other_pickfit_machin
     root.close()
 
 
-def test_the_lane_takes_one_record_at_a_time_and_nothing_routes_to_it_yet():
+def test_the_lane_takes_one_record_at_a_time_and_nothing_routes_to_it_until_a_person_switches_it_on(
+        monkeypatch: pytest.MonkeyPatch):
     from pathlib import Path
 
     from pickfit import lanes
@@ -713,9 +714,13 @@ def test_the_lane_takes_one_record_at_a_time_and_nothing_routes_to_it_yet():
     assert lane.display is False and lane.name not in lanes.BOX_LANES and lane.name not in lanes.ALL_LANES
     made = lane.make_box(False)("run-1", "agent")
     assert isinstance(made, r.Ec2RootBox)
-    # A human runs the limits test on a real instance before anything is sent here automatically.
-    watch = (Path(lanes.__file__).parent / "watch.py").read_text(encoding="utf-8")
-    assert "root_vm_lane" not in watch and "rootvm" not in watch and "ec2_root" not in watch
+    # A human runs the limits test on a real instance before anything is sent here automatically: watch reruns a
+    # record in the root VM only once PICKFIT_ROOT_BOX is set on the machine (念誠, 12/13), and it is off by default.
+    from pickfit import watch
+    watch_text = (Path(lanes.__file__).parent / "watch.py").read_text(encoding="utf-8")
+    assert "root_vm_lane" not in watch_text and watch.ROOT_BOX_ENV == "PICKFIT_ROOT_BOX"
+    monkeypatch.delenv("PICKFIT_ROOT_BOX", raising=False)
+    assert watch.root_box_enabled() is False
 
 
 # -- the ledger and the price
