@@ -1279,6 +1279,23 @@ class VerifyAgent:
                         "exercise it, not_checked with the reason, or test_failed. "
                         + (f"You have {left} commands left to check one. " if left > 0 else "")
                         + "Then call finish again with the rest unchanged."), False
+            # A claim the log does not support (in data/software: 123 "did not pass in the log", 63 "no failed check
+            # in the log") and a checked feature whose checks show nothing (weak_features) went unremarked until
+            # 12/13: the run ended with commands left that could have checked them.
+            demoted = [f"F{f.number} {f.feature} ({'; '.join(f.problems)})" for f in resolved
+                       if f.problems and f.status == "not_checked" and f.claimed in ("checked", "test_failed")]
+            weak = demoted + feature_checks.weak_features(resolved, self.report.commands)
+            if weak and left > 0:
+                self.finish_retries += 1
+                self._say(f"  finish sent back once: {len(weak)} feature(s) the log does not show")
+                listed = "\n".join(f"- {line}" for line in weak)
+                return ("Not recorded yet: pickfit's command record does not show these features as reported, so "
+                        f"they will not count:\n{listed}\nYou have {left} commands left. For each, run one check "
+                        "that prints the feature's own result (its README example, with an input that has something "
+                        "to find or change; a failed check cited as test_failed must be a command that ran after the "
+                        "install and failed), cite it for the feature, and call finish again. A feature this box "
+                        "cannot exercise is not_checked with its reason. If no better check is possible, call finish "
+                        "again as it is."), False
         return "Recorded.", True
 
     def _dispatch(self, call: ToolCall, turn: int) -> str:

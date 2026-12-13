@@ -6,6 +6,8 @@ Written into each verification box (stdlib only, Python 3.8+) and run there:
     python3 ~/.pickfit/mcp_probe.py [--timeout S] [--call TOOL --args JSON] -- COMMAND [ARG ...]
     python3 ~/.pickfit/mcp_probe.py [--timeout S] [--call TOOL --args JSON] --url http://127.0.0.1:PORT/mcp
 
+--args-file PATH takes the same JSON object from a file (for arguments too long for the record).
+
 The second form talks streamable HTTP to a server already started (pickfit's agent starts it
 with run_background); the first starts the server itself over stdio.
 
@@ -515,9 +517,18 @@ def main(args: list[str]) -> int:
             if not re.match(r"^https?://(127\.0\.0\.1|localhost|\[::1\])(:\d{1,5})?(/[A-Za-z0-9_./-]*)?$", url):
                 print("usage: --url takes a local http://127.0.0.1:PORT/path the box started")
                 return 1
-        elif options[i] == "--args" and i + 1 < len(options):
+        elif options[i] in ("--args", "--args-file") and i + 1 < len(options):
+            # --args-file: the same JSON object read from a file, for arguments too long to keep in the record's
+            # command (result.fold_check writes the file in the check's setup)
             try:
-                call_args = json.loads(options[i + 1])
+                if options[i] == "--args-file":
+                    with open(os.path.expanduser(options[i + 1]), encoding="utf-8") as handle:
+                        call_args = json.load(handle)
+                else:
+                    call_args = json.loads(options[i + 1])
+            except OSError:
+                print(f"usage: --args-file cannot read {options[i + 1]!r}")
+                return 1
             except ValueError:
                 print("usage: --args takes a JSON object")
                 return 1
