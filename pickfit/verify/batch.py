@@ -41,7 +41,7 @@ from pickfit.ledger import TAIPEI, taipei_now
 from pickfit.meta import BULK_MODEL, OPEN_MODEL, PROD_MODEL
 from pickfit.schema import TOOL_KINDS, ExtractedFeatures, ExtractionResult, is_passed
 from pickfit.verify.plan import plan_for
-from pickfit.verify.task import VerifyTask
+from pickfit.verify.task import PriorRun, VerifyTask
 
 DONE_STATUSES = ("ok", "quotes_dropped")
 FEATURES_STATUS = "features"  # a features-only extraction (extract.py)
@@ -149,6 +149,41 @@ def record_slugs(data_dir: Path) -> dict[str, str]:
     return slugs
 
 
+def prior_runs(data_dir: Path) -> dict[str, PriorRun]:
+    """slug -> the record's latest run, for a re-run's head start (batch --prior).
+
+    Only the structured parts of pickfit's own record: the recorded install commands, the level, and the
+    features left unchecked with their reason codes. A run with no install steps and nothing left adds nothing.
+    """
+    found: dict[str, PriorRun] = {}
+    for path in sorted(data_dir.glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            run = ((data.get("verification") or {}).get("runs") or [])[-1]
+            steps = tuple(str(s["command"]) for s in run.get("steps") or []
+                          if isinstance(s, dict) and s.get("command"))
+            left = tuple((str(f["feature"]), str(f.get("reason") or f.get("status") or "other"))
+                         for f in run.get("features") or []
+                         if isinstance(f, dict) and f.get("feature") and f.get("status") != "checked")
+            if not steps and not left:
+                continue
+            found[data["slug"]] = PriorRun(level=str(run.get("level") or "unknown"),
+                                           checked_at=str(run.get("checked_at") or "")[:10],
+                                           runner=run.get("runner"), steps=steps, left=left)
+        except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError):
+            continue
+    return found
+
+
+def fit_prior(prior: PriorRun, ex: ExtractionResult) -> PriorRun:
+    """The prior run with only the features this extraction still lists, named as the task numbers them (F1...)."""
+    numbered = {f.value.strip().lower(): i for i, f in enumerate(ex.features, 1) if f.value}
+    left = tuple((f"F{numbered[name.strip().lower()]} ({name})", reason) for name, reason in prior.left
+                 if name.strip().lower() in numbered)
+    return PriorRun(level=prior.level, checked_at=prior.checked_at, runner=prior.runner, steps=prior.steps,
+                    left=left)
+
+
 def recheck_slugs(data_dir: Path, runs_dir: Path) -> set[str]:
     """Slugs of records that have runs, none passed, and a release newer than the newest attempt.
 
@@ -176,7 +211,8 @@ def load_candidates(db: Path, *, limit: int, repos: list[str] | None = None,
                     categories: list[str] | None = None, skip_slugs: set[str] | None = None,
                     known_slugs: dict[str, str] | None = None, known_categories: dict[str, str] | None = None,
                     gpu: bool = False, os: str = "linux", display: bool = False,
-                    extraction_model: str | None = None) -> tuple[list[BatchItem], list[dict[str, Any]]]:
+                    extraction_model: str | None = None,
+                    priors: dict[str, PriorRun] | None = None) -> tuple[list[BatchItem], list[dict[str, Any]]]:
     """Ranked batch items (at most `limit`) and the candidates set aside, with reasons.
 
     known_slugs (repo_id -> slug, from record_slugs) wins over a slug made from the name, and
@@ -186,6 +222,7 @@ def load_candidates(db: Path, *, limit: int, repos: list[str] | None = None,
     display: the boxes have a virtual display, so GUI apps are not set aside (Linux).
     extraction_model: only extractions by this model id, e.g. to verify Muse Spark Open's reading of
     repos muse-spark-1.3 also read.
+    priors: slug -> the record's latest run (prior_runs): a re-run starts from its install and unchecked features.
     """
     skip_slugs = skip_slugs or set()
     known_slugs = known_slugs or {}
@@ -253,8 +290,10 @@ def load_candidates(db: Path, *, limit: int, repos: list[str] | None = None,
             continue
         repo = json.loads(row["repo"] or "{}")
         url = repo.get("html_url") or f"https://github.com/{row['full_name']}"
+        prior = (priors or {}).get(slug)
         task = VerifyTask(slug=slug, repo_url=url, readme=row["readme"], extraction=ex, category=category,
-                          guides=guides.get(row["repo_id"], []))
+                          guides=guides.get(row["repo_id"], []),
+                          prior=fit_prior(prior, ex) if prior is not None else None)
         items.append(BatchItem(task, row["repo_id"], row["full_name"], category, ex.kind.value,
                                demo_priority(ex), row["model"]))
     items.sort(key=lambda i: (-i.priority, i.full_name.lower()))

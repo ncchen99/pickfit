@@ -133,16 +133,35 @@ Proposed next, not in this branch because each touches the box image or `limits.
 
 Total under US$45, within the US$150 cap set earlier.
 
-## 6. What is left, and all of it costs credit (12/13)
+## 3c. Third round (12/14): cost and depth of a re-run
+
+- **Where the money went.** The 1,087 stored runs cost US$151. Since 11/16 every run is Claude Opus: on a plain
+  Linux box (modal-gvisor) a run's model and judges average US$0.245 (163 runs), so a record re-run is about US$0.35
+  with the boxes, not the US$0.25 that section 6 first assumed from older, cheaper models. Opus also checks the most:
+  54% of listed features after 11/16, against 22-28% for the Muse Spark runs before, so it is the cheapest per
+  feature checked (about US$0.11). Runs that end unverified cost US$6 in all, so routing them away would save little.
+- **A re-run starts from the record** (`--prior`, `batch.prior_runs`, `agent.render_prior`). The agent is told the
+  install steps that worked last time, to try first, and each listed feature that run left unchecked with its reason
+  code (F-numbers as the task lists them). Only pickfit's own structured record goes in: no note or excerpt a model
+  wrote. It must still check every feature, since the record keeps the best run. Fewer turns go to rediscovering the
+  install, and the turns left go to the open features; the sample re-run measures by how much.
+- **The sample is a list, not a judgment call** (`scripts/rerun_sample.py`, $0). It sorts each record's latest
+  modal-gvisor run into judged_out (237), never_tried (41) and install_only (67), counts only features this branch can
+  now reach (not an account, a service or hardware), and takes the records with the most first, in proportion. It
+  prints the estimate and writes the repo list for `pickfit verify --batch 50 --runner modal --force --prior
+  --repos-from FILE`. The 50 it picks hold 186 features in reach, about US$17.75, or US$0.095 a feature.
+
+## 6. What is left, and all of it costs credit (12/13; re-estimated 12/14)
 
 | Item | Records | Estimate | Why |
 |---|---:|---:|---|
 | Pilot E1-E6 (section 5) | about 60 | under US$45 | proves the branch on real boxes first |
-| Sample re-run with this branch | 50 | about US$13 | measures how much the send-back and the long-check fold recover before spending more |
-| Re-run the rest of category 8 (not_shown, unsupported claims, replay, too long) | 360 | about US$90 | the stored outputs are only 300-character excerpts, so a re-judge without a re-run is not possible |
-| Re-run records with features never tried | 144 | about US$36 | |
-| Re-run the install-only records | 52 | about US$13 | |
+| Sample re-run with this branch | 50 | about US$18 (US$13 buys 37) | measures how much the send-back, the long-check fold and `--prior` recover before spending more |
+| Re-run the rest of category 8 (not_shown, unsupported claims, replay, too long) | 360 | about US$126 | the stored outputs are only 300-character excerpts, so a re-judge without a re-run is not possible |
+| Re-run records with features never tried | 144 | about US$50 | |
+| Re-run the install-only records | 52 | about US$18 | |
 
-The three re-runs overlap: 528 records in all, about US$130. The estimate is the past model cost per record (mean
-US$0.14 over 1,087 runs, mostly Muse Spark) plus about US$0.11 of sandbox time for the agent's box and the fresh box;
-Anthropic models may cost more or less per run.
+The three re-runs overlap: 528 records in all, about US$185. The first estimate (US$130) used the mean model cost of
+all 1,087 runs, US$0.14, mostly Muse Spark before 11/16; the runs now use Claude Opus, US$0.245 on a plain Linux box
+(section 3c), plus about US$0.11 of sandbox time for the agent's box and the fresh box. `--prior` should lower it; the
+sample re-run says by how much.

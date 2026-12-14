@@ -58,7 +58,7 @@ from pickfit.verify.plan import InstallPlan, plan_for
 from pickfit.verify.rules import RuleHit, error_signature, match_rules
 from pickfit.verify.mcp import GUIDE as MCP_GUIDE
 from pickfit.verify.mcp import is_mcp
-from pickfit.verify.task import ReportedFailure, VerifyTask, guide_name, prepare_box
+from pickfit.verify.task import PriorRun, ReportedFailure, VerifyTask, guide_name, prepare_box
 from pickfit.verify.verdict import LogVerdict, log_verdict, real_credentials, uncitable, unmasked
 
 HistoryMode = Literal["chain", "replay"]
@@ -754,6 +754,40 @@ def render_report(report: ReportedFailure) -> list[str]:
     return lines
 
 
+PRIOR_STEPS_MAX, PRIOR_COMMAND_CHARS = 8, 300
+_PRIOR_REASONS = {
+    "not_attempted": "not tried", "not_shown": "its check did not show the feature", "other": "left for another reason",
+    "beyond_budget": "ran out of commands", "operator_limit": "ran out of GUI operations",
+    "check_not_met": "its check did not meet the signal", "app_error": "the app failed",
+}
+
+
+def _prior_reason(code: str) -> str:
+    if code in _PRIOR_REASONS:
+        return _PRIOR_REASONS[code]
+    if code.startswith("needs_"):
+        return "it needed " + code.removeprefix("needs_").replace("_", " ")
+    return code.replace("_", " ")
+
+
+def render_prior(prior: PriorRun) -> list[str]:
+    """A re-run's head start: the install that worked last time and the features it left unchecked (structured only)."""
+    where = f" on {prior.runner}" if prior.runner else ""
+    lines = [f"pickfit verified this tool before ({prior.checked_at}{where}) and reached level {prior.level}. "
+             "This run is to check more of its features, so do not spend commands rediscovering the install."]
+    if prior.steps:
+        lines.append("Steps that installed it then (try these first; if one fails now, fall back to the candidates "
+                     "below):")
+        for command in prior.steps[:PRIOR_STEPS_MAX]:
+            shown = command if len(command) <= PRIOR_COMMAND_CHARS else command[:PRIOR_COMMAND_CHARS] + " …"
+            lines.append(f"- {shown}")
+    if prior.left:
+        lines.append("Features that run left unchecked, and why (plan a check for each one this box can do; still "
+                     "check the others listed below):")
+        lines += [f"- {feature}: {_prior_reason(reason)}" for feature, reason in prior.left]
+    return lines
+
+
 def big_box(box: Box) -> str:
     """For a box sized for model weights (--memory-mb, --file-mb): how large a model fits, replacing the 300 MB rule."""
     lim = getattr(box, "limits", None)
@@ -820,6 +854,8 @@ def render_task(task: VerifyTask, plan: InstallPlan, box: Box, limits: AgentLimi
         lines += [f"- [{s.method}] {s.command}: {s.reason}" for s in plan.skipped]
     if task.reported:
         lines += ["", *render_report(task.reported)]
+    if task.prior:
+        lines += ["", *render_prior(task.prior)]
     if ex.smoke_test_candidates:
         lines += ["", "Example commands from the README:"]
         for t in ex.smoke_test_candidates:
