@@ -192,3 +192,77 @@ def test_failed_feature_checks_are_rerun_once_online_after_their_setup():
     assert result.level == "install" and [(f.command_id, f.reproduced) for f in result.failed] == [(6, True)]
     assert [c for c, _ in box.ran][-2:] == [LOG[2].command, "graphtty graph.json --svg out.svg"]
     assert box.network_log[-1] is True  # online, after the offline checks
+
+
+# ---------------------------------------------------------------- checks the missing network fools (E4, 12/16)
+
+
+def test_an_offline_pass_whose_output_shows_a_network_error_is_retried_online():
+    """aar printed its DNS error and exited 0 with the network off; the replay took it as an offline pass."""
+    plan = plan_from(verdict([{"command_id": 2, "expected_signal": "0.4.1"},
+                              {"command_id": 5, "setup_ids": [3], "expected_signal": "b"}]), LOG)
+    box = box_for_log()
+
+    class Banner(NetBox):
+        def exec(self, command: str, timeout_s: int, *, cwd: str | None = None) -> ExecResult:
+            if "example.invalid" in command and not self.network_enabled:
+                self.network_log.append(False)
+                self.ran.append((command, timeout_s))
+                return ExecResult(command, 0, "error: Temporary failure in name resolution\nb", "", 0.1)
+            return super().exec(command, timeout_s, cwd=cwd)
+
+    box = Banner(box.script)
+    result = Replayer(box, log=lambda s: None).run(plan, TASK)
+    assert result.passed and not result.offline
+    check = result.checks[1]
+    assert check.passed and not check.offline and check.run.network is True
+    assert check.offline_problems == ["its output shows a network error offline ('Temporary failure in name "
+                                      "resolution')"]
+    assert result.checks[0].offline  # the version check is untouched
+
+
+def test_an_offline_pass_without_a_network_error_stays_offline():
+    plan = plan_from(verdict([{"command_id": 4, "setup_ids": [3], "expected_signal": "──▶"}]), LOG)
+    result = Replayer(box_for_log(), log=lambda s: None).run(plan, TASK)
+    assert result.offline and result.checks[0].offline_problems == []
+
+
+def _granted(after: int, fidelity: str, markers: tuple[str, ...] = ()) -> Any:
+    from pickfit.verify.grants import Grant
+
+    return Grant("model_endpoint", "anthropic", 3, "agent", True, fidelity=fidelity, markers=markers,
+                 after_command=after)
+
+
+def test_a_check_that_stands_on_the_metered_key_is_tried_online_only():
+    plan = plan_from(verdict([{"command_id": 2, "expected_signal": "0.4.1"},
+                              {"command_id": 4, "setup_ids": [3], "expected_signal": "──▶"}]), LOG)
+    box = box_for_log()
+    grant = _granted(3, "compatible", ("https://llm.pickfit.example", "ANTHROPIC_BASE_URL"))
+    result = Replayer(box, log=lambda s: None, grants=[grant], give=lambda b, g: _given()).run(plan, TASK)
+    assert result.passed and [c.command_id for c in result.checks] == [2, 4]  # the plan's order is kept
+    version, example = result.checks
+    assert version.offline and version.run.network is False  # before the grant: offline as ever
+    assert example.passed and not example.offline and example.run.network is True
+    assert example.offline_problems == ["not tried offline: it uses a model endpoint the box reaches over the "
+                                        "network"]
+    assert [c for c, _ in box.ran].count("graphtty graph.json") == 1  # one try, online
+
+
+def test_the_stand_in_endpoint_is_local_and_changes_nothing():
+    from pickfit.verify.replay import network_bound
+
+    plan = plan_from(verdict([{"command_id": 4, "setup_ids": [3], "expected_signal": "──▶"}]), LOG)
+    assert network_bound(plan, [_granted(0, "stand_in", ("http://127.0.0.1:8081",))]) == set()
+    # A marker shown narrows it to the checks that show it; none shown means every check after the grant.
+    marked = plan_from(verdict([{"command_id": 2, "expected_signal": "0.4.1"},
+                                {"command_id": 5, "setup_ids": [3], "expected_signal": "══▶"}]), LOG)
+    assert network_bound(marked, [_granted(0, "compatible", ("example.invalid",))]) == {5}
+    assert network_bound(marked, [_granted(0, "compatible", ("ANTHROPIC_BASE_URL",))]) == {2, 5}
+    assert network_bound(marked, [_granted(4, "compatible", ("ANTHROPIC_BASE_URL",))]) == {5}
+
+
+def _given() -> Any:
+    from pickfit.verify.grants import Provided
+
+    return Provided(True, "given")
