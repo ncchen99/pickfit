@@ -11,7 +11,7 @@ import pytest
 from test_score import NOW, fake_grade, feature, run, setup_records, with_features
 from test_profiles import MODEL
 
-from pickfit import coverage, security
+from pickfit import coverage, score, security
 from pickfit.cli import main
 from pickfit.schema import UnverifiedReason
 from pickfit.score import score_records
@@ -308,8 +308,11 @@ def test_confidence_from_the_coverage_matches_every_stored_record() -> None:
             continue
         weights = {k: c["weight"] for k, c in q["components"].items()}
         external = sum(v for v in ((rec.get("outcomes") or {}).get("external") or {}).values() if isinstance(v, int))
-        assert coverage.quality_confidence(coverage.compute_coverage(rec), weights, external) == q["confidence"], \
-            rec["slug"]
+        expected = coverage.quality_confidence(coverage.compute_coverage(rec), weights, external)
+        if not str(rec["scores"].get("formula_version") or "").startswith("web."):
+            # b3.v8 keeps a "new" record's confidence discounted (score.new_confidence); web.v1 has no such discount
+            expected = score.new_confidence(expected, rec.get("standing"))
+        assert expected == q["confidence"], rec["slug"]
 
 
 # --- many records: report, tasks, requeue -----------------------------------------------------------------------------

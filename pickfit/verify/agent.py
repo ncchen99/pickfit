@@ -58,7 +58,7 @@ from pickfit.verify.plan import InstallPlan, plan_for
 from pickfit.verify.rules import RuleHit, error_signature, match_rules
 from pickfit.verify.mcp import GUIDE as MCP_GUIDE
 from pickfit.verify.mcp import is_mcp
-from pickfit.verify.task import ReportedFailure, VerifyTask, guide_name, prepare_box
+from pickfit.verify.task import PriorRun, ReportedFailure, VerifyTask, guide_name, prepare_box
 from pickfit.verify.verdict import LogVerdict, log_verdict, real_credentials, uncitable, unmasked
 
 HistoryMode = Literal["chain", "replay"]
@@ -77,6 +77,7 @@ DEFAULT_COMMAND_TIMEOUT_S = 300
 BACKGROUND_WAIT_S = 90
 MAX_NUDGES = 2
 MAX_FINISH_RETRIES = 1  # a finish the log does not support goes back to the model once
+MIN_LEFT_TO_TRY = 3  # commands left at finish for a feature reported not_attempted to go back once
 WRAP_UP_SECONDS = 90  # leave this much of the time limit for the finish-only turn
 OPERATE_RESERVE_S = 300  # operate_gui: the operator's turns take minutes; none starts without them
 OPERATE_MAX, OPERATE_PER_FEATURE = 6, 2  # operate_gui calls per run, and per listed feature
@@ -753,6 +754,40 @@ def render_report(report: ReportedFailure) -> list[str]:
     return lines
 
 
+PRIOR_STEPS_MAX, PRIOR_COMMAND_CHARS = 8, 300
+_PRIOR_REASONS = {
+    "not_attempted": "not tried", "not_shown": "its check did not show the feature", "other": "left for another reason",
+    "beyond_budget": "ran out of commands", "operator_limit": "ran out of GUI operations",
+    "check_not_met": "its check did not meet the signal", "app_error": "the app failed",
+}
+
+
+def _prior_reason(code: str) -> str:
+    if code in _PRIOR_REASONS:
+        return _PRIOR_REASONS[code]
+    if code.startswith("needs_"):
+        return "it needed " + code.removeprefix("needs_").replace("_", " ")
+    return code.replace("_", " ")
+
+
+def render_prior(prior: PriorRun) -> list[str]:
+    """A re-run's head start: the install that worked last time and the features it left unchecked (structured only)."""
+    where = f" on {prior.runner}" if prior.runner else ""
+    lines = [f"pickfit verified this tool before ({prior.checked_at}{where}) and reached level {prior.level}. "
+             "This run is to check more of its features, so do not spend commands rediscovering the install."]
+    if prior.steps:
+        lines.append("Steps that installed it then (try these first; if one fails now, fall back to the candidates "
+                     "below):")
+        for command in prior.steps[:PRIOR_STEPS_MAX]:
+            shown = command if len(command) <= PRIOR_COMMAND_CHARS else command[:PRIOR_COMMAND_CHARS] + " …"
+            lines.append(f"- {shown}")
+    if prior.left:
+        lines.append("Features that run left unchecked, and why (plan a check for each one this box can do; still "
+                     "check the others listed below):")
+        lines += [f"- {feature}: {_prior_reason(reason)}" for feature, reason in prior.left]
+    return lines
+
+
 def big_box(box: Box) -> str:
     """For a box sized for model weights (--memory-mb, --file-mb): how large a model fits, replacing the 300 MB rule."""
     lim = getattr(box, "limits", None)
@@ -819,6 +854,8 @@ def render_task(task: VerifyTask, plan: InstallPlan, box: Box, limits: AgentLimi
         lines += [f"- [{s.method}] {s.command}: {s.reason}" for s in plan.skipped]
     if task.reported:
         lines += ["", *render_report(task.reported)]
+    if task.prior:
+        lines += ["", *render_prior(task.prior)]
     if ex.smoke_test_candidates:
         lines += ["", "Example commands from the README:"]
         for t in ex.smoke_test_candidates:
@@ -1001,7 +1038,9 @@ class VerifyAgent:
         elif not box.display and limits.max_operations <= 0:
             self.instructions += MCP_INSTALL_ONLY_RULE if is_mcp(task) else CLI_INSTALL_ONLY_RULE
         if desk is not None:
-            self.instructions += CAPABILITY_RULES
+            from pickfit.verify.deps import PROMPT as DEPENDENCY_RULES
+
+            self.instructions += CAPABILITY_RULES + DEPENDENCY_RULES
             self.tools = with_requests(self.tools)
         self.commands_used = 0
         self.finish_retries = 0
@@ -1277,6 +1316,29 @@ class VerifyAgent:
                         "exercise it, not_checked with the reason, or test_failed. "
                         + (f"You have {left} commands left to check one. " if left > 0 else "")
                         + "Then call finish again with the rest unchanged."), False
+            # A claim the log does not support (in data/software: 123 "did not pass in the log", 63 "no failed check
+            # in the log") and a checked feature whose checks show nothing (weak_features) went unremarked until
+            # 12/13: the run ended with commands left that could have checked them.
+            demoted = [f"F{f.number} {f.feature} ({'; '.join(f.problems)})" for f in resolved
+                       if f.problems and f.status == "not_checked" and f.claimed in ("checked", "test_failed")]
+            # A feature left not_attempted while commands remain (381 features in data/software were never tried,
+            # 301 of them with no note) is either worth one check or has a reason this box cannot give it.
+            may_try = left >= MIN_LEFT_TO_TRY and self.limits.max_operations > 0  # 0: an install-only run
+            skipped = [f"F{f.number} {f.feature} (reported not_attempted with {left} commands left)"
+                       for f in resolved if may_try and f.claimed == "not_checked"
+                       and f.reason == "not_attempted" and f.note != "install-only run"]
+            weak = demoted + feature_checks.weak_features(resolved, self.report.commands) + skipped
+            if weak and left > 0:
+                self.finish_retries += 1
+                self._say(f"  finish sent back once: {len(weak)} feature(s) the log does not show")
+                listed = "\n".join(f"- {line}" for line in weak)
+                return ("Not recorded yet: pickfit's command record does not show these features as reported, so "
+                        f"they will not count:\n{listed}\nYou have {left} commands left. For each, run one check "
+                        "that prints the feature's own result (its README example, with an input that has something "
+                        "to find or change; a failed check cited as test_failed must be a command that ran after the "
+                        "install and failed), cite it for the feature, and call finish again. A feature this box "
+                        "cannot exercise is not_checked with its reason. If no better check is possible, call finish "
+                        "again as it is."), False
         return "Recorded.", True
 
     def _dispatch(self, call: ToolCall, turn: int) -> str:

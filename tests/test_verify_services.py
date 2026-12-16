@@ -34,7 +34,7 @@ from pickfit.verify.services import KIND_NAMES, KINDS, needs_services, service_k
 from test_profiles import cited, extraction
 from verify_fakes import FakeBox
 
-PORTS = (5432, 6379, 8080, 3306, 1025, 4566, 9418, 3000, 8081)
+PORTS = (5432, 6379, 8080, 3306, 1025, 4566, 9418, 3000, 8081, 11434)
 
 # A stand-in for another project's server: it records how it was started and listens where it was told to.
 FAKE_SERVER = r'''
@@ -139,6 +139,21 @@ elif args[-1] == "stop":
 '''
 
 
+# A stand-in for Ollama: `ollama serve` reads where to listen from OLLAMA_HOST, as the real one does, and records
+# the environment it was started with.
+FAKE_OLLAMA = r'''
+import json, os, sys
+keys = ("OLLAMA_HOST", "OLLAMA_MODELS", "OLLAMA_NOPRUNE", "OLLAMA_NUM_PARALLEL", "OLLAMA_MAX_LOADED_MODELS",
+        "OLLAMA_CONTEXT_LENGTH", "OLLAMA_NO_CLOUD")
+with open(os.path.join(os.environ["FAKE_LOG"], "ollama-env.json"), "w") as f:
+    json.dump({"argv": sys.argv[1:], "env": {k: os.environ.get(k) for k in keys}}, f)
+if sys.argv[1:] != ["serve"]:
+    sys.exit(2)
+host, port = os.environ["OLLAMA_HOST"].rsplit(":", 1)
+sys.argv = [sys.argv[0], "--host", host, "--port", port]
+'''
+
+
 def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -189,6 +204,12 @@ class World:
         program(self.lib / "moto" / "bin" / "moto_server", FAKE_SERVER)
         program(self.lib / "moto" / "bin" / "python", RECORDER)
         program(self.lib / "llama" / "llama-server", FAKE_SERVER)
+        program(self.lib / "ollama" / "bin" / "ollama", FAKE_OLLAMA + FAKE_SERVER)
+        manifest = self.lib / "ollama" / "models" / "manifests" / "registry.ollama.ai" / "library" / "qwen3" / "0.6b"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text('{"layers": []}', encoding="utf-8")
+        (self.lib / "ollama" / "models" / "blobs").mkdir()
+        (self.lib / "ollama" / "models" / "blobs" / "sha256-0a1b").write_text("weights", encoding="utf-8")
         self.env = {"PATH": f"{root / 'bin'}:{os.environ.get('PATH', '/usr/bin:/bin')}", "HOME": str(self.home),
                     "FAKE_LOG": str(self.log), "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
                     "LANG": "C.UTF-8"}
@@ -256,6 +277,7 @@ def test_env_prints_every_address_and_no_secret() -> None:
     # The model endpoint: a base URL and a key that is nobody's.
     assert lines["OPENAI_BASE_URL"] == "http://127.0.0.1:8081/v1" and lines["OPENAI_API_KEY"] == "sk-pickfit-stand-in"
     assert lines["ANTHROPIC_BASE_URL"] == "http://127.0.0.1:8081"
+    assert lines["OLLAMA_HOST"] == "127.0.0.1:11434" and lines["OLLAMA_BASE_URL"] == "http://127.0.0.1:11434"
     # Every address is the box's own loopback.
     for value in lines.values():
         host = re.search(r"//(?:[^@/]*@)?([^:/]+)", value)
@@ -335,6 +357,24 @@ def test_a_kind_starts_says_where_it_is_and_stops(world: World, kind: str) -> No
         sent = world.seen("llama-server")["requests"][-1]
         assert (sent["method"], sent["path"]) == ("POST", "/v1/chat/completions")
         assert sent["authorization"] == "Bearer sk-pickfit-stand-in" and json.loads(sent["body"]) == sv.LLM_REQUEST
+    if kind == "ollama":
+        seen = world.seen("ollama-env")
+        assert seen["argv"] == ["serve"] and seen["env"]["OLLAMA_HOST"] == f"127.0.0.1:{port}"
+        assert seen["env"]["OLLAMA_NOPRUNE"] == "1" and seen["env"]["OLLAMA_NO_CLOUD"] == "1"
+        models = Path(seen["env"]["OLLAMA_MODELS"])
+        assert models.is_relative_to(world.home), "the models directory is the box user's own"
+        # The image's model is there without a download: the manifest copied (pull may rewrite it), the weights
+        # linked (the box user's home stays small).
+        blob = models / "blobs" / "sha256-0a1b"
+        assert blob.is_symlink() and blob.read_text() == "weights"
+        copied = models / "manifests" / "registry.ollama.ai" / "library" / "qwen3" / "0.6b"
+        assert copied.is_file() and not copied.is_symlink()
+        assert sv.OLLAMA_MODEL in started.stdout
+        checked = world.run("check", "ollama")
+        assert checked.returncode == 0, checked.stderr
+        sent = world.seen("ollama")["requests"][-1]
+        assert (sent["method"], sent["path"]) == ("POST", "/v1/chat/completions")
+        assert json.loads(sent["body"])["model"] == sv.OLLAMA_MODEL
     # Asking again starts no second server; stopping closes the port.
     again = world.run("start", kind)
     assert again.returncode == 0 and world.status()[kind] == "running"
@@ -348,6 +388,20 @@ def test_several_kinds_start_in_one_call_and_stop_together(world: World) -> None
     started = world.run("start", "http-mock", "smtp", "redis")
     assert started.returncode == 0 and [line.split(":")[0] for line in started.stdout.splitlines()] == [
         "http-mock", "smtp", "redis"]
+
+
+def test_ollama_copies_manifests_v2_layout_used_by_v0_40(world: World) -> None:
+    shutil.rmtree(world.lib / "ollama" / "models" / "manifests")
+    manifest_v2 = world.lib / "ollama" / "models" / "manifests-v2" / "ollama.com" / "library" / "qwen3" / "0.6b"
+    manifest_v2.parent.mkdir(parents=True)
+    manifest_v2.write_text('{"layers": []}', encoding="utf-8")
+    started = world.run("start", "ollama")
+    assert started.returncode == 0, started.stderr
+    models = Path(world.seen("ollama-env")["env"]["OLLAMA_MODELS"])
+    copied = models / "manifests-v2" / "ollama.com" / "library" / "qwen3" / "0.6b"
+    assert copied.is_file() and not copied.is_symlink()
+    assert (models / "blobs" / "sha256-0a1b").is_symlink()
+    assert world.run("stop", "ollama").returncode == 0
     assert world.run("stop").returncode == 0
     assert all(world.closed(world.port(kind)) for kind in ("http-mock", "smtp", "redis"))
 
@@ -533,14 +587,24 @@ def test_a_dead_endpoint_fails_the_check_and_the_wait() -> None:
 def test_the_image_brings_everything_so_nothing_is_fetched_at_run_time() -> None:
     recipe = image_recipe(services=True)
     assert {"postgresql", "redis-server", "mariadb-server"} <= set(recipe.packages)
-    llm, moto, files = recipe.commands
-    assert (llm, moto, files) == (sv.LLM_INSTALL, sv.MOTO_INSTALL, sv.SERVICES_INSTALL)
+    llm, ollama, moto, files = recipe.commands
+    assert (llm, ollama, moto, files) == (sv.LLM_INSTALL, sv.OLLAMA_INSTALL, sv.MOTO_INSTALL, sv.SERVICES_INSTALL)
     # The server and the model are each one named release, checked against a pinned SHA-256 before use.
     assert sv.LLAMA_URL in llm and f"echo '{sv.LLAMA_SHA256}  /tmp/llama.tgz' | sha256sum -c -" in llm
     assert sv.MODEL_URL in llm and f"echo '{sv.MODEL_SHA256}  {sv.LLAMA_DIR}/{sv.MODEL_FILE}' | sha256sum -c -" in llm
     assert "/resolve/main/" not in sv.MODEL_URL and re.search(r"/resolve/[0-9a-f]{40}/", sv.MODEL_URL)
     assert re.fullmatch(r"[0-9a-f]{64}", sv.LLAMA_SHA256) and re.fullmatch(r"[0-9a-f]{64}", sv.MODEL_SHA256)
     assert llm.endswith(f"{sv.LLAMA_DIR}/llama-server --version")  # a build whose server does not run fails
+    # Ollama: one release and one GGUF, each checked; only the CPU libraries kept; the build fails without the model.
+    assert sv.OLLAMA_ARCHIVE_URL in ollama and f"echo '{sv.OLLAMA_SHA256}  /tmp/ollama.tar.zst' | sha256sum -c -" in ollama
+    assert sv.OLLAMA_GGUF_URL in ollama and f"echo '{sv.OLLAMA_GGUF_SHA256}  /tmp/{sv.OLLAMA_GGUF}' | sha256sum -c -" in ollama
+    assert re.search(r"/resolve/[0-9a-f]{40}/", sv.OLLAMA_GGUF_URL) and "/download/v" in sv.OLLAMA_ARCHIVE_URL
+    assert re.fullmatch(r"[0-9a-f]{64}", sv.OLLAMA_SHA256) and re.fullmatch(r"[0-9a-f]{64}", sv.OLLAMA_GGUF_SHA256)
+    assert "-mindepth 1 -maxdepth 1 -type d -exec rm -rf" in ollama  # cuda_* and rocm are dropped
+    assert f"ollama create {sv.OLLAMA_MODEL}" in ollama and "test -f " in ollama
+    assert f"manifests-v2/ollama.com/library/{sv.OLLAMA_MODEL.replace(':', '/')}" in ollama
+    assert f"chown -R root:root {sv.OLLAMA_DIR}" in ollama
+    assert subprocess.run(["/bin/sh", "-n", "-c", ollama], capture_output=True).returncode == 0
     assert f"'moto[server]=={sv.MOTO_VERSION}'" in moto and moto.endswith("moto_server --help > /dev/null")
     # The box user cannot rewrite what it runs: root owns the files, and they are not writable by others.
     assert f"chown -R root:root {sv.LLAMA_DIR}" in llm and "go-w" in llm
@@ -579,6 +643,8 @@ def ex(**over: Any) -> ExtractionResult:
     ({"use_cases": [cited("Browse DynamoDB tables", "a TUI for DynamoDB")]}, ("aws",)),
     ({"features": [cited("Mirrors every branch to a second remote", "push to a git remote on every commit")]}, ("git",)),
     ({"pre": {"api_keys": [cited("OPENAI_API_KEY", "export OPENAI_API_KEY=...")]}}, ("llm-stub",)),
+    ({"pre": {"runtimes": [cited("Ollama", "install Ollama and pull a model")]}}, ("ollama",)),
+    ({"summary": cited("Chat with local LLMs from the terminal.", "talk to local models")}, ("ollama",)),
     ({"summary": cited("A chat client for any OpenAI-compatible server.", "works with OpenAI-compatible APIs")},
      ("llm-stub",)),
     ({"summary": cited("Copy tables from PostgreSQL to MySQL and cache in Redis.", "Postgres to MySQL")},
@@ -611,6 +677,7 @@ def test_a_readme_that_means_it_counts() -> None:
         "smtp",)
     assert service_kinds(ex(), "Needs OPENAI_API_KEY. Set OPENAI_BASE_URL for an OpenAI-compatible server.") == (
         "llm-stub",)
+    assert service_kinds(ex(), "Install Ollama first. Then `ollama pull llama3`.") == ("ollama",)
     assert service_kinds(ex(), "Upload to S3. Set the S3 bucket. S3 credentials come from AWS.") == ("aws",)
     # Databases count together, as they did when there were two.
     assert service_kinds(ex(), "Works with Postgres, MySQL and Redis.") == ("postgres", "redis", "mysql")

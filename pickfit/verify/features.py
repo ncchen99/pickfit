@@ -118,7 +118,8 @@ MCP_GUIDE = """\
 Feature checks for an MCP server go through pickfit's probe, never through ad-hoc commands: exercise each \
 listed feature with one probe tools/call of the tool that does it (--call <tool> --args '<JSON>'), when that \
 tool needs no account and changes nothing outside the box, and cite it as a smoke test with expected_signal \
-"tools/call: ok". The handshake alone checks no feature. A feature whose tools all need an account, a key \
+"tools/call: ok". Arguments too long for one command go in a JSON file written by a setup command and passed with \
+--args-file <path> in place of --args. The handshake alone checks no feature. A feature whose tools all need an account, a key \
 or an outside service is not_checked with that reason."""
 
 
@@ -395,11 +396,15 @@ def coverage(resolved: list[dict[str, Any]], smoke_index: dict[int, int], smoke:
             if held:
                 checks.append(FeatureCheck(feature=name, status="checked", smoke_tests=held))
                 continue
-            kept = any(cid in smoke_index for cid in item["command_ids"])
+            kept = [smoke[smoke_index[cid]] for cid in item["command_ids"] if cid in smoke_index]
             why = "did not pass again in a fresh box" if kept else "is too long for the record"
             notes.append(f"feature {name!r}: its check {why}")
+            # What the fresh box printed: 40 such features in data/software say only that it failed, so the cause
+            # (a file an uncited command wrote, the network being off, a service not started) cannot be read back.
+            seen = next((t.observed_excerpt for t in kept if t.observed_excerpt), None)
             checks.append(FeatureCheck(feature=name, status="not_checked", reason="other",
-                                       note=f"its check passed in the agent's box but {why}"))
+                                       note=_clip(f"its check passed in the agent's box but {why}"
+                                                  + (f"; the fresh box showed: {seen}" if seen else ""))))
         elif status == "test_failed":
             held: list[int] = []
             excerpt = None
@@ -446,3 +451,49 @@ def judge_items(resolved: list[dict[str, Any]], quotes: dict[str, str], checks: 
 def failed_ids(resolved: list[dict[str, Any]]) -> list[int]:
     """The commands of failed feature checks, for the replay to rerun once."""
     return sorted({cid for item in resolved if item["status"] == "test_failed" for cid in item["command_ids"]})
+
+
+# ---------------------------------------------------------------- weak checks, caught before finish is recorded
+
+# The first line of a help or usage text. In data/software (12/13), 86 of the 454 not_shown features had been cited
+# only for a --help, usage or capability listing, and 63 for an empty result; the feature judge refuses those after
+# the run, when no command is left to do better. Caught at finish, the agent still has its remaining budget.
+_USAGE = re.compile(r"^\s*(?:usage|用法)\s*:", re.I)
+
+
+def weak_check(record: CommandRecord) -> str | None:
+    """Why a passing run_command cannot show a feature (a --version or --help run, a usage text, the probe's
+    handshake without a tool call, no output at all), or None. Only plain commands and the probe are read: a
+    launch, an operation and a listen print pickfit's own lines."""
+    from pickfit.verify.verdict import _ANSI, check_kind
+
+    if record.tool != "run_command":
+        return None
+    kind = check_kind(record.command, record.tool)
+    if kind == "version":
+        return "it only runs --version or --help"
+    if kind == "mcp":
+        return "it is the probe's handshake, with no --call of a tool"
+    if kind != "example":
+        return None
+    output = _ANSI.sub("", f"{record.stdout}\n{record.stderr}").strip()
+    if not output:
+        return "it prints nothing"
+    first = next((line for line in output.splitlines() if line.strip()), "")
+    if _USAGE.match(first):
+        return "it prints only a usage text"
+    return None
+
+
+def weak_features(resolved: list[ResolvedFeature], commands: list[CommandRecord]) -> list[str]:
+    """One line per feature reported checked whose every cited check is weak (weak_check)."""
+    by_id = {c.command_id: c for c in commands if c.command_id is not None}
+    lines = []
+    for item in resolved:
+        if item.status != "checked" or not item.command_ids:
+            continue
+        whys = [(cid, weak_check(by_id[cid])) for cid in item.command_ids if cid in by_id]
+        if whys and all(why for _, why in whys):
+            told = "; ".join(f"command {cid}: {why}" for cid, why in whys)
+            lines.append(f"F{item.number} {item.feature} ({told})")
+    return lines
