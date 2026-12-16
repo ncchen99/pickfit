@@ -215,9 +215,13 @@ def stand_in_model(box: Box, ask: Ask) -> Provided:
 
 
 def default_providers() -> Providers:
-    """What pickfit can give today: services in a services box, named system packages (sysdeps.py) and the
-    stand-in model endpoint. Any other model endpoint is the billing proxy's, which is not built: no provider."""
-    providers = Providers({"service": pickfit_services, "system_package": system_packages()})
+    """What pickfit can give today: services in a services box, named system packages (sysdeps.py), the stand-in
+    model endpoint, and any other model endpoint as a ticket for the billing proxy (llm_proxy.py), which refuses
+    until the proxy's address and secret are set on this machine."""
+    from pickfit.verify.llm_proxy import proxy_model
+
+    providers = Providers({"service": pickfit_services, "system_package": system_packages(),
+                           "model_endpoint": proxy_model})
     providers.register("model_endpoint", stand_in_model, name="stand-in")
     return providers
 
@@ -384,8 +388,12 @@ class Desk:
 
     def request(self, box: Box, kind: str, name: str, why: str = "", *, spent_usd: float = 0.0,
                 after_command: int = 0) -> Decision:
-        """spent_usd: what this attempt has spent so far; after_command: its last command_id."""
-        name = name.strip()
+        """spent_usd: what this attempt has spent so far; after_command: its last command_id. The name is first
+        read through the dependency catalog (deps.normalize): postgresql is postgres, LM Studio is ollama, docker.io
+        is docker, cuda is a gpu."""
+        from pickfit.verify.deps import normalize
+
+        kind, name = normalize(kind, name.strip())
         earlier = next((r for r in self.requests if (r["kind"], r["name"]) == (kind, name)), None)
         if earlier is not None:  # asking again gets the same answer, and nothing is given twice
             decision = Decision(**{k: earlier[k] for k in ("answer", "kind", "name", "message", "tier", "gap", "box")})

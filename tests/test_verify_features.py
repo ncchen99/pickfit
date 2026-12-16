@@ -294,12 +294,20 @@ def test_a_check_that_does_not_pass_again_in_the_fresh_box_does_not_cover(tmp_pa
     assert run.level == "function"  # the README example still holds the level
     themes = by_name(run)["switch color themes"]
     assert (themes.status, themes.reason) == ("not_checked", "other")
+    assert "the fresh box showed: Error: themes directory missing" in themes.note
     assert by_name(run)["render a graph as ASCII art"].status == "checked"
+
+
+def as_it_is(features: list[dict[str, Any]], rid: str = "r7") -> dict[str, Any]:
+    """The same finish again, as an agent sends it back unchanged after pickfit returned it."""
+    return response(rid, finish(level="function", steps=[1], smoke=SMOKE, install_method="uv",
+                                tool_version="0.4.1", features=features))
 
 
 def test_a_version_check_or_a_failing_check_never_covers_a_feature(tmp_path: Path):
     reported = [feature(1, "checked", [2]), feature(2, "checked", [5]), feature(3, "test_failed", [4])]
-    outcome, lines = verify(tmp_path, [*turns(reported), *judges()], Boxes(script(), script()))
+    outcome, lines = verify(tmp_path, [*turns(reported), as_it_is(reported), *judges()], Boxes(script(), script()))
+    assert "  finish sent back once: 3 feature(s) the log does not show" in lines
     features = by_name(outcome.run)
     assert [(f.status, f.reason) for f in features.values()][:3] == [("not_checked", "other")] * 3
     assert any("F1 render a graph as ASCII art: no cited smoke test that passed" in line for line in lines)
@@ -313,6 +321,38 @@ def test_a_finish_without_features_goes_back_once(tmp_path: Path):
                                   tool_version="0.4.1", features=REPORTED))
     outcome, lines = verify(tmp_path, [*first, again, *judges()], Boxes(script(), script()))
     assert "  finish sent back once: no features reported" in lines
+    assert by_name(outcome.run)["render a graph as ASCII art"].status == "checked"
+
+
+def test_a_feature_cited_only_for_a_usage_text_goes_back_once(tmp_path: Path):
+    usage = {"graphtty graph.json": (0, "usage: graphtty [--theme T] FILE\n  example output: a ──▶ b", "")}
+    outcome, lines = verify(tmp_path, [*turns(REPORTED), as_it_is(REPORTED), *judges()],
+                            Boxes(script(**usage), script()))
+    assert "  finish sent back once: 2 feature(s) the log does not show" in lines  # F1's usage text, F2's claim
+
+
+def test_weak_check_names_what_shows_nothing():
+    from pickfit.verify.agent import CommandRecord
+    from pickfit.verify.features import weak_check
+
+    def ran(command: str, stdout: str = "", stderr: str = "", tool: str = "run_command") -> CommandRecord:
+        return CommandRecord(turn=1, tool=tool, command=command, exit_code=0, seconds=0.1, stdout=stdout,
+                             stderr=stderr, command_id=3)
+
+    assert weak_check(ran("tool --help", "Usage: tool [OPTIONS]")) == "it only runs --version or --help"
+    assert weak_check(ran("tool convert a.md", "\x1b[1mUsage:\x1b[0m tool convert FILE")) == \
+        "it prints only a usage text"
+    assert weak_check(ran("tool convert a.md", "", "  ")) == "it prints nothing"
+    assert weak_check(ran("python3 ~/.pickfit/mcp_probe.py -- srv", "tools/list: ok")) == \
+        "it is the probe's handshake, with no --call of a tool"
+    assert weak_check(ran("tool convert a.md", "# Title\nconverted 1 file")) is None
+    assert weak_check(ran("python3 ~/.pickfit/mcp_probe.py --call t --args '{}' -- srv", "")) is None
+    assert weak_check(ran("app", "", tool="launch_gui")) is None
+
+
+def test_a_feature_whose_check_shows_its_result_is_not_sent_back(tmp_path: Path):
+    outcome, lines = verify(tmp_path, [*turns(REPORTED), *judges()], Boxes(script(), script()))
+    assert not any("sent back" in line for line in lines)
     assert by_name(outcome.run)["render a graph as ASCII art"].status == "checked"
 
 
@@ -579,3 +619,10 @@ def test_the_guide_says_what_a_feature_check_must_print():
                   "a list of tools or settings", "`echo done`", "something to find or change",
                   "--color=always", "longer than 500 characters cannot be kept", "up to 4000 characters"):
         assert words in GUIDE, words
+
+
+def test_a_feature_left_not_attempted_with_commands_to_spare_goes_back_once(tmp_path: Path):
+    skipped = [*REPORTED[:2], feature(3, "not_checked", reason="not_attempted", note="")]
+    outcome, lines = verify(tmp_path, [*turns(skipped), as_it_is(skipped), *judges()], Boxes(script(), script()))
+    assert "  finish sent back once: 1 feature(s) the log does not show" in lines
+    assert by_name(outcome.run)["show the graph in a browser"].reason == "not_attempted"  # kept when sent again

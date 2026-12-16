@@ -44,9 +44,11 @@ runs (refresh_scores, no model call).
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
+import shlex
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -158,21 +160,61 @@ def _printed(version: str | None, outputs: list[str]) -> str | None:
     return version[:60] if any(version in out for out in outputs) else None
 
 
-def _record_check(command: str) -> tuple[str, list[SetupStep]] | None:
+def _record_check(command: str, kind: str | None = None) -> tuple[str, list[SetupStep]] | None:
     """A check as the record holds it: (command, setup that must run first), or None.
 
     A command over COMMAND_MAX that is `first && last` (or `;`, a newline) keeps
     `last` as the command and `first` as a setup step, which runs the same work.
+    One that cannot be split is folded (fold_check) when its replay kind is given: until 12/13 such a check
+    was dropped as "too long for the record" although it had passed (25 features in data/software).
     """
     if len(command) <= COMMAND_MAX:
         return command, []
     split = split_last(command)
-    if split is None:
+    if split is not None:
+        first, last = split
+        if last and len(last) <= COMMAND_MAX and len(first) <= SETUP_MAX:
+            return last, [SetupStep(command=first)]
+    return fold_check(command, kind) if kind else None
+
+
+CHECKS_DIR = "~/.pickfit/checks"  # outside the work dir, so a tool that reads its folder does not see the file
+_ARGS = re.compile(r"""(?<=\s)--args\s+('[^']*'|"(?:\\.|[^"\\])*")""")
+
+
+def fold_check(command: str, kind: str) -> tuple[str, list[SetupStep]] | None:
+    """A check too long for the record, as a setup step that writes its long part to a file and a short command.
+
+    An example (a plain shell check) becomes `bash ~/.pickfit/checks/<tag>.sh`, the file holding the command as it
+    ran: the box runs every command with `bash -c` in the work dir, and the script runs in the same shell and dir. A
+    probe tool call (mcp_call) keeps its probe line, so its kind is still read from the command, and moves its
+    `--args` JSON into a file it passes with --args-file. Any other kind (a version check, a generation request, a
+    launch, an operation, a listen) is read from its command text by the replay, so it is not folded. None when the
+    result still does not fit.
+    """
+    tag = hashlib.sha256(command.encode()).hexdigest()[:10]
+    end = f"PICKFIT_{tag.upper()}"
+    if kind == "example":
+        path, body = f"{CHECKS_DIR}/{tag}.sh", command
+        short = f"bash {path}"
+    elif kind == "mcp_call":
+        found = list(_ARGS.finditer(command))
+        if len(found) != 1:
+            return None
+        try:
+            (body,) = shlex.split(found[0].group(1))
+        except ValueError:
+            return None
+        path = f"{CHECKS_DIR}/{tag}.json"
+        short = command[:found[0].start()] + f"--args-file {path}" + command[found[0].end():]
+    else:
         return None
-    first, last = split
-    if not last or len(last) > COMMAND_MAX or len(first) > SETUP_MAX:
+    if end in body or len(short) > COMMAND_MAX:
         return None
-    return last, [SetupStep(command=first)]
+    setup = f"mkdir -p {CHECKS_DIR} && cat > {path} <<'{end}'\n{body}\n{end}"
+    if len(setup) > SETUP_MAX:
+        return None
+    return short, [SetupStep(command=setup)]
 
 
 def build_run(report: VerifyReport, replay: ReplayResult | None, judge: JudgeResult | None, *,
@@ -278,7 +320,7 @@ def build_run(report: VerifyReport, replay: ReplayResult | None, judge: JudgeRes
             setup = [SetupStep(command=s.command, background=s.tool == "run_background",
                                port=s.port if s.tool == "run_background" else None)
                      for s in c.setup if len(s.command) <= SETUP_MAX]
-            fitted = _record_check(c.command)
+            fitted = _record_check(c.command, c.kind)
             if fitted is None or len(setup) < len(c.setup):
                 notes.append(f"smoke test {c.command_id} is too long for the record")
                 continue

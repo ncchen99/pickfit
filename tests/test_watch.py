@@ -854,7 +854,7 @@ def test_a_rerun_one_tier_up_picks_its_box_the_way_the_first_box_was_picked() ->
                     install_methods=[{"method": "pipx", "command": "pipx install tool", "platforms": []}])
     verify(task_of(ex), Path("."), lambda s: None)
     rerun = runs[0]["rerun"]
-    assert rerun.needs == {"services", "toolchain"}  # the box already has the microphone
+    assert rerun.needs == {"services", "toolchain", "display", "gpu"}  # the box already has the microphone
     _, limits = rerun.box(frozenset({"services"}))
     assert made[1] == {"lifetime": 20 * 60 + 120, "display": False, "gpu": None, "audio": True, "toolchain": False,
                        "services": True}  # what the first box had, and the services
@@ -865,6 +865,86 @@ def test_a_rerun_one_tier_up_picks_its_box_the_way_the_first_box_was_picked() ->
     verify, _, runs, _ = routed("docker")
     verify(task_of(ex), Path("."), lambda s: None)
     assert runs[0]["rerun"].needs == frozenset()
+
+
+def test_a_rerun_can_add_a_display_a_gpu_and_the_root_vm() -> None:
+    """request_capability's reruns (grants_policy.json): a display, a T4 sized for weights, root and Docker."""
+    from pickfit.verify.agent import AgentLimits
+
+    made: list[dict[str, Any]] = []
+    roots: list[int] = []
+    runs: list[Any] = []
+
+    def run(task: Any, factory: Any, *, limits: Any, log: Any, data_dir: Path, rerun: Any = None) -> str:
+        runs.append(rerun)
+        return "outcome"
+
+    def verify_with(root: bool) -> Any:
+        return watch_mod().routed_verify(
+            "modal", limits=AgentLimits(), margin_s=120, toolchain_agent_s=45 * 60,
+            make_factory=lambda lifetime, **kind: made.append({"lifetime": lifetime, **kind}) or (lambda r, role: None),
+            run=run, make_root_factory=(lambda lifetime: roots.append(lifetime) or (lambda r, role: None)) if root
+            else None)
+
+    ex = extraction(install_methods=[{"method": "pipx", "command": "pipx install tool", "platforms": []}])
+    verify_with(False)(task_of(ex), Path("."), lambda s: None)
+    assert runs[-1].needs == {"services", "audio", "toolchain", "display", "gpu"}  # no root VM unless wired
+    runs[-1].box(frozenset({"display"}))
+    assert made[-1]["display"] is True and made[-1]["gpu"] is None
+    runs[-1].box(frozenset({"gpu"}))
+    assert made[-1]["gpu"] == "T4" and made[-1]["memory_mb"] == 16384 and made[-1]["file_mb"] == 8192
+    verify_with(True)(task_of(ex), Path("."), lambda s: None)
+    assert {"root", "container_engine"} <= runs[-1].needs
+    factory, limits = runs[-1].box(frozenset({"container_engine"}))
+    assert roots == [45 * 60 + 120] and limits.max_seconds == 45 * 60
+
+
+def test_after_needs_root_the_record_starts_in_the_root_vm(tmp_path: Path) -> None:
+    from pickfit.verify.agent import AgentLimits
+
+    roots: list[int] = []
+    made: list[Any] = []
+    runs: list[Any] = []
+    verify = watch_mod().routed_verify(
+        "modal", limits=AgentLimits(), margin_s=120, toolchain_agent_s=45 * 60,
+        make_factory=lambda lifetime, **kind: made.append(kind) or (lambda r, role: None),
+        run=lambda task, factory, *, limits, log, data_dir, rerun=None: runs.append(rerun) or "outcome",
+        make_root_factory=lambda lifetime: roots.append(lifetime) or (lambda r, role: None))
+    (tmp_path / "tool.json").write_text(json.dumps({"verification": {"runs": [
+        {"os": "linux", "method": "sandbox", "unverified_reason": "needs_container"}]}}), encoding="utf-8")
+    lines: list[str] = []
+    ex = extraction(install_methods=[{"method": "pipx", "command": "pipx install tool", "platforms": []}])
+    verify(task_of(ex), tmp_path, lines.append)
+    assert roots and not made and any("full-privilege VM" in line for line in lines)
+    assert not {"root", "container_engine"} & runs[-1].needs
+
+
+def test_the_root_gate_lets_one_record_hold_its_boxes_at_a_time() -> None:
+    import threading
+
+    gate = watch_mod().OneRecordAtATime()
+
+    class Box:
+        closed = 0
+
+        def close(self) -> None:
+            Box.closed += 1
+
+    a = gate.wrap(lambda r, role: Box(), "a")
+    b = gate.wrap(lambda r, role: Box(), "b")
+    first, replay = a("r1", "agent"), a("r1", "replay")  # one record may hold two boxes at once
+    got: list[Any] = []
+    waiter = threading.Thread(target=lambda: got.append(b("r2", "agent")))
+    waiter.start()
+    waiter.join(0.3)
+    assert not got, "another record waits"
+    first.close()
+    first.close()  # closing twice frees nothing twice
+    waiter.join(0.3)
+    assert not got
+    replay.close()
+    waiter.join(5)
+    assert got and Box.closed == 3
 
 
 def test_a_gpu_record_gets_a_card_sized_to_its_stated_memory() -> None:

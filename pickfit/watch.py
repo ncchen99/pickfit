@@ -56,6 +56,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shutil
 import sqlite3
@@ -471,9 +472,75 @@ class Steps:
     toolchain_lifetime_s: float = 47 * 60
 
 
+# A GPU box's room: Modal's default box (2 GB of memory, a 1.5 GB home in it) cannot hold a model's weights next to
+# the tool. A T4 has 16 GB of VRAM; the box gets as much memory, half of it for a home to download weights into.
+GPU_BOX = {"memory_mb": 16384, "file_mb": 8192}
+GPU_RERUN = "T4"  # the card a rerun asks for when the agent asked for a GPU: the cheapest one
+ROOT_BOX_ENV = "PICKFIT_ROOT_BOX"  # 1: a record may get the full-privilege EC2 VM (root, systemd, Docker)
+
+
+def root_box_enabled() -> bool:
+    return os.environ.get(ROOT_BOX_ENV, "").strip() == "1"
+
+
+class OneRecordAtATime:
+    """At most one record's boxes alive at a time (ec2_root: ROOT_VM_CONCURRENCY), however many threads the watch
+    runs: a record may hold several boxes at once (the agent's and the replay's); another record's first box waits
+    until the last of them is closed."""
+
+    def __init__(self) -> None:
+        self._cond = threading.Condition()
+        self._owner: str | None = None
+        self._open = 0
+
+    def enter(self, key: str) -> None:
+        with self._cond:
+            while self._owner not in (None, key):
+                self._cond.wait()
+            self._owner = key
+            self._open += 1
+
+    def leave(self, key: str) -> None:
+        with self._cond:
+            if self._owner != key or self._open <= 0:
+                return
+            self._open -= 1
+            if self._open == 0:
+                self._owner = None
+                self._cond.notify_all()
+
+    def wrap(self, factory: Callable[..., Any], key: str) -> Callable[..., Any]:
+        """The same factory; each box it makes holds the gate from when it is made until it is closed."""
+
+        def make(run_id: str, role: str) -> Any:
+            self.enter(key)
+            try:
+                box = factory(run_id, role)
+            except BaseException:
+                self.leave(key)
+                raise
+            closed = box.close
+            done: list[bool] = []
+
+            def close() -> None:
+                try:
+                    closed()
+                finally:
+                    if not done:
+                        done.append(True)
+                        self.leave(key)
+
+            box.close = close  # an instance attribute: Box.__exit__ calls self.close() and finds it first
+            return box
+
+        return make
+
+
 def routed_verify(runner: str, *, limits: Any, make_factory: Callable[..., Any], run: Callable[..., Any],
                   publish: Callable[..., Any] | None = None, margin_s: int = 120,
-                  toolchain_agent_s: float = 45 * 60) -> Callable[[VerifyTask, Path, Callable[[str], None]], Any]:
+                  toolchain_agent_s: float = 45 * 60, make_root_factory: Callable[[int], Any] | None = None,
+                  root_gate: OneRecordAtATime | None = None,
+                  ) -> Callable[[VerifyTask, Path, Callable[[str], None]], Any]:
     """verify(task, data_dir, log) that gives each record the box it needs (pickfit.verify.box_needs).
 
     make_factory(lifetime_s, display=, gpu=, audio=, toolchain=) -> a box factory (verify.cli.box_factory with the
@@ -486,6 +553,11 @@ def routed_verify(runner: str, *, limits: Any, make_factory: Callable[..., Any],
     a record whose sources name distribution packages gets them from pickfit's root in every box of its run, a
     rerun's boxes included (verify.sysdeps: Modal, EC2, and Docker through an image). That is off by default, until
     a real box has shown that apt works there; box_needs names the packages in the log either way.
+
+    A rerun one tier up (the grants policy's answer to request_capability) can add what the runner has: services,
+    the microphone, the toolchain, a display (Modal, EC2), a T4 (Modal) and, with make_root_factory(lifetime_s), root
+    and a container engine: the full-privilege EC2 VM, one record at a time (root_gate). A record whose earlier
+    attempt ended needs_root or needs_container starts in that VM. A GPU box gets GPU_BOX's memory and home.
     """
     from dataclasses import replace
 
@@ -496,6 +568,7 @@ def routed_verify(runner: str, *, limits: Any, make_factory: Callable[..., Any],
     display_ok = runner in ("modal", "ec2")
     extras_ok = runner in ("modal", "ec2")  # audio and toolchain boxes
     rerun_needs = ("services", "audio", "toolchain")  # BoxNeeds fields a rerun can turn on
+    root_gate = root_gate or OneRecordAtATime()
     lock = threading.Lock()
     factories: dict[tuple[Any, ...], Any] = {}
     images: set[tuple[bool, bool, bool, bool]] = set()
@@ -516,16 +589,40 @@ def routed_verify(runner: str, *, limits: Any, make_factory: Callable[..., Any],
         if needs.packages and not sysdeps.enabled():  # box_needs' line above says what would be installed
             log(f"box: system packages not installed: plan-side installs are off ({sysdeps.ENABLED_ENV}=1 turns "
                 "them on)")
-        factory, run_limits = pick(task, needs, log)
+        root_first = make_root_factory is not None and reason in ("needs_root", "needs_container")
+        if root_first:
+            log(f"box: the full-privilege VM (root, systemd, Docker): the last attempt ended {reason}")
+            factory, run_limits = pick_root(task, log)
+        else:
+            factory, run_limits = pick(task, needs, log)
         # What a rerun one tier up can add (pipeline.verify_task, on a request the grants policy answers that way):
         # the same box kinds, picked the same way, with the same planned packages (replace() keeps needs.packages).
-        more = frozenset(n for n in rerun_needs if extras_ok and not getattr(needs, n))
-        rerun = Rerun(more, lambda added: pick(task, replace(needs, **{n: True for n in added}), log))
+        gui = display_ok and task.extraction.kind.value == "desktop_app"
+        more = {n for n in rerun_needs if extras_ok and not getattr(needs, n)}
+        more |= {"display"} if display_ok and not gui else set()
+        more |= {"gpu"} if runner == "modal" and not needs.gpu else set()
+        more |= {"root", "container_engine"} if make_root_factory is not None and not root_first else set()
+
+        def again(added: frozenset[str]) -> tuple[Any, Any]:
+            if added & {"root", "container_engine"}:
+                return pick_root(task, log)
+            raised = replace(needs, **{n: True for n in added if n in rerun_needs},
+                             **({"gpu": needs.gpu or GPU_RERUN} if "gpu" in added else {}))
+            return pick(task, raised, log, display="display" in added)
+
+        rerun = Rerun(frozenset(more), again)
         return run(task, factory, limits=run_limits, log=log, data_dir=data_dir, rerun=rerun)
 
-    def pick(task: VerifyTask, needs: Any, log: Callable[[str], None]) -> tuple[Any, Any]:
+    def pick_root(task: VerifyTask, log: Callable[[str], None]) -> tuple[Any, Any]:
+        """The full-privilege VM: the box user has root, systemd and Docker there and installs what it needs; the
+        build box's agent time, since installs there are long."""
+        assert make_root_factory is not None
+        run_limits = replace(limits, max_seconds=max(limits.max_seconds, toolchain_agent_s))
+        return root_gate.wrap(make_root_factory(int(run_limits.max_seconds) + margin_s), task.slug), run_limits
+
+    def pick(task: VerifyTask, needs: Any, log: Callable[[str], None], display: bool = False) -> tuple[Any, Any]:
         """The box factory and the agent limits for a record with these needs: the first attempt's and a rerun's."""
-        gui = display_ok and task.extraction.kind.value == "desktop_app"
+        gui = display_ok and (display or task.extraction.kind.value == "desktop_app")
         audio = extras_ok and needs.audio
         toolchain = extras_ok and needs.toolchain
         services = extras_ok and needs.services
@@ -538,13 +635,39 @@ def routed_verify(runner: str, *, limits: Any, make_factory: Callable[..., Any],
                 images.add((gui, audio, toolchain, services))
             if key not in factories:
                 factories[key] = make_factory(int(run_limits.max_seconds) + margin_s, display=gui, gpu=gpu,
-                                              audio=audio, toolchain=toolchain, services=services)
+                                              audio=audio, toolchain=toolchain, services=services,
+                                              **(GPU_BOX if gpu else {}))
         factory = sized_for_build(factories[key], task)
         if needs.packages and sysdeps.enabled() and runner in ("modal", "ec2", "docker"):
             factory = sysdeps.PackagedBoxes(factory, needs.packages, log=log)  # this run's boxes, and only its
         return factory, run_limits
 
     return verify
+
+
+def root_factory() -> Callable[[int], Any]:
+    """make_root_factory for routed_verify: the full-privilege EC2 VM (cli.box_factory runtime rootvm), whatever the
+    record's own runner. Its AMI is found, or baked, once, before the first such box starts."""
+    from pickfit.verify.cli import ROOT_VM, box_factory
+
+    ready: list[bool] = []
+    lock = threading.Lock()
+
+    def make(lifetime_s: int) -> Any:
+        inner = box_factory("ec2", lifetime_s, runtime=ROOT_VM)
+
+        def factory(run_id: str, role: str) -> Any:
+            with lock:
+                if not ready:
+                    from pickfit.verify.ec2_root import ensure_root_image
+
+                    ensure_root_image()
+                    ready.append(True)
+            return inner(run_id, role)
+
+        return factory
+
+    return make
 
 
 def live_steps(*, runner: str = "modal") -> Steps:
@@ -578,7 +701,8 @@ def live_steps(*, runner: str = "modal") -> Steps:
         make_factory=lambda lifetime, **kind: box_factory(runner, lifetime, **kind),
         run=lambda task, factory, *, limits, log, data_dir, rerun=None: verify_task(
             task, factory, model=MODEL, limits=limits, log=log, write=True, data_dir=data_dir, rerun=rerun),
-        publish=publish if runner in ("modal", "ec2") else None)
+        publish=publish if runner in ("modal", "ec2") else None,
+        make_root_factory=root_factory() if root_box_enabled() else None)
 
     def score(data_dir: Path, slug: str) -> str | None:
         from pickfit.discover.run import pipeline_db_path

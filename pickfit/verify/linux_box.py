@@ -105,7 +105,8 @@ UPLINK = "/usr/bin/slirp4netns"
 TAP = "tap0"
 # slirp4netns's defaults: the namespace is 10.0.2.100/24, the gateway (slirp itself) 10.0.2.2.
 UPLINK_MTU = 65520
-TAP_CONFIG = (f"/usr/bin/ip link set {TAP} mtu {UPLINK_MTU} up && /usr/bin/ip addr add 10.0.2.100/24 dev {TAP} && "
+TAP_CONFIG = (f"(/usr/bin/ip addr add 127.0.0.1/8 dev lo 2>/dev/null || true) && /usr/bin/ip link set lo up && "
+              f"/usr/bin/ip link set {TAP} mtu {UPLINK_MTU} up && /usr/bin/ip addr add 10.0.2.100/24 dev {TAP} && "
               f"/usr/bin/ip route add default via 10.0.2.2 dev {TAP}")
 UPLINK_LOG = "/var/log/pickfit-uplink.log"
 # Display boxes: Flathub apps and the system bus a desktop has (flatpak's parental-controls check asks it).

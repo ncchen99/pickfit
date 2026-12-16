@@ -1,7 +1,7 @@
 {
   "version": "grants.v1",
   "about": "What a verification box may be given when the agent asks (request_capability), read by pickfit/verify/grants.py. The first rule of a kind whose names match decides. grant: its provider gives it in the same box. rerun: it needs a box that has `box`; elsewhere the run ends and the record starts over in one (at most limits.max_escalations times, and only with limits.rerun_reserve_usd of limits.max_usd_per_record left). refuse: never; `gap` is the existing reason code the agent reports the features under. docs/proposals/privileges.md has the ladder the tiers come from.",
-  "enabled": false,
+  "enabled": true,
   "limits": {
     "max_escalations": 2,
     "max_usd_per_record": 5.0,
@@ -9,6 +9,17 @@
     "max_requests_per_run": 6
   },
   "rules": [
+    {
+      "kind": "system_package",
+      "names": ["cargo", "rustc", "rustup", "golang", "golang-go"],
+      "answer": "rerun",
+      "box": "toolchain",
+      "box_gives": true,
+      "tier": 2,
+      "gap": "needs_toolchain",
+      "shown_in_guide": true,
+      "guide": "Needs the {name} build toolchain"
+    },
     {
       "kind": "system_package",
       "names": ["*"],
@@ -112,10 +123,22 @@
     },
     {
       "kind": "service",
+      "names": ["ollama"],
+      "answer": "rerun",
+      "box": "services",
+      "tier": 3,
+      "gap": "needs_service",
+      "shown_in_guide": true,
+      "guide": "Needs Ollama running with a model pulled (pickfit used qwen3:0.6b, a small real model)",
+      "fidelity": "real",
+      "markers": ["127.0.0.1:11434", "localhost:11434", "OLLAMA_HOST"]
+    },
+    {
+      "kind": "service",
       "names": ["*"],
       "answer": "refuse",
       "gap": "needs_service",
-      "why": "pickfit runs no such service; it has postgres, redis, mysql, http-mock, smtp, aws, git and llm-stub"
+      "why": "pickfit runs no such service; it has ollama, postgres, redis, mysql, http-mock, smtp, aws, git and llm-stub"
     },
     {
       "kind": "model_endpoint",
@@ -186,10 +209,30 @@
     },
     {
       "kind": "virtual_device",
+      "names": ["display"],
+      "answer": "rerun",
+      "box": "display",
+      "box_gives": true,
+      "tier": 3,
+      "gap": "needs_display"
+    },
+    {
+      "kind": "virtual_device",
+      "names": ["gpu"],
+      "answer": "rerun",
+      "box": "gpu",
+      "box_gives": true,
+      "tier": 4,
+      "gap": "needs_gpu",
+      "shown_in_guide": true,
+      "guide": "Needs an NVIDIA GPU (pickfit used a T4)"
+    },
+    {
+      "kind": "virtual_device",
       "names": ["*"],
       "answer": "refuse",
       "gap": "needs_hardware",
-      "why": "pickfit has a simulated microphone only"
+      "why": "pickfit simulates a screen with keyboard and mouse, a microphone and a GPU box; it has no camera, speaker capture, gamepad, USB, serial or Bluetooth"
     },
     {
       "kind": "extra_machine",

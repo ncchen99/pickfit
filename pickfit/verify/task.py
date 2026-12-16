@@ -41,6 +41,21 @@ class ReportedFailure:
 
 
 @dataclass(frozen=True)
+class PriorRun:
+    """The record's latest run, carried into a re-run so the agent starts from what pickfit already knows.
+
+    Only pickfit's own structured record: the install steps it recorded, the level, and each feature left
+    unchecked with its reason code. No free text a model wrote (notes, excerpts) reaches the new run.
+    """
+
+    level: str
+    checked_at: str  # YYYY-MM-DD, Taipei
+    runner: str | None
+    steps: tuple[str, ...]  # commands that installed it then, in order
+    left: tuple[tuple[str, str], ...]  # (feature, reason code) for each feature not checked then
+
+
+@dataclass(frozen=True)
 class VerifyTask:
     slug: str
     repo_url: str
@@ -49,6 +64,7 @@ class VerifyTask:
     readme_url: str | None = None
     files: dict[str, str] = field(default_factory=dict)  # relative path -> content
     reported: ReportedFailure | None = None
+    prior: PriorRun | None = None  # a re-run: the record's latest run (batch --prior)
     category: str | None = None  # the record's category when known; else the extraction's decides
     # Install pages the README points to, as pickfit read them (pickfit.installdocs): {url, text, ...}.
     guides: list[dict[str, Any]] = field(default_factory=list)

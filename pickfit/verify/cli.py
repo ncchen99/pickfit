@@ -31,6 +31,12 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
                         "quota holds about three boxes)")
     v.add_argument("--db", default=None, help="batch: pipeline database (default runs/pipeline.db), read-only")
     v.add_argument("--repo", action="append", help="batch: only this repo id (gh:<id>) or owner/name")
+    v.add_argument("--repos-from", metavar="FILE",
+                   help="batch: only the repos listed in FILE, one repo id or owner/name per line (# comments), "
+                        "e.g. scripts/rerun_sample.py's output")
+    v.add_argument("--prior", action="store_true",
+                   help="batch: a re-run: tell the agent the record's latest install steps and the features it left "
+                        "unchecked, so its commands go to the features (use with --force)")
     v.add_argument("--records", action="store_true",
                    help="batch: only candidates that have a record in --data-dir (the profiles)")
     v.add_argument("--category", action="append", choices=LISTED_CATEGORIES,
@@ -351,6 +357,7 @@ def _batch(args: argparse.Namespace, make_box, limits) -> int:
     from pickfit.verify.agent import DEFAULT_MODE, _runs_dir
     from pickfit.verify.batch import (
         load_candidates,
+        prior_runs,
         recheck_slugs,
         record_categories,
         record_slugs,
@@ -373,7 +380,19 @@ def _batch(args: argparse.Namespace, make_box, limits) -> int:
     skip -= recheck_slugs(data_dir, runs_dir)  # a new release since the last attempt, which did not pass
     known = record_slugs(data_dir)
     extraction_model = resolve_model(args.extraction_model) if args.extraction_model else None
-    repos = [*(args.repo or []), *(known if args.records else [])] or None
+    listed: list[str] = []
+    if args.repos_from:
+        try:
+            text = Path(args.repos_from).read_text(encoding="utf-8")
+        except OSError as err:
+            print(f"pickfit verify: cannot read --repos-from: {err}")
+            return 2
+        listed = [line.split("#", 1)[0].strip() for line in text.splitlines()]
+        listed = [line for line in listed if line]
+        if not listed:
+            print(f"pickfit verify: no repos in {args.repos_from}")
+            return 2
+    repos = [*(args.repo or []), *listed, *(known if args.records else [])] or None
     if args.records and not known:
         print(f"pickfit verify: no records in {data_dir}")
         return 2
@@ -382,14 +401,16 @@ def _batch(args: argparse.Namespace, make_box, limits) -> int:
                                      known_categories=record_categories(data_dir), gpu=bool(args.gpu),
                                      os={"tart": "macos", "vbox": "windows", "ec2-windows": "windows"}.get(
                                          args.runner, "linux"),
-                                     display=args.display, extraction_model=extraction_model)
+                                     display=args.display, extraction_model=extraction_model,
+                                     priors=prior_runs(data_dir) if args.prior else None)
     print(f"batch · {len(items)} to verify · {len(skipped)} set aside · {args.runner}"
           f"{' ' + args.runtime if args.runner == 'modal' else ''}{' + display' if args.display else ''}"
           f"{' + microphone' if args.audio else ''}{' + toolchain' if args.toolchain else ''}"
           f"{' + ' + args.gpu if args.gpu else ''} · "
           f"concurrency {args.concurrency} · agent {resolve_model(args.model)} · "
           f"judges {resolve_model(judge_model_for(args.model))}"
-          f"{' · extractions by ' + extraction_model if extraction_model else ''}")
+          f"{' · extractions by ' + extraction_model if extraction_model else ''}"
+          f"{' · from the latest run' if args.prior else ''}")
     for item in items:
         print(f"  {item.priority:+d} {item.task.slug:<28} {item.category:<9} {item.kind or '-':<12} "
               f"{item.full_name}")

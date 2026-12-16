@@ -1,0 +1,21 @@
+// pickfit's billing proxy for model API keys (pickfit/verify/llm_proxy.py mints the tickets). NOT deployed yet:
+// a person creates the D1, sets the two secrets and deploys (docs/proposals/verify-environment.md, pilot step E4).
+//   wrangler d1 create pickfit-llm-proxy        (put the id below)
+//   wrangler d1 migrations apply pickfit-llm-proxy --remote
+//   wrangler secret put ANTHROPIC_API_KEY       (a key in a workspace with its own spend limit)
+//   wrangler secret put TICKET_SECRET           (the same value as PICKFIT_LLM_PROXY_SECRET on the watch machine)
+//   wrangler deploy
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pickfit-llm-proxy",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "d1_databases": [
+    { "binding": "DB", "database_name": "pickfit-llm-proxy", "database_id": "549494c5-22cf-4002-a534-bcbf44de6bd0", "migrations_dir": "migrations" }
+  ],
+  "vars": {
+    // Stops every ticket for the rest of the UTC day once reached.
+    "DAILY_CAP_USD": "5"
+  }
+}

@@ -13,9 +13,10 @@ as the user who called it, on 127.0.0.1 only, with its data in that user's home:
     pickfit-services start aws          http://127.0.0.1:4566 (moto: S3 and the AWS APIs it emulates; bucket pickfit)
     pickfit-services start git          git://127.0.0.1:9418/pickfit.git and http://127.0.0.1:3000/pickfit.git
     pickfit-services start llm-stub     http://127.0.0.1:8081/v1 (OpenAI-compatible, a 135M model: wiring only)
+    pickfit-services start ollama       http://127.0.0.1:11434 (Ollama itself, with qwen3:0.6b in the image)
     pickfit-services env                the same as DATABASE_URL=..., MYSQL_URL=..., OPENAI_BASE_URL=... lines
     pickfit-services mail [N]           what the mail sink received, one JSON line each (or message N itself)
-    pickfit-services check llm-stub     one chat completion, round trip
+    pickfit-services check llm-stub     one chat completion, round trip (check ollama: the same, through Ollama)
     pickfit-services status | stop [name ...]
 
 Why this keeps the box's limits (limits.py, unchanged): the services run as the box user, with the box user's limits,
@@ -31,6 +32,12 @@ What each stand-in can show (privileges.md P4, P8):
   /v1/messages with any key. A 135M model's answers are not evidence of anything: the stub shows that a tool's
   requests reach a server and come back in the shape the API has. What is verified with it is "stand_in", never
   "it works with OpenAI".
+- ollama is Ollama's own server (the project's Linux build, CPU libraries only) with Qwen3-0.6B (Q8_0) made into
+  the model qwen3:0.6b at image build, so a tool that says "install Ollama and pull a model" finds both: the native
+  API (/api/generate, /api/chat, /api/tags), the `ollama` command and Ollama's OpenAI-compatible /v1. The box
+  user's models directory starts as links to the image's model, so `ollama pull` of another small model writes to
+  the user's home (and needs the network). A 0.6B model follows simple instructions; what is verified with it is
+  "compatible": the tool talks to a real Ollama, not that a large model's answers are good.
 - smtp is a sink written here (SMTP_SINK): it accepts mail for any address, with any login, and delivers nothing.
   read_mail() gives the harness what arrived. The files are the box user's, so mail is evidence only together with
   something the tool could not know beforehand (a fresh word in the subject pickfit asks for).
@@ -59,6 +66,7 @@ GIT_HTTP_PATH = f"{LIB}/git_http.py"
 LLM_CHECK_PATH = f"{LIB}/llm_check.py"
 MOTO_DIR = f"{LIB}/moto"
 LLAMA_DIR = f"{LIB}/llama"
+OLLAMA_DIR = f"{LIB}/ollama"
 PG_URL = "postgresql://pickfit@127.0.0.1:5432/pickfit"
 REDIS_URL = "redis://127.0.0.1:6379/0"
 MOCK_URL = "http://127.0.0.1:8080/"
@@ -72,9 +80,12 @@ GIT_HTTP_URL = "http://127.0.0.1:3000/pickfit.git"
 LLM_URL = "http://127.0.0.1:8081/v1"
 LLM_KEY = "sk-pickfit-stand-in"  # not a key of anyone's: the stub takes any
 LLM_MODEL = "pickfit-stub"
+OLLAMA_ADDR = "127.0.0.1:11434"
+OLLAMA_URL = f"http://{OLLAMA_ADDR}"
+OLLAMA_MODEL = "qwen3:0.6b"
 # (name, the port that says it runs). `s3` is another name for `aws`.
 KINDS = (("postgres", 5432), ("redis", 6379), ("http-mock", 8080), ("mysql", 3306), ("smtp", 1025), ("aws", 4566),
-         ("git", 9418), ("llm-stub", 8081))
+         ("git", 9418), ("llm-stub", 8081), ("ollama", 11434))
 KIND_NAMES = tuple(name for name, _ in KINDS)
 # What a stand-in proves is narrower than what the real service would (privileges.md P1: fidelity "stand_in").
 STAND_INS = frozenset({"http-mock", "smtp", "aws", "git", "llm-stub"})
@@ -93,6 +104,18 @@ MODEL_URL = ("https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolv
              f"09816acd5d99df7be770d85ea30822623dab342c/{MODEL_FILE}")
 MODEL_SHA256 = "5a1395716f7913741cc51d98581b9b1228d80987a9f7d3664106742eb06bba83"
 MODEL_BYTES = 144_811_360
+# Ollama (MIT): the project's own Linux x64 release, pinned by SHA-256. The archive carries CUDA and ROCm libraries
+# too; only the binary and its CPU libraries are kept (the services box has no GPU).
+OLLAMA_VERSION = "v0.40.22"
+OLLAMA_ARCHIVE_URL = (f"https://github.com/ollama/ollama/releases/download/{OLLAMA_VERSION}/"
+                      "ollama-linux-amd64.tar.zst")
+OLLAMA_SHA256 = "6145ff43ff5238ad5ff4ddec271f45ab87e6f068dd6be8c288b95417e78c4bc2"
+# Qwen3-0.6B (Apache-2.0, Qwen), ggml-org's Q8_0 GGUF at one commit. Ollama's own registry cannot be pinned by hash
+# from here, so the GGUF is checked and made into OLLAMA_MODEL with `ollama create` at image build.
+OLLAMA_GGUF = "Qwen3-0.6B-Q8_0.gguf"
+OLLAMA_GGUF_URL = ("https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/resolve/"
+                   f"426eae92d7a4b4aa84982d7184666f40ca5f69d2/{OLLAMA_GGUF}")
+OLLAMA_GGUF_SHA256 = "361cc68159042c36ebff7715dc5a2e4612153e88f3e9c9c234820849d6dc9e1d"
 
 # What `pickfit-services env` prints. The names are the ones tools read; nothing here is a secret.
 ENV = {
@@ -103,6 +126,7 @@ ENV = {
     "AWS_DEFAULT_REGION": "us-east-1", "S3_ENDPOINT": AWS_URL, "S3_BUCKET": S3_BUCKET, "GIT_URL": GIT_URL,
     "GIT_HTTP_URL": GIT_HTTP_URL, "OPENAI_BASE_URL": LLM_URL, "OPENAI_API_BASE": LLM_URL, "OPENAI_API_KEY": LLM_KEY,
     "OPENAI_MODEL": LLM_MODEL, "ANTHROPIC_BASE_URL": LLM_URL[:-len("/v1")], "ANTHROPIC_API_KEY": LLM_KEY,
+    "OLLAMA_HOST": OLLAMA_ADDR, "OLLAMA_BASE_URL": OLLAMA_URL, "OLLAMA_MODEL": OLLAMA_MODEL,
 }
 
 HTTP_MOCK = '''"""pickfit's HTTP mock: answers every request with 200 and a JSON echo of it (127.0.0.1 only)."""
@@ -351,6 +375,15 @@ import urllib.request
 base, args = sys.argv[1].rstrip("/"), sys.argv[2:]
 KEY = @KEY@
 REQUEST = @REQUEST@
+NAME = "llm-stub"
+for flag in ("--model", "--name"):
+    if flag in args:
+        at = args.index(flag)
+        if flag == "--model":
+            REQUEST["model"] = args[at + 1]
+        else:
+            NAME = args[at + 1]
+        del args[at:at + 2]
 
 
 def call(url, data=None, timeout=120):
@@ -376,10 +409,10 @@ try:
     message = answer["choices"][0]["message"]
     text, tokens = message.get("content"), answer["usage"]["completion_tokens"]
 except Exception as err:
-    sys.exit("llm-stub check failed: %s: %s" % (type(err).__name__, err))
+    sys.exit("%s check failed: %s: %s" % (NAME, type(err).__name__, err))
 if status != 200 or message.get("role") != "assistant" or not isinstance(text, str) or not isinstance(tokens, int) \
         or tokens < 1:
-    sys.exit("llm-stub check failed: the answer is not a chat completion: %s" % json.dumps(answer)[:300])
+    sys.exit("%s check failed: the answer is not a chat completion: %s" % (NAME, json.dumps(answer)[:300]))
 print("ok: one chat completion round-tripped (model %s, %d completion tokens, %d characters). A wiring check only: "
       "this model is too small for its answers to mean anything." % (answer.get("model"), tokens, len(text)))
 '''.replace("@KEY@", json.dumps(LLM_KEY)).replace("@REQUEST@", json.dumps(LLM_REQUEST))
@@ -399,7 +432,7 @@ set -eu
 base="${PICKFIT_SERVICES_DIR:-$HOME/.pickfit-services}"
 lib=@LIB@
 kinds="@KINDS@"
-usage() { echo "usage: pickfit-services start|stop [$kinds] | env | status | mail [N] | check llm-stub" >&2; exit 2; }
+usage() { echo "usage: pickfit-services start|stop [$kinds] | env | status | mail [N] | check llm-stub|ollama" >&2; exit 2; }
 open() { python3 -c "import socket,sys; socket.create_connection(('127.0.0.1', int(sys.argv[1])), 1)" "$1" 2>/dev/null; }
 wait_port() { i=0; while [ $i -lt "${4:-60}" ]; do open "$1" && return 0; i=$((i+1)); sleep 0.5; done
   echo "$2 did not start; its log: $3" >&2; tail -n 15 "$3" >&2 2>/dev/null || true; return 1; }
@@ -475,11 +508,26 @@ start() { case "$1" in
     python3 @LLM_CHECK_PATH@ @LLM_URL@ --health 120 \
       || { echo "llm-stub did not load its model; its log: $d/log" >&2; tail -n 15 "$d/log" >&2; return 1; }
     echo "llm-stub: @LLM_URL@ (OpenAI-compatible; any key, e.g. @LLM_KEY@; model @LLM_MODEL@, 135M: a stand-in)" ;;
+  ollama)
+    d="$base/ollama"; mkdir -p "$d/models/blobs"
+    for mdir in manifests manifests-v2; do
+      if [ -d "$lib/ollama/models/$mdir" ] && [ ! -d "$d/models/$mdir" ]; then
+        mkdir -p "$d/models/$mdir"
+        cp -R "$lib/ollama/models/$mdir/." "$d/models/$mdir/"
+      fi
+    done
+    for b in $lib/ollama/models/blobs/*; do [ -e "$b" ] && ln -sf "$b" "$d/models/blobs/"; done
+    open 11434 || { nohup env OLLAMA_HOST=@OLLAMA_ADDR@ OLLAMA_MODELS="$d/models" OLLAMA_NOPRUNE=1 \
+      OLLAMA_NUM_PARALLEL=1 OLLAMA_MAX_LOADED_MODELS=1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NO_CLOUD=1 \
+      $lib/ollama/bin/ollama serve >"$d/log" 2>&1 &
+      echo $! >"$d/pid"; }
+    wait_port 11434 ollama "$d/log" 60
+    echo "ollama: @OLLAMA_URL@ (Ollama: its own API, the ollama command and /v1; model @OLLAMA_MODEL@, 0.6B)" ;;
   *) echo "unknown service: $1 ($kinds)" >&2; exit 2 ;;
 esac; }
 stop() { case "$1" in
   postgres) [ -d "$base/postgres/data" ] && "$(pg_bin)/pg_ctl" -D "$base/postgres/data" -m fast stop >/dev/null || true ;;
-  redis|http-mock|mysql|smtp|llm-stub) kill_pid "$base/$1/pid" ;;
+  redis|http-mock|mysql|smtp|llm-stub|ollama) kill_pid "$base/$1/pid" ;;
   aws|s3) kill_pid "$base/aws/pid" ;;
   git) kill_pid "$base/git/pid"; kill_pid "$base/git/http.pid" ;;
   *) echo "unknown service: $1" >&2; exit 2 ;;
@@ -496,7 +544,11 @@ PICKFIT_ENV
       open "${p%%:*}" && echo "${p#*:}: running" || echo "${p#*:}: stopped"; done ;;
   mail) if [ $# -gt 0 ]; then cat "$base/smtp/mail/$(printf '%04d' "$1").eml"
     elif [ -f "$base/smtp/mail/index.jsonl" ]; then cat "$base/smtp/mail/index.jsonl"; fi ;;
-  check) [ "${1:-}" = llm-stub ] || usage; python3 @LLM_CHECK_PATH@ @LLM_URL@ ;;
+  check) case "${1:-}" in
+      llm-stub) python3 @LLM_CHECK_PATH@ @LLM_URL@ ;;
+      ollama) python3 @LLM_CHECK_PATH@ @OLLAMA_URL@/v1 --model @OLLAMA_MODEL@ --name ollama ;;
+      *) usage ;;
+    esac ;;
   *) usage ;;
 esac
 '''
@@ -506,7 +558,8 @@ for _name, _value in (("LIB", LIB), ("KINDS", " ".join(KIND_NAMES)), ("PG_URL", 
                       ("AWS_ENV", _AWS_ENV), ("S3_SETUP", S3_SETUP), ("S3_BUCKET", S3_BUCKET), ("AWS_URL", AWS_URL),
                       ("GIT_HTTP_PATH", GIT_HTTP_PATH), ("GIT_URL", GIT_URL), ("GIT_HTTP_URL", GIT_HTTP_URL),
                       ("MODEL_FILE", MODEL_FILE), ("LLM_MODEL", LLM_MODEL), ("LLM_CHECK_PATH", LLM_CHECK_PATH),
-                      ("LLM_URL", LLM_URL), ("LLM_KEY", LLM_KEY),
+                      ("LLM_URL", LLM_URL), ("LLM_KEY", LLM_KEY), ("OLLAMA_ADDR", OLLAMA_ADDR),
+                      ("OLLAMA_URL", OLLAMA_URL), ("OLLAMA_MODEL", OLLAMA_MODEL),
                       ("ENV", "\n".join(f"{key}={value}" for key, value in ENV.items())),
                       ("PORTS", " ".join(f"{port}:{name}" for name, port in KINDS))):
     HELPER = HELPER.replace(f"@{_name}@", _value)
@@ -537,8 +590,27 @@ LLM_INSTALL = (
     f"&& curl -fsSL -o {LLAMA_DIR}/{MODEL_FILE} {MODEL_URL} "
     f"&& echo '{MODEL_SHA256}  {LLAMA_DIR}/{MODEL_FILE}' | sha256sum -c - "
     f"&& chown -R root:root {LLAMA_DIR} && chmod -R a+rX,go-w {LLAMA_DIR} && {LLAMA_DIR}/llama-server --version")
-# In this order: the two downloads change rarely, so an edit to the helper rebuilds only the last layer.
-SERVICES_COMMANDS = (LLM_INSTALL, MOTO_INSTALL, SERVICES_INSTALL)
+# Root, at image build: Ollama (CPU libraries only) and its model, each checked against its SHA-256. A throwaway
+# server makes the GGUF into OLLAMA_MODEL under OLLAMA_DIR/models, and the build fails when the model is not there.
+OLLAMA_INSTALL = (
+    f"mkdir -p {OLLAMA_DIR} && curl -fsSL -o /tmp/ollama.tar.zst {OLLAMA_ARCHIVE_URL} "
+    f"&& echo '{OLLAMA_SHA256}  /tmp/ollama.tar.zst' | sha256sum -c - "
+    f"&& zstd -dc /tmp/ollama.tar.zst | tar -x -C {OLLAMA_DIR} && rm -f /tmp/ollama.tar.zst "
+    f"&& find {OLLAMA_DIR}/lib/ollama -mindepth 1 -maxdepth 1 -type d -exec rm -rf {{}} + "
+    f"&& ln -sf {OLLAMA_DIR}/bin/ollama /usr/local/bin/ollama "
+    f"&& curl -fsSL -o /tmp/{OLLAMA_GGUF} {OLLAMA_GGUF_URL} "
+    f"&& echo '{OLLAMA_GGUF_SHA256}  /tmp/{OLLAMA_GGUF}' | sha256sum -c - "
+    f"&& printf 'FROM /tmp/{OLLAMA_GGUF}\\nPARAMETER num_ctx 4096\\n' > /tmp/Modelfile "
+    f"&& (OLLAMA_HOST={OLLAMA_ADDR} OLLAMA_MODELS={OLLAMA_DIR}/models {OLLAMA_DIR}/bin/ollama serve "
+    "> /tmp/ollama.log 2>&1 & echo $! > /tmp/ollama.pid) "
+    f"&& {{ i=0; until curl -fs {OLLAMA_URL}/ > /dev/null || [ $i -ge 60 ]; do i=$((i+1)); sleep 1; done; }} "
+    f"&& OLLAMA_HOST={OLLAMA_ADDR} {OLLAMA_DIR}/bin/ollama create {OLLAMA_MODEL} -f /tmp/Modelfile "
+    "&& kill $(cat /tmp/ollama.pid) && rm -f /tmp/" + OLLAMA_GGUF + " /tmp/Modelfile /tmp/ollama.pid /tmp/ollama.log "
+    f"&& (test -f {OLLAMA_DIR}/models/manifests-v2/ollama.com/library/{OLLAMA_MODEL.replace(':', '/')} "
+    f"|| test -f {OLLAMA_DIR}/models/manifests/registry.ollama.ai/library/{OLLAMA_MODEL.replace(':', '/')}) "
+    f"&& chown -R root:root {OLLAMA_DIR} && chmod -R a+rX,go-w {OLLAMA_DIR}")
+# In this order: the downloads change rarely, so an edit to the helper rebuilds only the last layer.
+SERVICES_COMMANDS = (LLM_INSTALL, OLLAMA_INSTALL, MOTO_INSTALL, SERVICES_INSTALL)
 
 PROMPT = (
     "Services: this box can start throwaway servers for you, on 127.0.0.1 only. Run "
@@ -549,13 +621,17 @@ PROMPT = (
     f"`pickfit-services start aws` ({AWS_URL}: an AWS emulator with S3 and a bucket {S3_BUCKET}; keys "
     f"{AWS_KEY}/{AWS_KEY}, region us-east-1), `pickfit-services start git` ({GIT_URL} and {GIT_HTTP_URL}: a remote to "
     f"clone from and push to, no login) or `pickfit-services start llm-stub` ({LLM_URL}: an OpenAI-compatible "
-    f"endpoint, also Anthropic's /v1/messages, any key such as {LLM_KEY}, model {LLM_MODEL}). "
+    f"endpoint, also Anthropic's /v1/messages, any key such as {LLM_KEY}, model {LLM_MODEL}) or `pickfit-services start ollama` ({OLLAMA_URL}: Ollama "
+    f"itself, with the `ollama` command, its own API and /v1, and the model {OLLAMA_MODEL} already pulled; when a "
+    f"tool asks for another model, use {OLLAMA_MODEL} through its settings, or `ollama pull` a small one). "
     "`pickfit-services env` prints them as DATABASE_URL, REDIS_URL, "
     "MYSQL_URL, MOCK_URL, SMTP_HOST and SMTP_PORT, AWS_ENDPOINT_URL, GIT_URL, OPENAI_BASE_URL and OPENAI_API_KEY. "
     "Start a service as its own install step (so the replay starts it too) before the tool's step that needs it, "
     "and point the tool at these URLs. llm-stub is a 135M model: it shows that the tool's requests go out and an "
     "answer comes back, so check for that (a reply arrived, tokens were counted), never for what the answer says, "
-    "and say in the feature's note that a stand-in model answered. There is no MongoDB, Kafka or outside server, "
+    "and say in the feature's note that a stand-in model answered. "
+    f"Ollama's {OLLAMA_MODEL} is small but real: a tool that needs Ollama works with it, so check what the feature "
+    "does and say in its note which model answered. There is no MongoDB, Kafka or outside server, "
     "and no real account.")
 
 # What tells that a tool needs a kind. A database or an API word in the extraction's own text is enough; a README
@@ -576,9 +652,11 @@ _KIND_WORDS = {
                       r"\b(?:push(?:es|ing)?|mirror(?:s|ing)?)\b[^.\n]{0,40}\b(?:remotes?|upstream|origin)\b", re.I),
     "llm-stub": re.compile(r"\bOPENAI_API_KEY\b|\bOPENAI_(?:BASE_URL|API_BASE)\b|\bOpenAI[- ]compatible\b|"
                            r"\bOpenAI\s+API\b|\bANTHROPIC_API_KEY\b", re.I),
+    "ollama": re.compile(r"\bollama\b|\bOLLAMA_(?:HOST|BASE_URL|MODEL)\b|\bLM\s*Studio\b|"
+                         r"\blocal\s+(?:LLMs?|models?|language\s+models?)\b|\bllama\.cpp\b", re.I),
 }
 _DATABASES = ("postgres", "redis", "mysql")
-README_COUNT = {"http-mock": 2, "smtp": 3, "aws": 4, "git": 0, "llm-stub": 3}
+README_COUNT = {"http-mock": 2, "smtp": 3, "aws": 4, "git": 0, "llm-stub": 3, "ollama": 2}
 _DATABASE_COUNT = 3  # across the databases together, as before the others were added
 
 
@@ -599,7 +677,7 @@ def _cited_texts(ex: Any) -> list[str]:
 
 def service_kinds(ex: Any, readme: str | None = None) -> tuple[str, ...]:
     """The kinds of service the sources say the tool needs, in KINDS' order: a database it stores in, a server an
-    HTTP client talks to, a mail server, AWS or S3, a git remote, a model endpoint."""
+    HTTP client talks to, a mail server, AWS or S3, a git remote, a model endpoint, Ollama."""
     own = _cited_texts(ex)
     found = {kind for kind, words in _KIND_WORDS.items() if any(words.search(text) for text in own)}
     if readme:
