@@ -509,11 +509,14 @@ start() { case "$1" in
       || { echo "llm-stub did not load its model; its log: $d/log" >&2; tail -n 15 "$d/log" >&2; return 1; }
     echo "llm-stub: @LLM_URL@ (OpenAI-compatible; any key, e.g. @LLM_KEY@; model @LLM_MODEL@, 135M: a stand-in)" ;;
   ollama)
-    d="$base/ollama"; mkdir -p "$d/models/blobs" "$d/models/manifests"
-    if [ ! -e "$d/models/manifests/registry.ollama.ai" ]; then
-      cp -R $lib/ollama/models/manifests/. "$d/models/manifests/"
-      for b in $lib/ollama/models/blobs/*; do ln -sf "$b" "$d/models/blobs/"; done
-    fi
+    d="$base/ollama"; mkdir -p "$d/models/blobs"
+    for mdir in manifests manifests-v2; do
+      if [ -d "$lib/ollama/models/$mdir" ] && [ ! -d "$d/models/$mdir" ]; then
+        mkdir -p "$d/models/$mdir"
+        cp -R "$lib/ollama/models/$mdir/." "$d/models/$mdir/"
+      fi
+    done
+    for b in $lib/ollama/models/blobs/*; do [ -e "$b" ] && ln -sf "$b" "$d/models/blobs/"; done
     open 11434 || { nohup env OLLAMA_HOST=@OLLAMA_ADDR@ OLLAMA_MODELS="$d/models" OLLAMA_NOPRUNE=1 \
       OLLAMA_NUM_PARALLEL=1 OLLAMA_MAX_LOADED_MODELS=1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NO_CLOUD=1 \
       $lib/ollama/bin/ollama serve >"$d/log" 2>&1 &
@@ -603,7 +606,8 @@ OLLAMA_INSTALL = (
     f"&& {{ i=0; until curl -fs {OLLAMA_URL}/ > /dev/null || [ $i -ge 60 ]; do i=$((i+1)); sleep 1; done; }} "
     f"&& OLLAMA_HOST={OLLAMA_ADDR} {OLLAMA_DIR}/bin/ollama create {OLLAMA_MODEL} -f /tmp/Modelfile "
     "&& kill $(cat /tmp/ollama.pid) && rm -f /tmp/" + OLLAMA_GGUF + " /tmp/Modelfile /tmp/ollama.pid /tmp/ollama.log "
-    f"&& test -f {OLLAMA_DIR}/models/manifests/registry.ollama.ai/library/{OLLAMA_MODEL.replace(':', '/')} "
+    f"&& (test -f {OLLAMA_DIR}/models/manifests-v2/ollama.com/library/{OLLAMA_MODEL.replace(':', '/')} "
+    f"|| test -f {OLLAMA_DIR}/models/manifests/registry.ollama.ai/library/{OLLAMA_MODEL.replace(':', '/')}) "
     f"&& chown -R root:root {OLLAMA_DIR} && chmod -R a+rX,go-w {OLLAMA_DIR}")
 # In this order: the downloads change rarely, so an edit to the helper rebuilds only the last layer.
 SERVICES_COMMANDS = (LLM_INSTALL, OLLAMA_INSTALL, MOTO_INSTALL, SERVICES_INSTALL)

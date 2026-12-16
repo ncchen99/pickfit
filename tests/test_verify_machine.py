@@ -83,6 +83,7 @@ def test_a_linux_box_runs_on_a_machine_that_is_not_modal():
     assert machine.starts == 1 and box.runner == "fake-gvisor" and box.image == "fake-image:1"
     netns, uplink, mkdir, chown = (argv for argv, _, _ in machine.spawned[:4])
     assert netns[-1] == lb.netns_script() and uplink[-1] == lb.uplink_script(4242, True) and box.netns_pid == 4242
+    assert "127.0.0.1/8 dev lo" in lb.TAP_CONFIG and "ip link set lo up" in lb.TAP_CONFIG
     assert mkdir[:2] == ["/usr/bin/mkdir", "-p"] and chown[:3] == ["/usr/bin/chown", "-R", "1000:1000"]
     result = box.exec("echo hi", 30)
     argv, timeout_s, _ = machine.spawned[-1]

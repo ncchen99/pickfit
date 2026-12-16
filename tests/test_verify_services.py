@@ -388,6 +388,20 @@ def test_several_kinds_start_in_one_call_and_stop_together(world: World) -> None
     started = world.run("start", "http-mock", "smtp", "redis")
     assert started.returncode == 0 and [line.split(":")[0] for line in started.stdout.splitlines()] == [
         "http-mock", "smtp", "redis"]
+
+
+def test_ollama_copies_manifests_v2_layout_used_by_v0_40(world: World) -> None:
+    shutil.rmtree(world.lib / "ollama" / "models" / "manifests")
+    manifest_v2 = world.lib / "ollama" / "models" / "manifests-v2" / "ollama.com" / "library" / "qwen3" / "0.6b"
+    manifest_v2.parent.mkdir(parents=True)
+    manifest_v2.write_text('{"layers": []}', encoding="utf-8")
+    started = world.run("start", "ollama")
+    assert started.returncode == 0, started.stderr
+    models = Path(world.seen("ollama-env")["env"]["OLLAMA_MODELS"])
+    copied = models / "manifests-v2" / "ollama.com" / "library" / "qwen3" / "0.6b"
+    assert copied.is_file() and not copied.is_symlink()
+    assert (models / "blobs" / "sha256-0a1b").is_symlink()
+    assert world.run("stop", "ollama").returncode == 0
     assert world.run("stop").returncode == 0
     assert all(world.closed(world.port(kind)) for kind in ("http-mock", "smtp", "redis"))
 
@@ -588,6 +602,7 @@ def test_the_image_brings_everything_so_nothing_is_fetched_at_run_time() -> None
     assert re.fullmatch(r"[0-9a-f]{64}", sv.OLLAMA_SHA256) and re.fullmatch(r"[0-9a-f]{64}", sv.OLLAMA_GGUF_SHA256)
     assert "-mindepth 1 -maxdepth 1 -type d -exec rm -rf" in ollama  # cuda_* and rocm are dropped
     assert f"ollama create {sv.OLLAMA_MODEL}" in ollama and "test -f " in ollama
+    assert f"manifests-v2/ollama.com/library/{sv.OLLAMA_MODEL.replace(':', '/')}" in ollama
     assert f"chown -R root:root {sv.OLLAMA_DIR}" in ollama
     assert subprocess.run(["/bin/sh", "-n", "-c", ollama], capture_output=True).returncode == 0
     assert f"'moto[server]=={sv.MOTO_VERSION}'" in moto and moto.endswith("moto_server --help > /dev/null")
