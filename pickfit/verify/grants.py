@@ -40,7 +40,7 @@ import os
 import re
 import shlex
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, get_args
 
@@ -62,6 +62,9 @@ POLICY_VERSION = "grants.v1"
 NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9+._:@-]{0,79}$")
 PROVIDER_TIMEOUT_S = 120
 NO_PROVIDER = "pickfit cannot give this yet"
+# A local model server, or the stand-in: when one is refused and a metered key can be had, the refusal says so.
+LOCAL_MODELS = frozenset({("service", "ollama"), ("service", "llm-stub"), ("model_endpoint", "stand-in")})
+METERED_NAME = "anthropic"  # the provider name the billing proxy speaks for
 _SERVICES_START = re.compile(r"\bpickfit-services\s+start((?:[ \t]+[a-z0-9][a-z0-9-]*)+)")
 _AS_ROOT = re.compile(r"(?:^|[\s;&|(])sudo\b")  # a command that became root
 _ENGINE = re.compile(r"(?:^|[\s;&|(])(docker|podman)\b")  # a command that ran the container engine
@@ -400,12 +403,34 @@ class Desk:
         else:
             decision = self._decide(box, kind, name, why, self.spent_usd + spent_usd + self.granted_usd,
                                     after_command)
+            if decision.answer == "refused" and (kind, name) in LOCAL_MODELS:
+                decision = replace(decision, message=decision.message + self._metered_key_hint(spent_usd))
             self.requests.append({**decision.to_dict(), "why": _one_line(why, 300), "after_command": after_command})
             if decision.grant is not None:
                 self.grants.append(decision.grant)
             if decision.answer == "rerun":
                 self.rerun = decision
         return decision
+
+    def _metered_key_hint(self, spent_usd: float) -> str:
+        """What an agent whose local model was refused is told when a metered key can be had instead: in the E4
+        run (12/16) five of ten agents asked for service ollama, were refused, and gave the model features up
+        without asking for model_endpoint, which the proxy would have granted. Nothing here grants anything; the
+        agent still asks, and the policy and the record's limit still decide."""
+        if any(r["kind"] == "model_endpoint" and r["name"] != "stand-in" for r in self.requests):
+            return ""  # it asked already: the answer it got stands
+        rule = self.policy.rule("model_endpoint", METERED_NAME)
+        provider = self.providers.get("model_endpoint", METERED_NAME)
+        if rule is None or rule.answer != "grant" or provider is None:
+            return ""
+        ready = getattr(provider, "ready", None)
+        if ready is not None and not ready():
+            return ""
+        if self.spent_usd + spent_usd + self.granted_usd + rule.usd > self.policy.max_usd_per_record:
+            return ""
+        return (f" A model provider's API can stand in for it here: ask request_capability with kind model_endpoint "
+                f"and name {METERED_NAME}, and pickfit gives a metered Anthropic key (Messages API, a cheap model) for "
+                "this run. Use it for a tool that takes an Anthropic key or base URL; say so in the feature's note.")
 
     def _refuse(self, kind: str, name: str, rule: Rule | None, why: str) -> Decision:
         gap = rule.gap if rule else "other"

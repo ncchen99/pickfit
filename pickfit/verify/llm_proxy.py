@@ -47,6 +47,12 @@ def mint(secret: str, run_id: str | None, role: str = "agent", *, now: float | N
     return f"pfk_{run}_{expiry}_{sign(secret, run, expiry)}"
 
 
+def configured() -> bool:
+    """Both settings are there, so a model_endpoint request can get a ticket (the Desk tells an agent whose local
+    model was refused that it can ask for one)."""
+    return bool(os.environ.get(URL_ENV, "").strip() and os.environ.get(SECRET_ENV, ""))
+
+
 def proxy_model(box: Box, ask: Ask) -> Provided:
     """model_endpoint (any provider name but the stand-in): a ticket for the proxy, written to the box user's
     ~/.pickfit/llm.env and told to the agent. It speaks Anthropic's Messages API only."""
@@ -67,6 +73,10 @@ def proxy_model(box: Box, ask: Ask) -> Provided:
               f"ANTHROPIC_BASE_URL={url} ANTHROPIC_API_KEY={ticket} (also in {ENV_FILE}; `set -a; . {ENV_FILE}`). "
               f"Every request answers with {MODEL} and at most 1024 tokens, whatever model it names. It speaks "
               "Anthropic's Messages API (/v1/messages) only; a tool that wants OpenAI's API uses Ollama instead. "
-              "Make the few calls a feature's check needs, no more, and say in the note that pickfit's metered "
+              "Send a User-Agent header with every request (any SDK, curl, httpx or Node does): Cloudflare answers "
+              "Python urllib's default one with 403 error 1010. Make the few calls a feature's check needs, no more, and say in the note that pickfit's metered "
               "key answered.",
         fidelity="compatible", markers=(url, "ANTHROPIC_BASE_URL"), usd=TICKET_USD)
+
+
+proxy_model.ready = configured  # type: ignore[attr-defined]  # grants.Desk asks before it suggests a ticket

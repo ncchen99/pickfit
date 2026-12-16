@@ -149,6 +149,28 @@ def record_slugs(data_dir: Path) -> dict[str, str]:
     return slugs
 
 
+def record_features(data_dir: Path) -> dict[str, list[dict[str, str]]]:
+    """repo_id -> the record's features with the quote each was read from (its evidence /features/N), for a run whose
+    extraction lists none. An older pipeline database can hold an extraction from before features were read (E3 and
+    E6, 12/16: lucinate, poindexter and others were verified with no features, and their runs were written back with
+    an empty list), while the record built from a later reading has them. A feature with no quote is left out, as an
+    extraction leaves it out."""
+    found: dict[str, list[dict[str, str]]] = {}
+    for path in sorted(data_dir.glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            quotes = {str(e["field"]): str(e.get("quote") or "") for e in data.get("evidence") or []
+                      if isinstance(e, dict) and str(e.get("field") or "").startswith("/features/")}
+            listed = [{"value": str(f), "quote": quotes.get(f"/features/{n}", "")}
+                      for n, f in enumerate(data.get("features") or [])]
+            listed = [f for f in listed if f["value"].strip() and f["quote"].strip()]
+            if listed:
+                found[data["repo_id"]] = listed
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return found
+
+
 def prior_runs(data_dir: Path) -> dict[str, PriorRun]:
     """slug -> the record's latest run, for a re-run's head start (batch --prior).
 
@@ -212,7 +234,9 @@ def load_candidates(db: Path, *, limit: int, repos: list[str] | None = None,
                     known_slugs: dict[str, str] | None = None, known_categories: dict[str, str] | None = None,
                     gpu: bool = False, os: str = "linux", display: bool = False,
                     extraction_model: str | None = None,
-                    priors: dict[str, PriorRun] | None = None) -> tuple[list[BatchItem], list[dict[str, Any]]]:
+                    priors: dict[str, PriorRun] | None = None,
+                    known_features: dict[str, list[dict[str, str]]] | None = None,
+                    ) -> tuple[list[BatchItem], list[dict[str, Any]]]:
     """Ranked batch items (at most `limit`) and the candidates set aside, with reasons.
 
     known_slugs (repo_id -> slug, from record_slugs) wins over a slug made from the name, and
@@ -223,6 +247,8 @@ def load_candidates(db: Path, *, limit: int, repos: list[str] | None = None,
     extraction_model: only extractions by this model id, e.g. to verify Muse Spark Open's reading of
     repos muse-spark-1.3 also read.
     priors: slug -> the record's latest run (prior_runs): a re-run starts from its install and unchecked features.
+    known_features: repo_id -> the record's features with their quotes (record_features), used when neither the
+    extraction nor a features-only reading lists any, so a re-run checks features instead of writing back none.
     """
     skip_slugs = skip_slugs or set()
     known_slugs = known_slugs or {}
@@ -263,6 +289,9 @@ def load_candidates(db: Path, *, limit: int, repos: list[str] | None = None,
             if extra is not None and (not ex.features or extra["id"] > row["id"]):
                 listed = json.loads(extra["result"] or "{}").get("features") or []
                 ex = ex.model_copy(update={"features": ExtractedFeatures.model_validate({"features": listed}).features})
+            if not ex.features and (known_features or {}).get(row["repo_id"]):
+                ex = ex.model_copy(update={"features": ExtractedFeatures.model_validate(
+                    {"features": known_features[row["repo_id"]]}).features})
         except ValidationError as err:
             ex = None
             invalid = f"extraction does not validate: {str(err)[:120]}"
