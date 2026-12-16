@@ -131,6 +131,33 @@ def test_rerun_sample_groups_and_quota(tmp_path: Path, capsys: Any) -> None:
     assert len(lines) == 4 and all(line.startswith("gh:") for line in lines)
 
 
+def test_rerun_sample_takes_chosen_groups_splits_desktop_apps_and_skips_listed_ids(tmp_path: Path) -> None:
+    judged = [record(f"j{i}", f"gh:1{i}", run("function", [("a", "not_checked", "not_shown")])) for i in range(3)]
+    desk = record("desk", "gh:19", run("function", [("a", "not_checked", "not_shown")]))
+    desk["kind"] = "desktop_app"
+    empty = record("empty", "gh:50", run("install", []))  # the E3/E6 runs whose extraction had no features
+    empty["features"] = ["render a graph", "export svg"]
+    bare = record("bare", "gh:51", run("install", []))  # nothing to check either way
+    write(tmp_path, *judged, desk, empty, bare)
+    groups = {r["slug"]: (r["group"], r["reach"]) for r in rerun_sample.candidates(tmp_path)}
+    assert groups["empty"] == ("no_features", 2) and "bare" not in groups
+
+    out, display, data = tmp_path / "o" / "main.txt", tmp_path / "o" / "display.txt", tmp_path
+    ids = lambda path: [line.split()[0] for line in path.read_text().splitlines() if not line.startswith("#")]  # noqa: E731
+    assert rerun_sample.main(["--data", str(data), "--size", "0", "--out", str(out)]) == 0
+    assert sorted(ids(out)) == ["gh:10", "gh:11", "gh:12", "gh:19"]  # no_features is not taken by default
+    assert rerun_sample.main(["--data", str(data), "--size", "0", "--groups", "judged_out,no_features",
+                              "--out", str(out), "--display-out", str(display)]) == 0
+    assert sorted(ids(out)) == ["gh:10", "gh:11", "gh:12", "gh:50"] and ids(display) == ["gh:19"]
+
+    earlier = tmp_path / "earlier.txt"
+    earlier.write_text("# an earlier round\ngh:10  # j0\n\ngh:50\n", encoding="utf-8")
+    assert rerun_sample.main(["--data", str(data), "--size", "0", "--groups", "judged_out,no_features",
+                              "--skip", str(earlier), "--out", str(out)]) == 0
+    assert sorted(ids(out)) == ["gh:11", "gh:12", "gh:19"]
+    assert rerun_sample.main(["--data", str(data), "--groups", "nope"]) == 2
+
+
 def test_cli_dry_run_takes_repos_from_a_file(tmp_path: Path, capsys: Any) -> None:
     from pickfit.cli import main
 

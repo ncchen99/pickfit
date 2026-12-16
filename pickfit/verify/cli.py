@@ -359,6 +359,7 @@ def _batch(args: argparse.Namespace, make_box, limits) -> int:
         load_candidates,
         prior_runs,
         recheck_slugs,
+        record_features,
         record_categories,
         record_slugs,
         run_batch,
@@ -402,7 +403,8 @@ def _batch(args: argparse.Namespace, make_box, limits) -> int:
                                      os={"tart": "macos", "vbox": "windows", "ec2-windows": "windows"}.get(
                                          args.runner, "linux"),
                                      display=args.display, extraction_model=extraction_model,
-                                     priors=prior_runs(data_dir) if args.prior else None)
+                                     priors=prior_runs(data_dir) if args.prior else None,
+                                     known_features=record_features(data_dir))
     print(f"batch · {len(items)} to verify · {len(skipped)} set aside · {args.runner}"
           f"{' ' + args.runtime if args.runner == 'modal' else ''}{' + display' if args.display else ''}"
           f"{' + microphone' if args.audio else ''}{' + toolchain' if args.toolchain else ''}"

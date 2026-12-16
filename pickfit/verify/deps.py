@@ -90,4 +90,5 @@ container_engine with docker; kind root with sudo; kind virtual_device with disp
 mouse), microphone, gpu, camera or speaker. pickfit answers granted, rerun or refused. 3. Only after a refusal, \
 report the features that needed it not_checked with the code the answer names. A tool that says it needs an API \
 key for a model provider but also takes a local server (Ollama, an OpenAI-compatible base URL) is checked with the \
-local server: say which in the feature's note."""
+local server: say which in the feature's note. When service ollama is refused and the tool also takes an Anthropic \
+key or base URL, ask for kind model_endpoint with anthropic before you report its features not_checked."""

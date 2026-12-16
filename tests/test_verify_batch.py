@@ -230,3 +230,30 @@ def test_features_of_a_features_only_extraction_join_the_extraction_that_built_t
     add(db, 1, "acme/graphtty", extraction(features=[{"value": "theme it", "quote": "graphtty"}]))
     (item,) = [i for i in load_candidates(db_path, limit=10)[0] if i.repo_id == "gh:1"]
     assert [f.value for f in item.task.extraction.features] == ["theme it"]
+
+
+def test_an_extraction_without_features_takes_the_records_features_with_their_quotes(db_path: Path, tmp_path: Path):
+    """E3 and E6 (12/16): extractions from before features were read gave runs with no features to check, and those
+    runs were written back with an empty list. The record built from a later reading has them, each with its quote."""
+    from pickfit.verify.batch import record_features
+
+    data = tmp_path / "software"
+    data.mkdir()
+    (data / "graphtty.json").write_text(json.dumps({
+        "repo_id": "gh:1", "slug": "graphtty", "features": ["render a graph", "export to SVG", "no quote"],
+        "evidence": [{"field": "/features/0", "quote": "Turn any graph into ASCII art"},
+                     {"field": "/features/1", "quote": "--svg out.svg"},
+                     {"field": "/kind", "quote": "a CLI"}]}), encoding="utf-8")
+    (data / "broken.json").write_text("{", encoding="utf-8")
+    known = record_features(data)
+    assert known == {"gh:1": [{"value": "render a graph", "quote": "Turn any graph into ASCII art"},
+                              {"value": "export to SVG", "quote": "--svg out.svg"}]}  # no quote, no feature
+    db = PipelineDB(db_path)
+    add(db, 1, "acme/graphtty", extraction(features=[]))
+    (item,) = [i for i in load_candidates(db_path, limit=10, known_features=known)[0] if i.repo_id == "gh:1"]
+    assert [(f.value, f.quote) for f in item.task.extraction.features] == [
+        ("render a graph", "Turn any graph into ASCII art"), ("export to SVG", "--svg out.svg")]
+    # An extraction that lists features keeps its own.
+    add(db, 1, "acme/graphtty", extraction(features=[{"value": "theme it", "quote": "graphtty"}]))
+    (item,) = [i for i in load_candidates(db_path, limit=10, known_features=known)[0] if i.repo_id == "gh:1"]
+    assert [f.value for f in item.task.extraction.features] == ["theme it"]

@@ -13,7 +13,11 @@ step without the looking around chained into it: install_command). In a new box:
    setup that fails fails the checks that need it, not the others;
 4. cut the network and run every check: install online, smoke test offline;
 5. turn the network back on and rerun any check that failed offline; one that
-   passes then is marked as needing the network.
+   passes then is marked as needing the network. A check that "passed" offline
+   while its output shows a network error (a DNS failure printed under exit 0)
+   is rerun online the same way, and a check that stands on a model endpoint the
+   box reaches over the network (pickfit's metered key) is never tried offline;
+   both are marked as needing the network.
 6. GUI launches and operations run last, the same way (offline, then online for
    a failure): each one stops every process of the box user, background setups
    included. An operation first reruns its recorded actions with a fresh nonce
@@ -29,6 +33,7 @@ support a passed level; that level caps the run's level.
 
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, field, replace
@@ -64,6 +69,40 @@ if TYPE_CHECKING:
 COMMAND_TIMEOUT_S = 600
 BACKGROUND_WAIT_S = 90
 FAILED_RERUN_MAX_S = 120  # a failed feature check is rerun once; a hang must not hold the box
+# What a tool prints when it could not reach the network, whatever its exit code. aar (E4, 12/16) printed its DNS
+# error and exited 0 offline, so the replay took it as an offline pass and never tried it online. Only failures to
+# reach a host: a refused connection to 127.0.0.1 is the tool's own business.
+NETWORK_ERRORS = re.compile(
+    r"temporary failure in name resolution|name or service not known|could not resolve host|"
+    r"getaddrinfo\s+(?:enotfound|eai_again)|\beai_again\b|nodename nor servname provided|"
+    r"no address associated with hostname|failed to lookup address information|"
+    r"network is unreachable|\benetunreach\b", re.IGNORECASE)
+ONLINE_ONLY = "not tried offline: it uses a model endpoint the box reaches over the network"
+
+
+def network_error(ran: RanCommand) -> str | None:
+    """The first network failure a run's output shows, or None."""
+    found = NETWORK_ERRORS.search(f"{ran.stdout}\n{ran.stderr}")
+    return found.group(0) if found else None
+
+
+def network_bound(plan: ReplayPlan, grants: Sequence[Grant]) -> set[int]:
+    """Command ids of the checks that stand on a model endpoint reached over the network (a model_endpoint grant
+    that is not the box's own stand-in): an offline try of them shows nothing but the missing network. A check
+    stands on one when it ran after the grant and it or its setup shows one of the grant's markers; when no check
+    after it shows one (the tool read its key from a file), every check after it does, as grants.feature_fidelity
+    counts it."""
+    commands = {c.command_id: c.command for c in (*plan.setups, *plan.steps, *(k.run for k in plan.checks))}
+    found: set[int] = set()
+    for grant in grants:
+        if grant.kind != "model_endpoint" or grant.fidelity == "stand_in":
+            continue
+        after = [c for c in plan.checks if c.run.command_id > grant.after_command]
+        shown = {c.run.command_id for c in after
+                 if any(m in "\n".join(commands.get(i, "") for i in (*c.setup_ids, c.run.command_id))
+                        for m in grant.markers)}
+        found |= shown or {c.run.command_id for c in after}
+    return found
 
 
 def replay_timeout(recorded_s: float | None) -> int:
@@ -232,6 +271,7 @@ class Replayer:
         self.box = box
         # What the agent's box was granted, and how pickfit gives a fresh box the same (grants.regrant).
         self.pending = sorted(grants, key=lambda g: g.after_command)
+        self.granted = tuple(self.pending)  # pending is used up as grants are given; this stays
         self.give = give
         self.log = log
         # A box that allows longer commands (a macOS GUI box: GUI_COMMAND_S) gives its install steps that long too.
@@ -398,31 +438,44 @@ class Replayer:
         known = {c.command_id: c for c in (*plan.setups, *(k.run for k in plan.checks))}
         by_id = {c.run.command_id: c for c in plan.checks}
         # GUI launches and operations last: each stops every box-user process, background setups included.
+        online_only = network_bound(plan, self.granted)
         for phase in ([c for c in plan.checks if c.kind not in GUI_KINDS],
                       [c for c in plan.checks if c.kind in GUI_KINDS]):
             box.set_network(False)
-            outcomes = []
+            outcomes: list[CheckResult | None] = []  # None: tried online only, after the offline pass
             for check in phase:
+                setup = [known[i] for i in check.setup_ids if i in known]
                 failed_setup = [broken[i] for i in check.setup_ids if i in broken]
                 if failed_setup:  # it cannot run as recorded: failed, without running it
                     outcomes.append(CheckResult(
                         check.run.command_id, check.run.command, check.kind, check.expected_exit_code,
-                        check.expected_signal, passed=False, offline=False, problems=failed_setup,
-                        setup=[known[i] for i in check.setup_ids if i in known]))
+                        check.expected_signal, passed=False, offline=False, problems=failed_setup, setup=setup))
+                    continue
+                if check.run.command_id in online_only:
+                    outcomes.append(None)
                     continue
                 ran, ok, problems = self._check(check)
+                said = network_error(ran) if ok else None
+                if said:  # a pass the missing network made: tried again online like a failure
+                    ok, problems = False, [f"its output shows a network error offline ({said!r})"]
                 outcomes.append(CheckResult(
                     check.run.command_id, check.run.command, check.kind, check.expected_exit_code,
-                    check.expected_signal, passed=ok, offline=ok, run=ran, problems=problems,
-                    setup=[known[i] for i in check.setup_ids if i in known]))
-            failed = [c for c in outcomes if not c.passed and c.run is not None]
-            if failed:
+                    check.expected_signal, passed=ok, offline=ok, run=ran, problems=problems, setup=setup))
+            failed = [c for c in outcomes if c is not None and not c.passed and c.run is not None]
+            if failed or None in outcomes:
                 box.set_network(True)
                 for outcome in failed:
                     ran, ok, problems = self._check(by_id[outcome.command_id])
                     outcome.offline_problems, outcome.problems = outcome.problems, problems
                     outcome.run, outcome.passed = ran, ok
-            result.checks += outcomes
+                for n, check in enumerate(phase):
+                    if outcomes[n] is None:
+                        ran, ok, problems = self._check(check)
+                        outcomes[n] = CheckResult(
+                            check.run.command_id, check.run.command, check.kind, check.expected_exit_code,
+                            check.expected_signal, passed=ok, offline=False, run=ran, problems=problems,
+                            offline_problems=[ONLINE_ONLY], setup=[known[i] for i in check.setup_ids if i in known])
+            result.checks += [c for c in outcomes if c is not None]
         box.set_network(True)
         plan_checks = sorted(plan.checks, key=lambda c: c.kind in GUI_KINDS)  # the order result.checks has
         background = {s.command_id for s in plan.setups if s.tool == "run_background"}
