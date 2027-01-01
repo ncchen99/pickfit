@@ -225,24 +225,28 @@
     },
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-bottom-20261104-192930-5d84",
+      "run_id": "verify-bottom-20261216-055901-5367",
       "method": "binary",
       "steps": [
         {
           "command": "curl -LO https://github.com/ClementTsang/bottom/releases/download/0.14.9/bottom_x86_64-unknown-linux-gnu.tar.gz",
-          "purpose": "download prebuilt Linux x86_64 tarball from GitHub releases"
+          "purpose": "download 0.14.9 x86_64 gnu release tarball"
         },
         {
-          "command": "tar -xzf bottom_x86_64-unknown-linux-gnu.tar.gz && mkdir -p ~/.local/bin && mv btm ~/.local/bin/btm && chmod +x ~/.local/bin/btm && ~/.local/bin/btm --help",
-          "purpose": "extract btm and install to ~/.local/bin"
+          "command": "python3 -m pip install --user pyte",
+          "purpose": "pip install pyte (terminal emulator used by the pty harness that drives the TUI)"
+        },
+        {
+          "command": "tar -xzf bottom_x86_64-unknown-linux-gnu.tar.gz && mkdir -p ~/.local/bin && mv btm ~/.local/bin/btm && chmod +x ~/.local/bin/btm && btm --version",
+          "purpose": "extract btm into ~/.local/bin and print version"
         }
       ],
       "manual_steps": [],
       "check": {
-        "command": "btm --version\n",
+        "command": "tar -xzf bottom_x86_64-unknown-linux-gnu.tar.gz && mkdir -p ~/.local/bin && mv btm ~/.local/bin/btm && chmod +x ~/.local/bin/btm && btm --version",
         "expected_signal": "bottom 0.14.9"
       },
-      "first_task": "grep -q \"CPU Options\" /tmp/btm_help.txt && grep -q \"Memory Options\" /tmp/btm_help.txt && grep -q \"Network Options\" /tmp/btm_help.txt && echo \"F1: CPU Memory Network visualization widgets confirmed\""
+      "first_task": "python3 tui.py btm -- w:4"
     },
     "windows": {
       "basis": "readme_claim",
@@ -274,34 +278,38 @@
   "verification": {
     "level": "function",
     "unverified_reason": null,
-    "checked_at": "2026-11-04T19:31:13.155409+08:00",
+    "checked_at": "2026-12-16T06:01:49.979000+08:00",
     "runs": [
       {
-        "id": "verify-bottom-20261104-192930-5d84",
+        "id": "verify-bottom-20261216-055901-5367",
         "level": "function",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:12c0a02edc50",
-        "checked_at": "2026-11-04T19:31:13.155409+08:00",
-        "tool_version": "0.14.9",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:01:49.979000+08:00",
+        "tool_version": "bottom 0.14.9",
         "install_method": "binary",
         "replayed": true,
         "steps": [
           {
             "command": "curl -LO https://github.com/ClementTsang/bottom/releases/download/0.14.9/bottom_x86_64-unknown-linux-gnu.tar.gz",
-            "purpose": "download prebuilt Linux x86_64 tarball from GitHub releases"
+            "purpose": "download 0.14.9 x86_64 gnu release tarball"
           },
           {
-            "command": "tar -xzf bottom_x86_64-unknown-linux-gnu.tar.gz && mkdir -p ~/.local/bin && mv btm ~/.local/bin/btm && chmod +x ~/.local/bin/btm && ~/.local/bin/btm --help",
-            "purpose": "extract btm and install to ~/.local/bin"
+            "command": "python3 -m pip install --user pyte",
+            "purpose": "pip install pyte (terminal emulator used by the pty harness that drives the TUI)"
+          },
+          {
+            "command": "tar -xzf bottom_x86_64-unknown-linux-gnu.tar.gz && mkdir -p ~/.local/bin && mv btm ~/.local/bin/btm && chmod +x ~/.local/bin/btm && btm --version",
+            "purpose": "extract btm into ~/.local/bin and print version"
           }
         ],
         "smoke_tests": [
           {
-            "command": "btm --version\n",
+            "command": "tar -xzf bottom_x86_64-unknown-linux-gnu.tar.gz && mkdir -p ~/.local/bin && mv btm ~/.local/bin/btm && chmod +x ~/.local/bin/btm && btm --version",
             "expected_signal": "bottom 0.14.9",
             "exit_code": 0,
             "passed": true,
@@ -310,14 +318,14 @@
             "offline": true
           },
           {
-            "command": "grep -q \"CPU Options\" /tmp/btm_help.txt && grep -q \"Memory Options\" /tmp/btm_help.txt && grep -q \"Network Options\" /tmp/btm_help.txt && echo \"F1: CPU Memory Network visualization widgets confirmed\"",
-            "expected_signal": "F1: CPU Memory Network visualization widgets confirmed",
+            "command": "python3 tui.py btm -- w:4",
+            "expected_signal": "┌ Network ─",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "F1: CPU Memory Network visualization widgets confirmed",
+            "observed_excerpt": "┌ Network ─────────────────────────────────────────────────┐┌ Processes ───────────────────────────────────────────────┐",
             "setup": [
               {
-                "command": "btm --help > /tmp/btm_help.txt && echo \"help saved\" && wc -l /tmp/btm_help.txt",
+                "command": "cat > ~/work/tui.py <<'EOF'\nimport os, pty, sys, time, select, struct, fcntl, termios, subprocess, pyte\nCOLS, ROWS = 120, 36\nargs = sys.argv[1:]\nsl = None\nif args and args[0] == '--sleep':\n    sl = subprocess.Popen(['sleep', '98765']); args = args[1:]\n    print('started sleep 98765 pid', sl.pid)\nsep = args.index('--')\ncmd, acts = args[:sep], args[sep+1:]\nscreen = pyte.Screen(COLS, ROWS); stream = pyte.ByteStream(screen)\npid, fd = pty.fork()\nif pid == 0:\n    os.environ['TERM'] = 'xterm-256color'\n    os.execvp(cmd[0], cmd)\nfcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack('HHHH', ROWS, COLS, 0, 0))\ndef pump(t):\n    end = time.time() + t\n    while time.time() < end:\n        r, _, _ = select.select([fd], [], [], 0.1)\n        if r:\n            try: stream.feed(os.read(fd, 65536))\n            except OSError: return\nKEYS = {'ENTER': b'\\r', 'ESC': b'\\x1b', 'TAB': b'\\t', 'DOWN': b'\\x1b[B', 'UP': b'\\x1b[A'}\nfor a in acts:\n    if a.startswith('w:'): pump(float(a[2:]))\n    elif a in KEYS: os.write(fd, KEYS[a]); pump(0.5)\n    elif a.startswith('k:'):\n        for ch in a[2:]: os.write(fd, ch.encode()); pump(0.3)\nfor line in screen.display:\n    if line.strip(): print(line.rstrip())\nos.write(fd, b'q'); pump(1)\ntry: os.kill(pid, 9)\nexcept Exception: pass\nif sl is not None:\n    time.sleep(1)\n    rc = sl.poll()\n    print('sleep 98765 status:', 'still running' if rc is None else 'terminated, returncode %d' % rc)\n    if rc is None: sl.kill()\nEOF\ncat > ~/work/btm.toml <<'EOF'\n[flags]\ntemperature_type = \"f\"\nhide_time = true\n\n[[row]]\n  [[row.child]]\n  type = \"cpu\"\n[[row]]\n  [[row.child]]\n  type = \"mem\"\n  [[row.child]]\n  type = \"proc\"\nEOF",
                 "background": false,
                 "port": null
               }
@@ -325,14 +333,14 @@
             "offline": true
           },
           {
-            "command": "grep -q \"Process Options\" /tmp/btm_help.txt && grep -q \"process_default_sort\" /tmp/btm_help.txt && echo \"F2: process widget display sort search confirmed\"",
-            "expected_signal": "F2: process widget display sort search confirmed",
+            "command": "python3 tui.py --sleep btm --default_widget_type proc -- w:3 k:/ k:sleep ESC k:pp w:2",
+            "expected_signal": "PID(p)▼ Name(n)",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "F2: process widget display sort search confirmed",
+            "observed_excerpt": "│ 0.0│ ┌────────────────────────┐││PID(p)▼ Name(n) CPU%(c) Mem%(m) R/s W/s │",
             "setup": [
               {
-                "command": "btm --help > /tmp/btm_help.txt && echo \"help saved\" && wc -l /tmp/btm_help.txt",
+                "command": "cat > ~/work/tui.py <<'EOF'\nimport os, pty, sys, time, select, struct, fcntl, termios, subprocess, pyte\nCOLS, ROWS = 120, 36\nargs = sys.argv[1:]\nsl = None\nif args and args[0] == '--sleep':\n    sl = subprocess.Popen(['sleep', '98765']); args = args[1:]\n    print('started sleep 98765 pid', sl.pid)\nsep = args.index('--')\ncmd, acts = args[:sep], args[sep+1:]\nscreen = pyte.Screen(COLS, ROWS); stream = pyte.ByteStream(screen)\npid, fd = pty.fork()\nif pid == 0:\n    os.environ['TERM'] = 'xterm-256color'\n    os.execvp(cmd[0], cmd)\nfcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack('HHHH', ROWS, COLS, 0, 0))\ndef pump(t):\n    end = time.time() + t\n    while time.time() < end:\n        r, _, _ = select.select([fd], [], [], 0.1)\n        if r:\n            try: stream.feed(os.read(fd, 65536))\n            except OSError: return\nKEYS = {'ENTER': b'\\r', 'ESC': b'\\x1b', 'TAB': b'\\t', 'DOWN': b'\\x1b[B', 'UP': b'\\x1b[A'}\nfor a in acts:\n    if a.startswith('w:'): pump(float(a[2:]))\n    elif a in KEYS: os.write(fd, KEYS[a]); pump(0.5)\n    elif a.startswith('k:'):\n        for ch in a[2:]: os.write(fd, ch.encode()); pump(0.3)\nfor line in screen.display:\n    if line.strip(): print(line.rstrip())\nos.write(fd, b'q'); pump(1)\ntry: os.kill(pid, 9)\nexcept Exception: pass\nif sl is not None:\n    time.sleep(1)\n    rc = sl.poll()\n    print('sleep 98765 status:', 'still running' if rc is None else 'terminated, returncode %d' % rc)\n    if rc is None: sl.kill()\nEOF\ncat > ~/work/btm.toml <<'EOF'\n[flags]\ntemperature_type = \"f\"\nhide_time = true\n\n[[row]]\n  [[row.child]]\n  type = \"cpu\"\n[[row]]\n  [[row.child]]\n  type = \"mem\"\n  [[row.child]]\n  type = \"proc\"\nEOF",
                 "background": false,
                 "port": null
               }
@@ -340,14 +348,14 @@
             "offline": true
           },
           {
-            "command": "grep -q \"disable_advanced_kill\" /tmp/btm_help.txt && grep -q \"process_command\" /tmp/btm_help.txt && echo \"F3: kill signals support confirmed\"",
-            "expected_signal": "F3: kill signals support confirmed",
+            "command": "python3 tui.py --sleep btm --default_widget_type proc -- w:3 k:/ k:sleep ESC k:pp w:1 k:dd w:1 ENTER w:2",
+            "expected_signal": "sleep 98765 status: terminated, returncode -15",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "F3: kill signals support confirmed",
+            "observed_excerpt": "sleep 98765 status: terminated, returncode -15",
             "setup": [
               {
-                "command": "btm --help > /tmp/btm_help.txt && echo \"help saved\" && wc -l /tmp/btm_help.txt",
+                "command": "cat > ~/work/tui.py <<'EOF'\nimport os, pty, sys, time, select, struct, fcntl, termios, subprocess, pyte\nCOLS, ROWS = 120, 36\nargs = sys.argv[1:]\nsl = None\nif args and args[0] == '--sleep':\n    sl = subprocess.Popen(['sleep', '98765']); args = args[1:]\n    print('started sleep 98765 pid', sl.pid)\nsep = args.index('--')\ncmd, acts = args[:sep], args[sep+1:]\nscreen = pyte.Screen(COLS, ROWS); stream = pyte.ByteStream(screen)\npid, fd = pty.fork()\nif pid == 0:\n    os.environ['TERM'] = 'xterm-256color'\n    os.execvp(cmd[0], cmd)\nfcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack('HHHH', ROWS, COLS, 0, 0))\ndef pump(t):\n    end = time.time() + t\n    while time.time() < end:\n        r, _, _ = select.select([fd], [], [], 0.1)\n        if r:\n            try: stream.feed(os.read(fd, 65536))\n            except OSError: return\nKEYS = {'ENTER': b'\\r', 'ESC': b'\\x1b', 'TAB': b'\\t', 'DOWN': b'\\x1b[B', 'UP': b'\\x1b[A'}\nfor a in acts:\n    if a.startswith('w:'): pump(float(a[2:]))\n    elif a in KEYS: os.write(fd, KEYS[a]); pump(0.5)\n    elif a.startswith('k:'):\n        for ch in a[2:]: os.write(fd, ch.encode()); pump(0.3)\nfor line in screen.display:\n    if line.strip(): print(line.rstrip())\nos.write(fd, b'q'); pump(1)\ntry: os.kill(pid, 9)\nexcept Exception: pass\nif sl is not None:\n    time.sleep(1)\n    rc = sl.poll()\n    print('sleep 98765 status:', 'still running' if rc is None else 'terminated, returncode %d' % rc)\n    if rc is None: sl.kill()\nEOF\ncat > ~/work/btm.toml <<'EOF'\n[flags]\ntemperature_type = \"f\"\nhide_time = true\n\n[[row]]\n  [[row.child]]\n  type = \"cpu\"\n[[row]]\n  [[row.child]]\n  type = \"mem\"\n  [[row.child]]\n  type = \"proc\"\nEOF",
                 "background": false,
                 "port": null
               }
@@ -355,19 +363,14 @@
             "offline": true
           },
           {
-            "command": "grep -q \"config_location\" /tmp/btm_help.txt && cat /tmp/test_config.toml && echo \"F4: config file customization confirmed\"",
-            "expected_signal": "F4: config file customization confirmed",
+            "command": "python3 tui.py btm -C btm.toml -- w:3",
+            "expected_signal": "┌ Memory ─",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "F4: config file customization confirmed",
+            "observed_excerpt": "┌ Memory ──────────────────────────────────────────────────┐┌ Processes ───────────────────────────────────────────────┐",
             "setup": [
               {
-                "command": "btm --help > /tmp/btm_help.txt && echo \"help saved\" && wc -l /tmp/btm_help.txt",
-                "background": false,
-                "port": null
-              },
-              {
-                "command": "cat > /tmp/test_config.toml <<'EOF'\n[colors]\ntable_header_color=\"LightBlue\"\nEOF\ncat /tmp/test_config.toml\necho \"config created\"",
+                "command": "cat > ~/work/tui.py <<'EOF'\nimport os, pty, sys, time, select, struct, fcntl, termios, subprocess, pyte\nCOLS, ROWS = 120, 36\nargs = sys.argv[1:]\nsl = None\nif args and args[0] == '--sleep':\n    sl = subprocess.Popen(['sleep', '98765']); args = args[1:]\n    print('started sleep 98765 pid', sl.pid)\nsep = args.index('--')\ncmd, acts = args[:sep], args[sep+1:]\nscreen = pyte.Screen(COLS, ROWS); stream = pyte.ByteStream(screen)\npid, fd = pty.fork()\nif pid == 0:\n    os.environ['TERM'] = 'xterm-256color'\n    os.execvp(cmd[0], cmd)\nfcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack('HHHH', ROWS, COLS, 0, 0))\ndef pump(t):\n    end = time.time() + t\n    while time.time() < end:\n        r, _, _ = select.select([fd], [], [], 0.1)\n        if r:\n            try: stream.feed(os.read(fd, 65536))\n            except OSError: return\nKEYS = {'ENTER': b'\\r', 'ESC': b'\\x1b', 'TAB': b'\\t', 'DOWN': b'\\x1b[B', 'UP': b'\\x1b[A'}\nfor a in acts:\n    if a.startswith('w:'): pump(float(a[2:]))\n    elif a in KEYS: os.write(fd, KEYS[a]); pump(0.5)\n    elif a.startswith('k:'):\n        for ch in a[2:]: os.write(fd, ch.encode()); pump(0.3)\nfor line in screen.display:\n    if line.strip(): print(line.rstrip())\nos.write(fd, b'q'); pump(1)\ntry: os.kill(pid, 9)\nexcept Exception: pass\nif sl is not None:\n    time.sleep(1)\n    rc = sl.poll()\n    print('sleep 98765 status:', 'still running' if rc is None else 'terminated, returncode %d' % rc)\n    if rc is None: sl.kill()\nEOF\ncat > ~/work/btm.toml <<'EOF'\n[flags]\ntemperature_type = \"f\"\nhide_time = true\n\n[[row]]\n  [[row.child]]\n  type = \"cpu\"\n[[row]]\n  [[row.child]]\n  type = \"mem\"\n  [[row.child]]\n  type = \"proc\"\nEOF",
                 "background": false,
                 "port": null
               }
@@ -377,54 +380,59 @@
         ],
         "pitfalls": [
           {
-            "readme_said": "./btm after extracting prebuilt binary",
-            "actually_needed": "extract tarball and move btm to ~/.local/bin (PATH includes ~/.local/bin) to run as btm",
-            "kind": "note"
-          },
-          {
-            "readme_said": "btm runs interactively",
-            "actually_needed": "in non-terminal sandbox btm warns and exits with 'No such device or address (os error 6)' – help/version still work for verification",
+            "readme_said": "./btm (run the TUI)",
+            "actually_needed": "btm is a full-screen TUI; in a headless box it was driven through a Python pty + pyte harness (tui.py) to send keys and capture the screen",
             "kind": "sandbox"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show F1 and F2 widget confirmations and bottom 0.14.9 version output all succeeding.",
-          "model": "muse-spark-1.3"
+          "observed": "btm renders its TUI with Network and Processes widgets, the PID sort indicator appears after the 'pp' keypress with the sleep processes filtered, and btm --version prints 'bottom 0.14.9'.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": null,
+          "trace_path": "runs/verify/verify-bottom-20261216-055901-5367/report.json",
           "log_path": null,
-          "screenshot_paths": [],
+          "screenshot_paths": [
+            "runs/verify/verify-bottom-20261216-055901-5367/check-1-cmd5.judged.png",
+            "runs/verify/verify-bottom-20261216-055901-5367/check-2-cmd6.judged.png",
+            "runs/verify/verify-bottom-20261216-055901-5367/check-3-cmd3.judged.png"
+          ],
           "evidence_url": null
         },
-        "actor_model": "meta-models/Muse-Spark-Open-816B-A42B",
-        "cost_usd": 0.063619,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.267213,
         "features": [
           {
             "feature": "visualize CPU RAM network usage graphs",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              1
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only confirms help text mentions options, not actual usage graphs."
+            "note": null
           },
           {
             "feature": "display sort search processes",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              2
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only confirms help text mentions process options, not displaying or sorting processes."
+            "note": null
           },
           {
             "feature": "send kill signals to processes",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              3
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only confirms help mentions kill options, not sending a kill signal."
+            "note": null
           },
           {
             "feature": "customize behaviour with config file",
@@ -432,14 +440,14 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only shows help mention and config file contents, not customized behaviour applied."
+            "note": "its check passed, but the output does not show it: The output shows a layout that differs from the default, but the config file's contents are not shown, so it cannot be tied to the config."
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-04T19:31:13.155409+08:00",
+    "last_passed_at": "2026-12-16T06:01:49.979000+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-02-02T19:31:13.155409+08:00"
+    "reverify_due_at": "2027-03-16T06:01:49.979000+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -507,11 +515,11 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:01:49+08:00",
     "quality": {
-      "total": 75.7,
-      "raw_total": 75.7,
-      "confidence": 0.59,
+      "total": 81.1,
+      "raw_total": 81.1,
+      "confidence": 0.77,
       "cap": null,
       "cap_reason": null,
       "components": {
@@ -540,7 +548,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -570,8 +578,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 0.91,
-      "blocked_by": "function_coverage"
+      "value": 0.97
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -1333,5 +1340,5 @@
     }
   ],
   "first_seen_at": "2026-11-04T13:04:52+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:01:49.983314+08:00"
 }

@@ -110,62 +110,57 @@
   },
   "verification": {
     "level": "unverified",
-    "unverified_reason": "needs_gpu",
-    "checked_at": "2026-11-02T19:00:21.006379+08:00",
+    "unverified_reason": "needs_more_resources",
+    "checked_at": "2026-12-16T05:32:33.766913+08:00",
     "runs": [
       {
-        "id": "verify-imagination-studio-by-keys-wasserman-20261102-185726-8b45",
+        "id": "verify-imagination-studio-by-keys-wasserman-20261216-053124-bc86",
         "level": "unverified",
-        "unverified_reason": "needs_gpu",
+        "unverified_reason": "needs_more_resources",
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx-gui:c74b9d4f5f6a",
-        "checked_at": "2026-11-02T19:00:21.006379+08:00",
-        "tool_version": null,
-        "install_method": "script",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T05:32:33.766913+08:00",
+        "tool_version": "5.0.0",
+        "install_method": "source",
         "replayed": false,
         "steps": [
           {
-            "command": "cd /tmp && rm -rf studio && git clone --depth 1 https://github.com/drowzeys/Imagination-Studio-by-keys-Wasserman.git studio 2>&1 | tail -n 20; ls /tmp/studio/*.sh 2>&1 | head\n",
-            "purpose": "clone Imagination Studio repo to fetch installers"
+            "command": "git clone --depth 1 https://github.com/drowzeys/Imagination-Studio-by-keys-Wasserman.git studio && ls studio && wc -l studio/oneshot-setup.sh",
+            "purpose": "Clone the repository with oneshot-setup.sh (read before running)"
           }
         ],
-        "smoke_tests": [
-          {
-            "command": "bash /tmp/studio/oneshot-setup.sh 2>&1",
-            "expected_signal": "no nvidia-smi: this needs an NVIDIA GPU",
-            "exit_code": 1,
-            "passed": true,
-            "observed_excerpt": "✗ no nvidia-smi: this needs an NVIDIA GPU with its driver",
-            "setup": [
-              {
-                "command": "cd /tmp && rm -rf studio && git clone --depth 1 https://github.com/drowzeys/Imagination-Studio-by-keys-Wasserman.git studio 2>&1 | tail -n 20; ls /tmp/studio/*.sh 2>&1 | head\n",
-                "background": false,
-                "port": null
-              }
-            ],
-            "offline": null
-          }
-        ],
+        "smoke_tests": [],
         "pitfalls": [
           {
-            "readme_said": "bash oneshot-setup.sh installs core studio on Linux",
-            "actually_needed": "Linux installer delegates to oneshot-setup-cuda.sh and requires nvidia-smi/NVIDIA GPU; fails with 'no nvidia-smi' on this box",
+            "readme_said": "git clone https://github.com/Keys-Wasserman/Imagination-Studio-by-keys-Wasserman.git",
+            "actually_needed": "The task's repo is github.com/drowzeys/Imagination-Studio-by-keys-Wasserman; it was cloned from there",
+            "kind": "note"
+          },
+          {
+            "readme_said": "NVIDIA Linux: bash oneshot-setup.sh",
+            "actually_needed": "On Linux oneshot-setup.sh hands over to oneshot-setup-spark.sh, which runs oneshot-setup-cuda.sh. With a discrete card that one needs 64 GB of RAM, a card of about 96 GB for video (--image-only fits on 48 GB), ffmpeg from apt, and at least 26 GB of weights even for --image-only",
+            "kind": "note"
+          },
+          {
+            "readme_said": "Install table: Other NVIDIA GPUs means RTX Pro 6000 or RTX 5090",
+            "actually_needed": "With a 16 GB T4 machine the preflight stops: 'the machine needs 64 GB of RAM or more beside the card'",
             "kind": "sandbox"
           }
         ],
         "blocking_error": null,
         "judge": null,
         "evidence": {
-          "trace_path": "runs/verify/verify-imagination-studio-by-keys-wasserman-20261102-185726-8b45/report.json",
+          "trace_path": "runs/verify/verify-imagination-studio-by-keys-wasserman-20261216-053124-bc86/report.json",
           "log_path": null,
           "screenshot_paths": [],
           "evidence_url": null
         },
-        "actor_model": "meta-models/Muse-Spark-Open-816B-A42B",
-        "cost_usd": 0.073716
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.299925,
+        "gpu": "Tesla T4"
       }
     ],
     "reverify_cycle_days": 30
@@ -790,5 +785,5 @@
     }
   ],
   "first_seen_at": "2026-11-02T17:27:57+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T05:32:33.769903+08:00"
 }

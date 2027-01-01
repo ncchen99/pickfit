@@ -90,21 +90,26 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-brief-20261102-011046-d8b1",
+      "run_id": "verify-brief-20261216-062608-4793",
       "method": "other",
       "steps": [
         {
           "command": "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
-          "purpose": "Add Flathub remote for user"
+          "purpose": "add the Flathub remote for the user"
         },
         {
-          "command": "flatpak install --user -y flathub io.github.shonebinu.Brief",
-          "purpose": "Install Brief via Flatpak"
+          "command": "export DBUS_SYSTEM_BUS_ADDRESS=$(dbus-daemon --session --fork --print-address=1 | head -n1) && flatpak install --user -y --noninteractive --or-update flathub io.github.shonebinu.Brief",
+          "purpose": "install Brief from Flathub with a private D-Bus standing in for the missing system bus"
         }
       ],
-      "manual_steps": [],
-      "check": null,
-      "first_task": "flatpak run io.github.shonebinu.Brief"
+      "manual_steps": [
+        "sudo apt-get install -y flatpak"
+      ],
+      "check": {
+        "command": "flatpak run io.github.shonebinu.Brief --help",
+        "expected_signal": "--help-gapplication Show GApplication options"
+      },
+      "first_task": null
     },
     "windows": null
   },
@@ -123,105 +128,118 @@
   "verification": {
     "level": "install",
     "unverified_reason": null,
-    "checked_at": "2026-11-02T01:14:01.454440+08:00",
+    "checked_at": "2026-12-16T06:30:10.918334+08:00",
     "runs": [
       {
-        "id": "verify-brief-20261102-011046-d8b1",
+        "id": "verify-brief-20261216-062608-4793",
         "level": "install",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx-gui:242bd3411e2e",
-        "checked_at": "2026-11-02T01:14:01.454440+08:00",
-        "tool_version": null,
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:30:10.918334+08:00",
+        "tool_version": "0.3.2",
         "install_method": "other",
         "replayed": true,
         "steps": [
           {
             "command": "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
-            "purpose": "Add Flathub remote for user"
+            "purpose": "add the Flathub remote for the user"
           },
           {
-            "command": "flatpak install --user -y flathub io.github.shonebinu.Brief",
-            "purpose": "Install Brief via Flatpak"
+            "command": "export DBUS_SYSTEM_BUS_ADDRESS=$(dbus-daemon --session --fork --print-address=1 | head -n1) && flatpak install --user -y --noninteractive --or-update flathub io.github.shonebinu.Brief",
+            "purpose": "install Brief from Flathub with a private D-Bus standing in for the missing system bus"
           }
         ],
         "smoke_tests": [
           {
-            "command": "flatpak run io.github.shonebinu.Brief",
-            "expected_signal": "gui tier: window",
+            "command": "flatpak run io.github.shonebinu.Brief --help",
+            "expected_signal": "--help-gapplication Show GApplication options",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "gui tier: window (a window of the app's own process is shown)",
+            "observed_excerpt": "--help-gapplication Show GApplication options",
             "setup": [],
             "offline": true
           }
         ],
-        "pitfalls": [],
+        "pitfalls": [
+          {
+            "readme_said": "Get Brief on Flathub (flatpak install)",
+            "actually_needed": "flatpak itself was missing; pickfit installed the flatpak system package as root",
+            "kind": "sandbox"
+          },
+          {
+            "readme_said": "flatpak install --user -y flathub io.github.shonebinu.Brief",
+            "actually_needed": "The install failed at the parental-controls check with 'Could not connect: No such file or directory' because the box has no system D-Bus. It worked after starting a private bus with `dbus-daemon --session --fork --print-address=1` and pointing DBUS_SYSTEM_BUS_ADDRESS at it",
+            "kind": "sandbox"
+          }
+        ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "The Brief app shows its command browser with a searchable command list on the left and a Search Brief prompt on the right.",
-          "model": "muse-spark-1.3"
+          "observed": "The help command exited 0 and printed usage with help options, including the expected GApplication line.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-brief-20261102-011046-d8b1/report.json",
+          "trace_path": "runs/verify/verify-brief-20261216-062608-4793/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-brief-20261102-011046-d8b1/replay-3-1.app.judged.png"
+            "runs/verify/verify-brief-20261216-062608-4793/check-1-cmd9.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.022095,
-        "gui": {
-          "tier": "ui_rendered",
-          "screen": "main_ui",
-          "command": "flatpak run io.github.shonebinu.Brief",
-          "window_title": "Brief",
-          "display": "Xvfb 1280x800x24, no window manager, no GPU"
-        },
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.136225,
         "features": [
           {
             "feature": "fuzzy search available commands",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "other",
+            "reason": "needs_display",
             "failure": null,
-            "note": "install-only run"
+            "note": "Fuzzy search happens only in the GTK4 window; display request refused"
           },
           {
             "feature": "filter commands by platform",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "other",
+            "reason": "needs_display",
             "failure": null,
-            "note": "install-only run"
+            "note": "The platform filter is a GUI control; needs a display"
           },
           {
             "feature": "view help pages in multiple languages",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "other",
+            "reason": "needs_display",
             "failure": null,
-            "note": "install-only run"
+            "note": "Choosing a page language happens in the GUI; needs a display"
           },
           {
             "feature": "switch argument format long or short",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "other",
+            "reason": "needs_display",
             "failure": null,
-            "note": "install-only run"
+            "note": "The long/short argument toggle is in the GUI; needs a display"
+          }
+        ],
+        "grants": [
+          {
+            "kind": "system_package",
+            "name": "flatpak",
+            "tier": 2,
+            "requested_by": "agent",
+            "shown_in_guide": true
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-02T01:14:01.454440+08:00",
+    "last_passed_at": "2026-12-16T06:30:10.918334+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-01-31T01:14:01.454440+08:00"
+    "reverify_due_at": "2027-03-16T06:30:10.918334+08:00"
   },
   "visual_check": {
     "version": "comfort.v1",
@@ -384,8 +402,8 @@
     }
   },
   "scores": {
-    "formula_version": "b3.v8+visual.v1",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "formula_version": "b3.v8",
+    "computed_at": "2026-12-16T06:30:10+08:00",
     "quality": {
       "total": 53.9,
       "raw_total": 53.9,
@@ -427,11 +445,6 @@
         "basis": "assessment",
         "effect": "none",
         "deduction": 0.0
-      },
-      "visual": {
-        "factor": 1.0,
-        "before": 53.9,
-        "defects": 0
       }
     },
     "popularity": {
@@ -601,6 +614,13 @@
       }
     },
     "history": [
+      {
+        "formula_version": "b3.v8+visual.v1",
+        "computed_at": "2026-11-22T23:02:15+08:00",
+        "quality": 53.9,
+        "popularity": 48.6,
+        "is_treasure": false
+      },
       {
         "formula_version": "b3.v7+visual.v1",
         "computed_at": "2026-11-22T19:53:21+08:00",
@@ -847,5 +867,5 @@
     }
   ],
   "first_seen_at": "2026-11-01T16:42:44+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:30:10.920051+08:00"
 }

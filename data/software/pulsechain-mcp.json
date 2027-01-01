@@ -92,16 +92,16 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-pulsechain-mcp-20261101-155248-11d0",
+      "run_id": "verify-pulsechain-mcp-20261216-061030-7b80",
       "method": "source",
       "steps": [
         {
-          "command": "git clone https://github.com/DavidFeder/pulsechain-mcp.git",
-          "purpose": "git clone https://github.com/DavidFeder/pulsechain-mcp.git"
+          "command": "git clone https://github.com/DavidFeder/pulsechain-mcp.git && cd pulsechain-mcp && npm install",
+          "purpose": "git clone and npm install (prepare script runs tsc build)"
         },
         {
-          "command": "cd pulsechain-mcp && npm install",
-          "purpose": "npm install (triggers build via prepare)"
+          "command": "cd pulsechain-mcp && npm install -g .",
+          "purpose": "npm install -g . to put pulsechain-mcp bin on PATH"
         }
       ],
       "manual_steps": [],
@@ -125,34 +125,34 @@
   "verification": {
     "level": "service",
     "unverified_reason": null,
-    "checked_at": "2026-11-01T15:56:06.194674+08:00",
+    "checked_at": "2026-12-16T06:16:11.262939+08:00",
     "runs": [
       {
-        "id": "verify-pulsechain-mcp-20261101-155248-11d0",
+        "id": "verify-pulsechain-mcp-20261216-061030-7b80",
         "level": "service",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:f56cd5b7aa53",
-        "checked_at": "2026-11-01T15:56:06.194674+08:00",
-        "tool_version": "1.0.13",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:16:11.262939+08:00",
+        "tool_version": "1.2.16",
         "install_method": "source",
         "replayed": true,
         "steps": [
           {
-            "command": "git clone https://github.com/DavidFeder/pulsechain-mcp.git",
-            "purpose": "git clone https://github.com/DavidFeder/pulsechain-mcp.git"
+            "command": "git clone https://github.com/DavidFeder/pulsechain-mcp.git && cd pulsechain-mcp && npm install",
+            "purpose": "git clone and npm install (prepare script runs tsc build)"
           },
           {
-            "command": "cd pulsechain-mcp && npm install",
-            "purpose": "npm install (triggers build via prepare)"
+            "command": "cd pulsechain-mcp && npm install -g .",
+            "purpose": "npm install -g . to put pulsechain-mcp bin on PATH"
           }
         ],
         "smoke_tests": [
           {
-            "command": "cd pulsechain-mcp && python3 ~/.pickfit/mcp_probe.py -- node dist/index.js",
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 -- pulsechain-mcp",
             "expected_signal": "handshake: ok",
             "exit_code": 0,
             "passed": true,
@@ -161,71 +161,86 @@
             "offline": true
           },
           {
-            "command": "cd pulsechain-mcp && python3 ~/.pickfit/mcp_probe.py --call pulsechain_health --args '{}' -- node dist/index.js",
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call pulsex_buy_and_burn --args '{}' -- pulsechain-mcp",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=pulsechain_health content=text text_chars=680",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "cd pulsechain-mcp && python3 ~/.pickfit/mcp_probe.py --call inspect_tx_intent --args '{\"to\":\"0x0000000000000000000000000000000000000000\",\"data\":\"0x\"}' -- node dist/index.js",
-            "expected_signal": "tools/call: ok",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "tools/call: ok tool=inspect_tx_intent content=text text_chars=1498",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "cd pulsechain-mcp && python3 ~/.pickfit/mcp_probe.py --call get_token_price --args '{\"address\":\"0xA1077a294dDE1B09bB078844df40758a5D0f9a27\"}' -- node dist/index.js",
-            "expected_signal": "tools/call: ok",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "tools/call: ok tool=get_token_price content=text text_chars=1113",
+            "observed_excerpt": "tools/call: ok tool=pulsex_buy_and_burn content=text text_chars=9114",
             "setup": [],
             "offline": false
           },
           {
-            "command": "cd pulsechain-mcp && python3 ~/.pickfit/mcp_probe.py --call agent_wallet_status --args '{}' -- node dist/index.js",
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call pulsex_quote --args '{\"tokenIn\":\"WPLS\",\"tokenOut\":\"PLSX\",\"amountIn\":\"1000000000000000000\"}' -- pulsechain-mcp",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=agent_wallet_status content=text text_chars=8202",
+            "observed_excerpt": "tools/call: ok tool=pulsex_quote content=text text_chars=540",
+            "setup": [],
+            "offline": false
+          },
+          {
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call blockscout_contract_abi --args '{\"address\":\"0xA1077a294dDE1B09bB078844df40758a5D0f9a27\"}' -- pulsechain-mcp",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=blockscout_contract_abi content=text text_chars=561",
+            "setup": [],
+            "offline": true
+          },
+          {
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call inspect_tx_intent --args '{\"to\":\"0xA1077a294dDE1B09bB078844df40758a5D0f9a27\",\"data\":\"0xa9059cbb0000000000000000000000001111111111111111111111111111111111111111000000000000000000000000000000000000000000000000016345785d8a0000\",\"valueWei\":\"0\"}' -- pulsechain-mcp",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=inspect_tx_intent content=text text_chars=2119",
             "setup": [],
             "offline": true
           }
         ],
-        "pitfalls": [],
+        "pitfalls": [
+          {
+            "readme_said": "Version 1.0.13",
+            "actually_needed": "The repo now builds as version 1.2.16 (package.json and the server's reported version)",
+            "kind": "note"
+          },
+          {
+            "readme_said": "git clone ... && npm install && npm run build",
+            "actually_needed": "npm install already runs the build through the prepare script, so a separate npm run build isn't needed. npm install -g . is needed to put the pulsechain-mcp bin on PATH",
+            "kind": "note"
+          },
+          {
+            "readme_said": "Research tools work out of the box",
+            "actually_needed": "pulsex_buy_and_burn, pulsex_quote and blockscout_contract_abi need network access to the public PulseChain RPC and Blockscout. A rerun with the network off will not get chain data from them. inspect_tx_intent runs fully offline.",
+            "kind": "note"
+          }
+        ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show MCP server handshake with 80 tools and both pulsechain_health and inspect_tx_intent calls returning ok.",
-          "model": "muse-spark-1.3"
+          "observed": "All three checks exited 0: the handshake succeeded with 82 tools listed, and both tool calls (pulsex_buy_and_burn, pulsex_quote) returned ok:true results.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-pulsechain-mcp-20261101-155248-11d0/report.json",
+          "trace_path": "runs/verify/verify-pulsechain-mcp-20261216-061030-7b80/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-pulsechain-mcp-20261101-155248-11d0/check-1-cmd5.judged.png",
-            "runs/verify/verify-pulsechain-mcp-20261101-155248-11d0/check-2-cmd6.judged.png",
-            "runs/verify/verify-pulsechain-mcp-20261101-155248-11d0/check-3-cmd7.judged.png"
+            "runs/verify/verify-pulsechain-mcp-20261216-061030-7b80/check-1-cmd3.judged.png",
+            "runs/verify/verify-pulsechain-mcp-20261216-061030-7b80/check-2-cmd5.judged.png",
+            "runs/verify/verify-pulsechain-mcp-20261216-061030-7b80/check-3-cmd6.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "meta-models/muse-spark-open-1026",
-        "cost_usd": 0.063189,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.301763,
         "mcp": {
           "transport": "stdio",
           "launch": [
-            "node",
-            "dist/index.js"
+            "pulsechain-mcp"
           ],
           "url": null,
           "protocol_version": "2025-11-25",
           "server_name": "pulsechain-mcp",
-          "server_version": "1.0.13",
+          "server_version": "1.2.16",
           "tools": [
             "pulsechain_health",
             "pulsechain_status",
@@ -244,6 +259,8 @@
             "pulsex_quote",
             "prepare_swap",
             "get_token_allowance",
+            "omnibridge_info",
+            "bridged_token_lookup",
             "get_token_price",
             "get_token_info",
             "get_token_history",
@@ -308,9 +325,15 @@
             "get_agent_wallet_info",
             "list_agent_wallets"
           ],
-          "tool_count": 80,
-          "called_tool": "pulsechain_health",
-          "offline": true
+          "tool_count": 82,
+          "called_tool": "blockscout_contract_abi",
+          "offline": true,
+          "description_flags": [],
+          "tool_annotations": {
+            "read_only": 82,
+            "destructive": 0,
+            "open_world": 82
+          }
         },
         "features": [
           {
@@ -319,7 +342,7 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only lists tool names instead of PulseChain health data."
+            "note": "its check passed, but the output does not show it: The visible output is only the tool listing and a status blob; no buy-and-burn result data is shown."
           },
           {
             "feature": "Smart contract reviews and creation",
@@ -327,7 +350,7 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only lists tool names instead of transaction review result."
+            "note": "its check passed, but the output does not show it: Only the tool list and server info are visible; no contract ABI result is shown."
           },
           {
             "feature": "Swap quotes/prices and executions",
@@ -335,22 +358,22 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only lists tool names instead of token price quote."
+            "note": "its check passed, but the output does not show it: Only the tool listing is visible; no swap quote amount appears in the output."
           },
           {
             "feature": "Send PLS and tokens via agent wallets",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "not_shown",
+            "reason": "needs_account",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only lists tool names instead of agent wallet status."
+            "note": "Sending needs a funded agent wallet and a master key (wallet tools are off by default). Only the offline step before a send was run: inspect_tx_intent decoded an erc20.transfer intent."
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-01T15:56:06.194674+08:00",
+    "last_passed_at": "2026-12-16T06:16:11.262939+08:00",
     "reverify_cycle_days": 30,
-    "reverify_due_at": "2026-12-01T15:56:06.194674+08:00"
+    "reverify_due_at": "2027-01-15T06:16:11.262939+08:00"
   },
   "mcp": {
     "transports": [
@@ -1043,5 +1066,5 @@
     }
   ],
   "first_seen_at": "2026-10-31T00:18:34+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:16:11.265961+08:00"
 }

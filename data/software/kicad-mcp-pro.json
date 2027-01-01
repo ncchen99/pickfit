@@ -95,19 +95,18 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-kicad-mcp-pro-20261031-030432-79cf",
+      "run_id": "verify-kicad-mcp-pro-20261216-060329-84de",
       "method": "uv",
       "steps": [
         {
           "command": "uv tool install kicad-mcp-pro && kicad-mcp-pro --help",
-          "purpose": "Persistent install via uv tool"
+          "purpose": "uv tool install kicad-mcp-pro and check --help"
         }
       ],
-      "manual_steps": [],
-      "check": {
-        "command": "uv tool install kicad-mcp-pro && kicad-mcp-pro --help",
-        "expected_signal": "Start the MCP server explicitly"
-      },
+      "manual_steps": [
+        "sudo apt-get install -y kicad"
+      ],
+      "check": null,
       "first_task": null
     },
     "windows": null
@@ -127,39 +126,30 @@
   "verification": {
     "level": "service",
     "unverified_reason": null,
-    "checked_at": "2026-10-31T03:06:12.833827+08:00",
+    "checked_at": "2026-12-16T06:09:17.742271+08:00",
     "runs": [
       {
-        "id": "verify-kicad-mcp-pro-20261031-030432-79cf",
+        "id": "verify-kicad-mcp-pro-20261216-060329-84de",
         "level": "service",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T03:06:12.833827+08:00",
-        "tool_version": "4.4.0",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:09:17.742271+08:00",
+        "tool_version": "4.31.1",
         "install_method": "uv",
         "replayed": true,
         "steps": [
           {
             "command": "uv tool install kicad-mcp-pro && kicad-mcp-pro --help",
-            "purpose": "Persistent install via uv tool"
+            "purpose": "uv tool install kicad-mcp-pro and check --help"
           }
         ],
         "smoke_tests": [
           {
-            "command": "uv tool install kicad-mcp-pro && kicad-mcp-pro --help",
-            "expected_signal": "Start the MCP server explicitly",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "│ serve Start the MCP server explicitly. │",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "python3 ~/.pickfit/mcp_probe.py -- kicad-mcp-pro --transport stdio",
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 -- kicad-mcp-pro --transport stdio",
             "expected_signal": "handshake: ok",
             "exit_code": 0,
             "passed": true,
@@ -168,72 +158,116 @@
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call kicad_get_server_info --args '{}' -- kicad-mcp-pro --transport stdio",
+            "command": "cd ~/work && KICAD_MCP_WORKSPACE_ROOT=$HOME/work KICAD_MCP_PROJECT_DIR=$HOME/work/pic python3 ~/.pickfit/mcp_probe.py --timeout 120 --call sch_get_symbols --args '{}' -- kicad-mcp-pro --transport stdio",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=kicad_get_server_info content=text text_chars=72108",
-            "setup": [],
+            "observed_excerpt": "tools/call: ok tool=sch_get_symbols content=text text_chars=9143",
+            "setup": [
+              {
+                "command": "cp -r /usr/share/kicad/demos/pic_programmer ~/work/pic && chmod -R u+w ~/work/pic && ls ~/work/pic",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call dfm_run_manufacturer_check --args '{}' -- kicad-mcp-pro --transport stdio",
+            "command": "cd ~/work && KICAD_MCP_WORKSPACE_ROOT=$HOME/work KICAD_MCP_PROJECT_DIR=$HOME/work/pic python3 ~/.pickfit/mcp_probe.py --timeout 180 --call run_erc --args '{\"detail_limit\":5}' -- kicad-mcp-pro --transport stdio",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=dfm_run_manufacturer_check content=text text_chars=2520",
-            "setup": [],
+            "observed_excerpt": "tools/call: ok tool=run_erc content=text text_chars=2339",
+            "setup": [
+              {
+                "command": "cp -r /usr/share/kicad/demos/pic_programmer ~/work/pic && chmod -R u+w ~/work/pic && ls ~/work/pic",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call project_quality_gate --args '{}' -- kicad-mcp-pro --transport stdio",
+            "command": "cd ~/work && KICAD_MCP_WORKSPACE_ROOT=$HOME/work KICAD_MCP_PROJECT_DIR=$HOME/work/pic python3 ~/.pickfit/mcp_probe.py --timeout 180 --call run_drc --args '{\"detail_limit\":5}' -- kicad-mcp-pro --transport stdio",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=project_quality_gate content=text text_chars=2304",
-            "setup": [],
+            "observed_excerpt": "tools/call: ok tool=run_drc content=text text_chars=2437",
+            "setup": [
+              {
+                "command": "cp -r /usr/share/kicad/demos/pic_programmer ~/work/pic && chmod -R u+w ~/work/pic && ls ~/work/pic",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call run_erc --args '{}' -- kicad-mcp-pro --transport stdio",
+            "command": "cd ~/work && KICAD_MCP_WORKSPACE_ROOT=$HOME/work KICAD_MCP_PROJECT_DIR=$HOME/work/pic python3 ~/.pickfit/mcp_probe.py --timeout 180 --call dfm_run_manufacturer_check --args '{}' -- kicad-mcp-pro --transport stdio",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=dfm_run_manufacturer_check content=text text_chars=5828",
+            "setup": [
+              {
+                "command": "cp -r /usr/share/kicad/demos/pic_programmer ~/work/pic && chmod -R u+w ~/work/pic && ls ~/work/pic",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "cd ~/work && KICAD_MCP_PROFILE=manufacturing KICAD_MCP_OPERATING_MODE=manufacturing KICAD_MCP_WORKSPACE_ROOT=$HOME/work KICAD_MCP_PROJECT_DIR=$HOME/work/pic python3 ~/.pickfit/mcp_probe.py --timeout 300 --call export_manufacturing_package --args '{}' -- kicad-mcp-pro --transport stdio",
             "expected_signal": "",
             "exit_code": 5,
             "passed": false,
-            "observed_excerpt": "pickfit-mcp: {\"call_error\": \"run_erc\", \"count\": 24, \"era\": \"legacy\", \"exit\": 0, \"flags\": {}, \"launch\": [\"kicad-mcp-pro\", \"--transport\", \"stdio\"], \"noise\": 0, \"ok\": false, \"probe\": 1, \"protocol\": \"2025-11-25\", \"server\": \"kicad-mcp-pro\", \"tools\": [\"kicad_list_tool_categories\", \"kicad_get_tools_in_cat…",
-            "setup": [],
+            "observed_excerpt": "pickfit-mcp: {\"annotations\": {\"destructive\": 11, \"open_world\": 14, \"read_only\": 47}, \"call_error\": \"export_manufacturing_package\", \"count\": 83, \"era\": \"legacy\", \"exit\": 0, \"flags\": {}, \"launch\": [\"kicad-mcp-pro\", \"--transport\", \"stdio\"], \"noise\": 0, \"ok\": false, \"probe\": 1, \"protocol\": \"2025-11-25\"…",
+            "setup": [
+              {
+                "command": "cp -r /usr/share/kicad/demos/pic_programmer ~/work/pic && chmod -R u+w ~/work/pic && ls ~/work/pic",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": null
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "uvx kicad-mcp-pro --help / uvx kicad-mcp-pro --transport stdio",
-            "actually_needed": "uv tool install kicad-mcp-pro for persistent ~/.local/bin/kicad-mcp-pro so network-off replay works; uvx fetches then would fail offline",
+            "readme_said": "ERC/DRC and the export pipeline drive KiCad's own engines",
+            "actually_needed": "The kicad system package (kicad-cli 9.0.2) has to be installed for ERC/DRC/DFM; pickfit granted it as root",
             "kind": "sandbox"
           },
           {
-            "readme_said": "ERC/DRC validation and manufacturing export automation",
-            "actually_needed": "default profile exposes 24 read-only review tools; ERC/DRC tools error with no active KiCad project while DFM and quality-gate return graceful WARN/EMPTY verdicts",
+            "readme_said": "uvx kicad-mcp-pro --transport stdio",
+            "actually_needed": "Every probe run is a separate server process, so I pointed each one at the project with KICAD_MCP_PROJECT_DIR (and KICAD_MCP_WORKSPACE_ROOT) instead of calling kicad_set_project",
+            "kind": "note"
+          },
+          {
+            "readme_said": "Use `release` with manufacturing mode for human-gated handoff",
+            "actually_needed": "Export tools only appear with KICAD_MCP_PROFILE=manufacturing and KICAD_MCP_OPERATING_MODE=manufacturing. The default profile has 25 read-only tools; this one has 83. export_gerber is not among them, only export_manufacturing_package",
             "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show MCP handshake with 24 tools, successful server-info tool call, and help listing the serve command.",
-          "model": "muse-spark-1.3"
+          "observed": "All three checks completed the MCP handshake, and the two tool calls returned real results: 105 schematic symbols from sch_get_symbols, and an ERC verdict with 1 finding from run_erc.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-kicad-mcp-pro-20261031-030432-79cf/report.json",
+          "trace_path": "runs/verify/verify-kicad-mcp-pro-20261216-060329-84de/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-kicad-mcp-pro-20261031-030432-79cf/check-1-cmd3.judged.png",
-            "runs/verify/verify-kicad-mcp-pro-20261031-030432-79cf/check-2-cmd4.judged.png",
-            "runs/verify/verify-kicad-mcp-pro-20261031-030432-79cf/check-3-cmd2.judged.png"
+            "runs/verify/verify-kicad-mcp-pro-20261216-060329-84de/check-1-cmd2.judged.png",
+            "runs/verify/verify-kicad-mcp-pro-20261216-060329-84de/check-2-cmd6.judged.png",
+            "runs/verify/verify-kicad-mcp-pro-20261216-060329-84de/check-3-cmd7.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.072154,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.387837,
         "mcp": {
           "transport": "stdio",
           "launch": [
@@ -244,7 +278,7 @@
           "url": null,
           "protocol_version": "2025-11-25",
           "server_name": "kicad-mcp-pro",
-          "server_version": "4.4.0",
+          "server_version": "4.31.1",
           "tools": [
             "kicad_list_tool_categories",
             "kicad_get_tools_in_category",
@@ -259,6 +293,7 @@
             "pcb_get_design_rules",
             "sch_get_symbols",
             "sch_get_bounding_boxes",
+            "sch_list_sheets",
             "sch_get_connectivity_graph",
             "sch_visual_qa",
             "lib_verify_component_contract",
@@ -271,51 +306,73 @@
             "dfm_run_manufacturer_check",
             "kicad_get_server_info"
           ],
-          "tool_count": 24,
-          "called_tool": "kicad_get_server_info",
-          "offline": true
+          "tool_count": 25,
+          "called_tool": "sch_get_symbols",
+          "offline": true,
+          "description_flags": [],
+          "tool_annotations": {
+            "read_only": 24,
+            "destructive": 1,
+            "open_world": 0
+          }
         },
         "features": [
           {
             "feature": "Drive schematic and PCB workflows via AI agents",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              1
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only returns server info and a tool listing, not an executed schematic or PCB workflow."
+            "note": null
           },
           {
             "feature": "Run ERC/DRC validation",
+            "status": "checked",
+            "smoke_tests": [
+              2,
+              3
+            ],
+            "reason": null,
+            "failure": null,
+            "note": null
+          },
+          {
+            "feature": "Perform DFM checks",
+            "status": "checked",
+            "smoke_tests": [
+              4
+            ],
+            "reason": null,
+            "failure": null,
+            "note": null
+          },
+          {
+            "feature": "Automate manufacturing export",
             "status": "test_failed",
             "smoke_tests": [
               5
             ],
             "reason": null,
-            "failure": "sandbox",
-            "note": "run_erc/run_drc/validate_design error without KiCad project and KiCad engine in box"
-          },
+            "failure": "tool",
+            "note": "export_manufacturing_package returned isError. A diagnostic run (cmd 14, not citable) showed it was blocked by the release gates for this demo board: Manufacturing quality gate FAIL (DRC violations: 1), PCB transfer and footprint parity gates BLOCKED (native hierarchy export missing 3 symbol instan…"
+          }
+        ],
+        "grants": [
           {
-            "feature": "Perform DFM checks",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
-            "failure": null,
-            "note": "its check passed, but the output does not show it: Output reports Checks run: 0 with warnings about no active board, so no DFM check was performed."
-          },
-          {
-            "feature": "Automate manufacturing export",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
-            "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows only an EMPTY quality gate with blocking issues, not a manufacturing export."
+            "kind": "system_package",
+            "name": "kicad",
+            "tier": 2,
+            "requested_by": "agent",
+            "shown_in_guide": true
           }
         ]
       }
     ],
-    "last_passed_at": "2026-10-31T03:06:12.833827+08:00",
+    "last_passed_at": "2026-12-16T06:09:17.742271+08:00",
     "reverify_cycle_days": 30,
-    "reverify_due_at": "2026-11-30T03:06:12.833827+08:00"
+    "reverify_due_at": "2027-01-15T06:09:17.742271+08:00"
   },
   "mcp": {
     "transports": [
@@ -408,11 +465,11 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:09:17+08:00",
     "quality": {
-      "total": 79.9,
-      "raw_total": 79.9,
-      "confidence": 0.59,
+      "total": 78.8,
+      "raw_total": 78.8,
+      "confidence": 0.77,
       "cap": null,
       "cap_reason": null,
       "components": {
@@ -441,7 +498,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 0.75,
           "weight": 20.0
         }
       },
@@ -470,8 +527,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 9.35,
-      "blocked_by": "function_coverage"
+      "value": 9.22
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -1149,5 +1205,5 @@
     }
   ],
   "first_seen_at": "2026-10-31T00:18:11+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:09:17.746280+08:00"
 }

@@ -184,46 +184,56 @@
   },
   "verification": {
     "level": "unverified",
-    "unverified_reason": "needs_root",
-    "checked_at": "2026-10-31T00:43:36.036410+08:00",
+    "unverified_reason": "needs_toolchain",
+    "checked_at": "2026-12-16T05:32:19.629515+08:00",
     "runs": [
       {
-        "id": "verify-agentloom-20261031-004250-4927",
+        "id": "verify-agentloom-20261216-053115-47a7",
         "level": "unverified",
-        "unverified_reason": "needs_root",
+        "unverified_reason": "needs_toolchain",
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
-        "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T00:43:36.036410+08:00",
+        "runner": "ec2-rootvm",
+        "image": "pickfit-rootvm-host-e3646c5f8aa5",
+        "checked_at": "2026-12-16T05:32:19.629515+08:00",
         "tool_version": null,
-        "install_method": null,
+        "install_method": "source",
         "replayed": false,
-        "steps": [],
+        "steps": [
+          {
+            "command": "git clone --depth 1 https://github.com/Orange20000922/AgentLoom.git",
+            "purpose": "clone the AgentLoom source"
+          }
+        ],
         "smoke_tests": [],
         "pitfalls": [
           {
-            "readme_said": "bash linux/scripts/bootstrap_toolchain.sh builds Core/SDK Release toolchain",
-            "actually_needed": "script exits immediately with '[linux-build] error: required command not found: sudo' (command_id 2); box user sbx has no sudo and cmake is not installed (cmake --version -> 127 command not found), so apt-based toolchain setup cannot proceed here",
-            "kind": "sandbox"
+            "readme_said": "bash linux/scripts/bootstrap_toolchain.sh",
+            "actually_needed": "The script apt-installs build-essential/cmake/ninja and then runs `curl https://sh.rustup.rs | sh` to install a Rust toolchain, so the Linux build needs Rust as well as a C++ compiler. The README's dependency list does not say so.",
+            "kind": "readme_wrong"
           },
           {
-            "readme_said": "same bootstrap script continues to rustup/cargo and python venv setup",
-            "actually_needed": "even with sudo, the script would apt-install build toolchain and then pipe https://sh.rustup.rs into sh to install Rust stable/cargo plus create a python venv; Rust/Go toolchains must not be installed in this box and a piped remote installer cannot be pre-read, so the ranked method cannot be comple…",
+            "readme_said": "bash linux/scripts/prepare_deps.sh",
+            "actually_needed": "It bootstraps vcpkg and builds gRPC, Protobuf, OpenSSL, Boost and other packages from source, then downloads ONNX Runtime, Faiss and Eigen. That is a source build that takes hours, well past this box's 45-minute budget.",
+            "kind": "note"
+          },
+          {
+            "readme_said": "Example commands: cmake --version / cmake --help",
+            "actually_needed": "These only check that CMake is on PATH before the build starts. They do not test AgentLoom, which ships no binaries and has to be built from source.",
             "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": null,
         "evidence": {
-          "trace_path": "runs/verify/verify-agentloom-20261031-004250-4927/report.json",
+          "trace_path": "runs/verify/verify-agentloom-20261216-053115-47a7/report.json",
           "log_path": null,
           "screenshot_paths": [],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.044039
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.152797
       }
     ],
     "reverify_cycle_days": 90
@@ -881,5 +891,5 @@
     }
   ],
   "first_seen_at": "2026-10-29T02:28:03+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T05:32:19.634001+08:00"
 }

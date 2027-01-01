@@ -199,24 +199,28 @@
     },
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-ggrun-20261031-014341-f084",
+      "run_id": "verify-ggrun-20261216-055901-af24",
       "method": "script",
       "steps": [
         {
-          "command": "curl -fsSL -o /tmp/setup.sh https://raw.githubusercontent.com/raketenkater/ggrun/main/setup.sh && wc -c /tmp/setup.sh && head -n 100 /tmp/setup.sh",
-          "purpose": "Download setup.sh for inspection before running"
+          "command": "curl -fsSL -o /tmp/setup.sh https://raw.githubusercontent.com/raketenkater/ggrun/main/setup.sh",
+          "purpose": "download setup.sh"
         },
         {
           "command": "bash /tmp/setup.sh 2>&1",
-          "purpose": "Run setup.sh installer (built ggrun + CPU backend)"
+          "purpose": "run setup.sh (builds Go CLI from source, installs Vulkan llama-server bundle into ~/ggrun)"
+        },
+        {
+          "command": "ln -sf /home/sbx/ggrun/ggrun ~/.local/bin/ggrun && ggrun --version",
+          "purpose": "symlink ~/ggrun/ggrun into ~/.local/bin and print version"
         }
       ],
       "manual_steps": [],
       "check": {
-        "command": "mkdir -p ~/.local/bin && ln -sfn ~/ggrun/ggrun ~/.local/bin/ggrun && export PATH=\"$HOME/.local/bin:$PATH\" && ggrun version",
+        "command": "ln -sf /home/sbx/ggrun/ggrun ~/.local/bin/ggrun && ggrun --version",
         "expected_signal": "ggrun v3.2.13"
       },
-      "first_task": "mkdir -p ~/.local/bin && ln -sfn ~/ggrun/ggrun ~/.local/bin/ggrun && export PATH=\"$HOME/.local/bin:$PATH\" && ggrun version"
+      "first_task": "ggrun ~/models/SmolLM2-135M-Instruct-Q8_0.gguf --dry-run --ram-budget 8G --ctx-size 2048"
     },
     "windows": {
       "basis": "readme_claim",
@@ -248,34 +252,38 @@
   "verification": {
     "level": "function",
     "unverified_reason": null,
-    "checked_at": "2026-10-31T01:47:17.477283+08:00",
+    "checked_at": "2026-12-16T06:03:29.927185+08:00",
     "runs": [
       {
-        "id": "verify-ggrun-20261031-014341-f084",
+        "id": "verify-ggrun-20261216-055901-af24",
         "level": "function",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T01:47:17.477283+08:00",
-        "tool_version": "v3.2.13",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:03:29.927185+08:00",
+        "tool_version": "ggrun v3.2.13",
         "install_method": "script",
         "replayed": true,
         "steps": [
           {
-            "command": "curl -fsSL -o /tmp/setup.sh https://raw.githubusercontent.com/raketenkater/ggrun/main/setup.sh && wc -c /tmp/setup.sh && head -n 100 /tmp/setup.sh",
-            "purpose": "Download setup.sh for inspection before running"
+            "command": "curl -fsSL -o /tmp/setup.sh https://raw.githubusercontent.com/raketenkater/ggrun/main/setup.sh",
+            "purpose": "download setup.sh"
           },
           {
             "command": "bash /tmp/setup.sh 2>&1",
-            "purpose": "Run setup.sh installer (built ggrun + CPU backend)"
+            "purpose": "run setup.sh (builds Go CLI from source, installs Vulkan llama-server bundle into ~/ggrun)"
+          },
+          {
+            "command": "ln -sf /home/sbx/ggrun/ggrun ~/.local/bin/ggrun && ggrun --version",
+            "purpose": "symlink ~/ggrun/ggrun into ~/.local/bin and print version"
           }
         ],
         "smoke_tests": [
           {
-            "command": "mkdir -p ~/.local/bin && ln -sfn ~/ggrun/ggrun ~/.local/bin/ggrun && export PATH=\"$HOME/.local/bin:$PATH\" && ggrun version",
+            "command": "ln -sf /home/sbx/ggrun/ggrun ~/.local/bin/ggrun && ggrun --version",
             "expected_signal": "ggrun v3.2.13",
             "exit_code": 0,
             "passed": true,
@@ -284,128 +292,109 @@
             "offline": true
           },
           {
-            "command": "ggrun recommend",
-            "expected_signal": "No models in the catalog fit this budget.",
+            "command": "ggrun ~/models/SmolLM2-135M-Instruct-Q8_0.gguf --dry-run --ram-budget 8G --ctx-size 2048",
+            "expected_signal": "[dry-run] calculated 1 candidates",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "No models in the catalog fit this budget.",
-            "setup": [],
+            "observed_excerpt": "[dry-run] calculated 1 candidates (1 feasible, 0 exact): batch 512..512, ubatch 256..256, parallel 1..1, 1 topology shape(s)",
+            "setup": [
+              {
+                "command": "mkdir -p ~/models && curl -fL -o ~/models/SmolLM2-135M-Instruct-Q8_0.gguf https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q8_0.gguf",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           },
           {
-            "command": "ggrun ~/models/stories260K.gguf --dry-run",
-            "expected_signal": "",
-            "exit_code": 1,
-            "passed": false,
-            "observed_excerpt": "Available (RAM): 1934MB Shortfall: 2741MB Fixed runtime buffers leave no safe space for the requested KV cache. Or use a smaller quantization / model.",
-            "setup": [
-              {
-                "command": "mkdir -p ~/models && curl -fL -o ~/models/stories260K.gguf https://huggingface.co/ggml-org/test-model-stories260K/resolve/main/stories260K-f32.gguf && ls -lh ~/models/",
-                "background": false,
-                "port": null
-              }
-            ],
-            "offline": null
-          },
-          {
-            "command": "ggrun detect --bandwidth",
-            "expected_signal": "",
-            "exit_code": 1,
-            "passed": false,
-            "observed_excerpt": "[detect] measuring host memcpy and pinned CUDA transfer bandwidth... Error: bandwidth measurement needs at least one CUDA GPU",
+            "command": "ggrun recommend --ram-budget 16G",
+            "expected_signal": "Recommendation budget:",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "Recommendation budget: CPU only | RAM 2.0 GiB",
             "setup": [],
-            "offline": null
-          },
-          {
-            "command": "ggrun ~/models/stories260K.gguf --claude-code --dry-run",
-            "expected_signal": "",
-            "exit_code": 1,
-            "passed": false,
-            "observed_excerpt": "Available (RAM): 1936MB Shortfall: 2739MB Fixed runtime buffers leave no safe space for the requested KV cache. Or use a smaller quantization / model.",
-            "setup": [
-              {
-                "command": "mkdir -p ~/models && curl -fL -o ~/models/stories260K.gguf https://huggingface.co/ggml-org/test-model-stories260K/resolve/main/stories260K-f32.gguf && ls -lh ~/models/",
-                "background": false,
-                "port": null
-              }
-            ],
-            "offline": null
+            "offline": true
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "Open a new terminal after adding ggrun to PATH.",
-            "actually_needed": "Symlink ~/ggrun/ggrun to ~/.local/bin/ggrun (or source ~/ggrun/.env.sh); noninteractive setup did not add PATH entry.",
+            "readme_said": "curl -fsSL .../setup.sh | bash",
+            "actually_needed": "setup.sh downloads the source tarball and runs scripts/setup-home.sh, which fetches Go modules and a backend bundle as it runs; those were not read beforehand",
+            "kind": "note"
+          },
+          {
+            "readme_said": "Open a new terminal after adding ggrun to PATH",
+            "actually_needed": "The installer does not add ggrun to PATH by itself; I symlinked ~/ggrun/ggrun into ~/.local/bin (or you can source ~/ggrun/.env.sh)",
+            "kind": "note"
+          },
+          {
+            "readme_said": "ggrun model.gguf --dry-run",
+            "actually_needed": "With the default ctx 8192 it fails on a 2 GiB box (4720 MB host runtime buffers); it needed --ctx-size 2048 --ram-budget 8G",
             "kind": "sandbox"
           },
           {
-            "readme_said": "curl setup.sh | bash one-command install",
-            "actually_needed": "Installer auto-downloaded a Go toolchain and built ggrun from source plus a bundled CPU llama-server; fetched binaries cannot be pre-read.",
-            "kind": "note"
+            "readme_said": "ggrun model.gguf",
+            "actually_needed": "Every launch keeps a fixed 4096 MiB host reserve, so even a 139 MB model will not start with under about 4.3 GiB RAM. --ram-budget and --ram-headroom do not get around it",
+            "kind": "sandbox"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Both screenshots show expected outputs: budget message with no fitting models and version v3.2.13.",
-          "model": "muse-spark-1.3"
+          "observed": "Dry-run computed 1 feasible candidate and printed a llama-server command, recommend printed its budget header (no models fit the 2 GiB host, which is a valid result), and the version printed ggrun v3.2.13.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-ggrun-20261031-014341-f084/report.json",
+          "trace_path": "runs/verify/verify-ggrun-20261216-055901-af24/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-ggrun-20261031-014341-f084/check-1-cmd11.judged.png",
-            "runs/verify/verify-ggrun-20261031-014341-f084/check-2-cmd9.judged.png"
+            "runs/verify/verify-ggrun-20261216-055901-af24/check-1-cmd9.judged.png",
+            "runs/verify/verify-ggrun-20261216-055901-af24/check-2-cmd8.judged.png",
+            "runs/verify/verify-ggrun-20261216-055901-af24/check-3-cmd3.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.113624,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.267515,
         "features": [
           {
             "feature": "Recommend models that fit your hardware",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "not_shown",
+            "reason": "needs_more_resources",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output states no models fit the budget, so no recommendation was shown."
+            "note": "recommend ran but said 'No models in the catalog fit this budget' for a CPU-only box with 2 GiB RAM, and --ram-budget 16G did not raise the budget. A GPU was asked for and refused."
           },
           {
             "feature": "Run local models through compatible backends",
-            "status": "test_failed",
-            "smoke_tests": [
-              2
-            ],
-            "reason": null,
-            "failure": "sandbox",
-            "note": "Tiny 1.2MB model dry-run fails: needs ~4675MB, box has ~1934MB RAM."
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "needs_more_resources",
+            "failure": null,
+            "note": "The server would not start: a fixed 4096 MiB host reserve is more than the box's 2 GiB RAM. The --dry-run command (9) did build the backend command."
           },
           {
             "feature": "Plan large-MoE placement across GPU and RAM",
-            "status": "test_failed",
-            "smoke_tests": [
-              3
-            ],
-            "reason": null,
-            "failure": "sandbox",
-            "note": "detect --bandwidth needs CUDA GPU; box has none."
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "needs_gpu",
+            "failure": null,
+            "note": "Needs a GPU and a large MoE GGUF. Only a CPU dense-model dry-run plan could be shown here, and the GPU request was refused."
           },
           {
             "feature": "Launch local Claude Code workflows",
-            "status": "test_failed",
-            "smoke_tests": [
-              4
-            ],
-            "reason": null,
-            "failure": "sandbox",
-            "note": "--claude-code --dry-run fails same RAM shortfall before workflow."
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "needs_more_resources",
+            "failure": null,
+            "note": "--claude-code first has to start the model server, which this RAM can't do, and it also needs the claude CLI. Not attempted."
           }
         ]
       }
     ],
-    "last_passed_at": "2026-10-31T01:47:17.477283+08:00",
+    "last_passed_at": "2026-12-16T06:03:29.927185+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-01-29T01:47:17.477283+08:00"
+    "reverify_due_at": "2027-03-16T06:03:29.927185+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -1236,5 +1225,5 @@
     }
   ],
   "first_seen_at": "2026-10-28T19:03:23+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:03:29.928754+08:00"
 }

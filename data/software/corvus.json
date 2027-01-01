@@ -245,24 +245,24 @@
     },
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-corvus-20261031-020238-7c38",
+      "run_id": "verify-corvus-20261216-062533-6187",
       "method": "script",
       "steps": [
         {
           "command": "curl -fsSL https://raw.githubusercontent.com/Albasha0x0/Corvus/main/install.sh -o /tmp/corvus-install.sh",
-          "purpose": "download install script for reading"
+          "purpose": "download install.sh"
         },
         {
           "command": "sh /tmp/corvus-install.sh --yes",
-          "purpose": "install Corvus via script with --yes"
+          "purpose": "run installer with --yes (installs 2.12.0 to ~/.local/share/Corvus, links ~/.local/bin/corvus)"
         }
       ],
       "manual_steps": [],
       "check": {
-        "command": "corvus --help",
-        "expected_signal": "Tool exit codes: 0 success"
+        "command": "corvus version",
+        "expected_signal": "2.12.0"
       },
-      "first_task": "corvus list_functions image=/bin/ls limit=5"
+      "first_task": "corvus version"
     },
     "windows": {
       "basis": "readme_claim",
@@ -294,7 +294,7 @@
   "verification": {
     "level": "function",
     "unverified_reason": null,
-    "checked_at": "2026-11-01T17:31:08.582616+08:00",
+    "checked_at": "2026-12-16T06:29:05.870126+08:00",
     "runs": [
       {
         "id": "verify-corvus-20261101-172552-7db5",
@@ -400,95 +400,144 @@
         ]
       },
       {
-        "id": "verify-corvus-20261031-020238-7c38",
+        "id": "verify-corvus-20261216-062533-6187",
         "level": "function",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T02:05:26.553461+08:00",
-        "tool_version": "2.8.0",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:29:05.870126+08:00",
+        "tool_version": "2.12.0",
         "install_method": "script",
         "replayed": true,
         "steps": [
           {
             "command": "curl -fsSL https://raw.githubusercontent.com/Albasha0x0/Corvus/main/install.sh -o /tmp/corvus-install.sh",
-            "purpose": "download install script for reading"
+            "purpose": "download install.sh"
           },
           {
             "command": "sh /tmp/corvus-install.sh --yes",
-            "purpose": "install Corvus via script with --yes"
+            "purpose": "run installer with --yes (installs 2.12.0 to ~/.local/share/Corvus, links ~/.local/bin/corvus)"
           }
         ],
         "smoke_tests": [
           {
-            "command": "corvus --help",
-            "expected_signal": "Tool exit codes: 0 success",
+            "command": "corvus version",
+            "expected_signal": "2.12.0",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "Tool exit codes: 0 success, 1 tool error, 2 usage or invalid_argument, 3 engine missing or unsupported,",
+            "observed_excerpt": "2.12.0",
             "setup": [],
             "offline": true
           },
           {
-            "command": "corvus list_functions image=/bin/ls limit=5",
-            "expected_signal": "452 functions",
+            "command": "corvus decompile_member --load /home/sbx/work/System.Web.HttpUtility.dll member=System.Web.HttpUtility::UrlEncodeToBytes",
+            "expected_signal": "public static byte[]? UrlEncodeToBytes(string? str)",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "ls: 452 functions (114 thunks, 35 noreturn), 21,609 instructions, 6,754 references, 277 strings",
-            "setup": [],
+            "observed_excerpt": "public static byte[]? UrlEncodeToBytes(string? str)",
+            "setup": [
+              {
+                "command": "mkdir -p ~/work/old && cp /bin/true ~/work/old/app.elf && cp ~/.local/share/Corvus/current/System.Web.HttpUtility.dll ~/work/ && cd ~/work && python3 - <<'EOF'\nimport struct, json\nd=open('old/app.elf','rb').read()\ne=struct.unpack_from('<Q',d,24)[0]\n# find file offset of entry via program headers\nphoff=struct.unpack_from('<Q',d,32)[0]; n=struct.unpack_from('<H',d,56)[0]\noff=None\nfor i in range(n):\n    p=phoff+56*i\n    t,f,o,v,pa,fs,ms,a=struct.unpack_from('<IIQQQQQQ',d,p)\n    if t==1 and v<=e<v+fs: off=e-v+o\nprint('entry va',hex(e),'off',off,'bytes',d[off:off+4].hex())\nsteps=[\n {\"tool\":\"patch_bytes\",\"args\":{\"image\":\"/home/sbx/work/old/app.elf\",\"address\":\"va:\"+hex(e),\"hex\":\"90 90 90 90\",\"dryRun\":False,\"allowUnsafe\":d[off:off+4]!=b'\\xf3\\x0f\\x1e\\xfa'}},\n {\"tool\":\"save_native\",\"args\":{\"image\":\"/home/sbx/work/old/app.elf\",\"outputPath\":\"/home/sbx/work/new/app.elf\",\"overwrite\":True}}]\nopen('patch_steps.jsonl','w').write('\\n'.join(json.dumps(s) for s in steps)+'\\n')\nEOF\nmkdir -p new && cat patch_steps.jsonl",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           },
           {
-            "command": "corvus find_xrefs image=/bin/ls address=0x4030",
-            "expected_signal": "5 references",
+            "command": "corvus search_native_strings --load /home/sbx/work/old/app.elf image=/home/sbx/work/old/app.elf query=usage limit=5",
+            "expected_signal": "1 refs, first in sub_28D0",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "5 references (showing 1-5):",
-            "setup": [],
+            "observed_excerpt": "0x7288 \"Usage: %s [ignored command line arguments]\\n or: %s OPTION\\n\" 1 refs, first in sub_28D0",
+            "setup": [
+              {
+                "command": "mkdir -p ~/work/old && cp /bin/true ~/work/old/app.elf && cp ~/.local/share/Corvus/current/System.Web.HttpUtility.dll ~/work/ && cd ~/work && python3 - <<'EOF'\nimport struct, json\nd=open('old/app.elf','rb').read()\ne=struct.unpack_from('<Q',d,24)[0]\n# find file offset of entry via program headers\nphoff=struct.unpack_from('<Q',d,32)[0]; n=struct.unpack_from('<H',d,56)[0]\noff=None\nfor i in range(n):\n    p=phoff+56*i\n    t,f,o,v,pa,fs,ms,a=struct.unpack_from('<IIQQQQQQ',d,p)\n    if t==1 and v<=e<v+fs: off=e-v+o\nprint('entry va',hex(e),'off',off,'bytes',d[off:off+4].hex())\nsteps=[\n {\"tool\":\"patch_bytes\",\"args\":{\"image\":\"/home/sbx/work/old/app.elf\",\"address\":\"va:\"+hex(e),\"hex\":\"90 90 90 90\",\"dryRun\":False,\"allowUnsafe\":d[off:off+4]!=b'\\xf3\\x0f\\x1e\\xfa'}},\n {\"tool\":\"save_native\",\"args\":{\"image\":\"/home/sbx/work/old/app.elf\",\"outputPath\":\"/home/sbx/work/new/app.elf\",\"overwrite\":True}}]\nopen('patch_steps.jsonl','w').write('\\n'.join(json.dumps(s) for s in steps)+'\\n')\nEOF\nmkdir -p new && cat patch_steps.jsonl",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "cd /home/sbx/work && corvus batch patch_steps.jsonl --load /home/sbx/work/old/app.elf",
+            "expected_signal": "Verified: every byte outside the patched ranges matches the original.",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "Verified: every byte outside the patched ranges matches the original.",
+            "setup": [
+              {
+                "command": "mkdir -p ~/work/old && cp /bin/true ~/work/old/app.elf && cp ~/.local/share/Corvus/current/System.Web.HttpUtility.dll ~/work/ && cd ~/work && python3 - <<'EOF'\nimport struct, json\nd=open('old/app.elf','rb').read()\ne=struct.unpack_from('<Q',d,24)[0]\n# find file offset of entry via program headers\nphoff=struct.unpack_from('<Q',d,32)[0]; n=struct.unpack_from('<H',d,56)[0]\noff=None\nfor i in range(n):\n    p=phoff+56*i\n    t,f,o,v,pa,fs,ms,a=struct.unpack_from('<IIQQQQQQ',d,p)\n    if t==1 and v<=e<v+fs: off=e-v+o\nprint('entry va',hex(e),'off',off,'bytes',d[off:off+4].hex())\nsteps=[\n {\"tool\":\"patch_bytes\",\"args\":{\"image\":\"/home/sbx/work/old/app.elf\",\"address\":\"va:\"+hex(e),\"hex\":\"90 90 90 90\",\"dryRun\":False,\"allowUnsafe\":d[off:off+4]!=b'\\xf3\\x0f\\x1e\\xfa'}},\n {\"tool\":\"save_native\",\"args\":{\"image\":\"/home/sbx/work/old/app.elf\",\"outputPath\":\"/home/sbx/work/new/app.elf\",\"overwrite\":True}}]\nopen('patch_steps.jsonl','w').write('\\n'.join(json.dumps(s) for s in steps)+'\\n')\nEOF\nmkdir -p new && cat patch_steps.jsonl",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "corvus compare_native_images oldImage=/home/sbx/work/old/app.elf newImage=/home/sbx/work/new/app.elf view=changed limit=5",
+            "expected_signal": "156 identical, 1 changed",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "app.elf -> app.elf#2: 157 of 157 old functions matched (156 identical, 1 changed); 0 old and 0 new unmatched, 0 ambiguous. Tiers: 1 name_or_bytes 116, 2 structure 0, 3 signature 0, 4 call_graph 40, 5 fuzzy 1.",
+            "setup": [
+              {
+                "command": "mkdir -p ~/work/old && cp /bin/true ~/work/old/app.elf && cp ~/.local/share/Corvus/current/System.Web.HttpUtility.dll ~/work/ && cd ~/work && python3 - <<'EOF'\nimport struct, json\nd=open('old/app.elf','rb').read()\ne=struct.unpack_from('<Q',d,24)[0]\n# find file offset of entry via program headers\nphoff=struct.unpack_from('<Q',d,32)[0]; n=struct.unpack_from('<H',d,56)[0]\noff=None\nfor i in range(n):\n    p=phoff+56*i\n    t,f,o,v,pa,fs,ms,a=struct.unpack_from('<IIQQQQQQ',d,p)\n    if t==1 and v<=e<v+fs: off=e-v+o\nprint('entry va',hex(e),'off',off,'bytes',d[off:off+4].hex())\nsteps=[\n {\"tool\":\"patch_bytes\",\"args\":{\"image\":\"/home/sbx/work/old/app.elf\",\"address\":\"va:\"+hex(e),\"hex\":\"90 90 90 90\",\"dryRun\":False,\"allowUnsafe\":d[off:off+4]!=b'\\xf3\\x0f\\x1e\\xfa'}},\n {\"tool\":\"save_native\",\"args\":{\"image\":\"/home/sbx/work/old/app.elf\",\"outputPath\":\"/home/sbx/work/new/app.elf\",\"overwrite\":True}}]\nopen('patch_steps.jsonl','w').write('\\n'.join(json.dumps(s) for s in steps)+'\\n')\nEOF\nmkdir -p new && cat patch_steps.jsonl",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd /home/sbx/work && corvus batch patch_steps.jsonl --load /home/sbx/work/old/app.elf",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           }
         ],
         "pitfalls": [
           {
             "readme_said": "curl -fsSL .../install.sh | sh",
-            "actually_needed": "download to /tmp/corvus-install.sh, read it, then run sh /tmp/corvus-install.sh --yes for non-interactive install with no MCP client",
-            "kind": "readme_wrong"
+            "actually_needed": "Downloaded the script and ran it with `sh /tmp/corvus-install.sh --yes`. There was no MCP client to register, so it printed 'No supported MCP client found' and the CLI still worked.",
+            "kind": "note"
           },
           {
-            "readme_said": "corvus decompile_member --load app.dll member=Ns.Type::Method",
-            "actually_needed": "native calls need image=/bin/ls plus an address from list_functions; disassemble address=main fails on stripped /bin/ls; --load alone leaves image missing",
-            "kind": "readme_wrong"
+            "readme_said": "The installer verifies the download",
+            "actually_needed": "Only the SHA256 checksum was checked. The installer printed that no release signing key is published yet, and it skipped the provenance check because gh is not on PATH.",
+            "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show Corvus listing 452 functions from /bin/ls, finding 5 xrefs to 0x4030, and showing help including Tool exit codes.",
-          "model": "muse-spark-1.3"
+          "observed": "All three checks exited 0 and printed their expected signals: the decompiled UrlEncodeToBytes overloads, a string search hit with its ref count, and version 2.12.0.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-corvus-20261031-020238-7c38/report.json",
+          "trace_path": "runs/verify/verify-corvus-20261216-062533-6187/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-corvus-20261031-020238-7c38/check-1-cmd14.judged.png",
-            "runs/verify/verify-corvus-20261031-020238-7c38/check-2-cmd15.judged.png",
-            "runs/verify/verify-corvus-20261031-020238-7c38/check-3-cmd3.judged.png"
+            "runs/verify/verify-corvus-20261216-062533-6187/check-1-cmd7.judged.png",
+            "runs/verify/verify-corvus-20261216-062533-6187/check-2-cmd8.judged.png",
+            "runs/verify/verify-corvus-20261216-062533-6187/check-3-cmd11.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.112625,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.495487,
         "features": [
           {
             "feature": "decompile .NET and native binaries",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              1
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows only a function list and stats, not decompiled code."
+            "note": null
           },
           {
             "feature": "search binaries and show cross-references",
@@ -502,26 +551,30 @@
           },
           {
             "feature": "compare builds",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_attempted",
+            "status": "checked",
+            "smoke_tests": [
+              4
+            ],
+            "reason": null,
             "failure": null,
-            "note": "budget exhausted after F2"
+            "note": null
           },
           {
             "feature": "patch binaries and save patched copy",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_attempted",
+            "status": "checked",
+            "smoke_tests": [
+              3
+            ],
+            "reason": null,
             "failure": null,
-            "note": "budget exhausted after F2"
+            "note": null
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-01T17:31:08.582616+08:00",
+    "last_passed_at": "2026-12-16T06:29:05.870126+08:00",
     "reverify_cycle_days": 30,
-    "reverify_due_at": "2026-12-01T17:31:08.582616+08:00"
+    "reverify_due_at": "2027-01-15T06:29:05.870126+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -652,16 +705,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:29:05+08:00",
     "quality": {
-      "total": 86.5,
-      "raw_total": 86.5,
+      "total": 90.2,
+      "raw_total": 90.2,
       "confidence": 0.68,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": 0.85,
+          "score": 1.0,
           "weight": 20.0
         },
         "install_docs": {
@@ -712,7 +765,7 @@
     },
     "treasure": {
       "is_treasure": true,
-      "value": 56.14
+      "value": 58.54
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -1388,5 +1441,5 @@
     }
   ],
   "first_seen_at": "2026-10-28T19:07:48+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:29:05.876079+08:00"
 }

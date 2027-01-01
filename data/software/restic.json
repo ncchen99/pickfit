@@ -113,18 +113,24 @@
     },
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-restic-20261116-030500-6af8",
+      "run_id": "verify-restic-20261216-055618-d034",
       "method": "binary",
       "steps": [
         {
           "command": "mkdir -p ~/.local/bin && curl -fsSL -o /tmp/restic.bz2 https://github.com/restic/restic/releases/download/v0.19.1/restic_0.19.1_linux_amd64.bz2 && bunzip2 -c /tmp/restic.bz2 > ~/.local/bin/restic && chmod +x ~/.local/bin/restic",
-          "purpose": "Download the official v0.19.1 linux_amd64 release binary, unpack it into ~/.local/bin/restic and make it executable"
+          "purpose": "download release binary into ~/.local/bin"
+        },
+        {
+          "command": "pickfit-services start aws",
+          "purpose": "start S3 emulator for the S3 backend check"
         }
       ],
-      "manual_steps": [],
+      "manual_steps": [
+        "Needs an AWS account or an S3-compatible endpoint (pickfit used an emulator on 127.0.0.1:4566, which only shows the requests go through)"
+      ],
       "check": {
         "command": "restic version",
-        "expected_signal": "restic 0.19.1 compiled with"
+        "expected_signal": "restic 0.19.1"
       },
       "first_task": "restic version"
     },
@@ -158,31 +164,35 @@
   "verification": {
     "level": "function",
     "unverified_reason": null,
-    "checked_at": "2026-11-16T03:06:22.259808+08:00",
+    "checked_at": "2026-12-16T05:58:25.867790+08:00",
     "runs": [
       {
-        "id": "verify-restic-20261116-030500-6af8",
+        "id": "verify-restic-20261216-055618-d034",
         "level": "function",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:12c0a02edc50",
-        "checked_at": "2026-11-16T03:06:22.259808+08:00",
+        "image": "pickfit-sbx-svc:09eb9efbef0c",
+        "checked_at": "2026-12-16T05:58:25.867790+08:00",
         "tool_version": "restic 0.19.1 compiled with go1.26.4 on linux/amd64",
         "install_method": "binary",
         "replayed": true,
         "steps": [
           {
             "command": "mkdir -p ~/.local/bin && curl -fsSL -o /tmp/restic.bz2 https://github.com/restic/restic/releases/download/v0.19.1/restic_0.19.1_linux_amd64.bz2 && bunzip2 -c /tmp/restic.bz2 > ~/.local/bin/restic && chmod +x ~/.local/bin/restic",
-            "purpose": "Download the official v0.19.1 linux_amd64 release binary, unpack it into ~/.local/bin/restic and make it executable"
+            "purpose": "download release binary into ~/.local/bin"
+          },
+          {
+            "command": "pickfit-services start aws",
+            "purpose": "start S3 emulator for the S3 backend check"
           }
         ],
         "smoke_tests": [
           {
             "command": "restic version",
-            "expected_signal": "restic 0.19.1 compiled with",
+            "expected_signal": "restic 0.19.1",
             "exit_code": 0,
             "passed": true,
             "observed_excerpt": "restic 0.19.1 compiled with go1.26.4 on linux/amd64",
@@ -190,84 +200,79 @@
             "offline": true
           },
           {
-            "command": "restic init --repo /tmp/backup --password-file /tmp/restic-pw",
+            "command": "restic init --repo /tmp/repo1 --password-file /tmp/pw.txt && restic --repo /tmp/repo1 --password-file /tmp/pw.txt backup /tmp/data && restic --repo /tmp/repo1 --password-file /tmp/pw.txt cat config",
+            "expected_signal": "snapshot",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "no parent snapshot found, will read all files",
+            "setup": [
+              {
+                "command": "rm -rf /tmp/data /tmp/backup /tmp/restore && mkdir -p /tmp/data/sub && echo 'secret-ledger-line-42 hello restic' > /tmp/data/notes.txt && head -c 2000000 /dev/urandom > /tmp/data/big.bin && cp /tmp/data/big.bin /tmp/data/sub/copy1.bin && cp /tmp/data/big.bin /tmp/data/sub/copy2.bin && printf 'Xq7vLm2pR9tw' > /tmp/pw.txt",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "cp /tmp/data/big.bin /tmp/data/sub/copy3.bin && restic --repo /tmp/repo1 --password-file /tmp/pw.txt backup /tmp/data",
+            "expected_signal": "using parent snapshot",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "using parent snapshot 9920aba1",
+            "setup": [
+              {
+                "command": "rm -rf /tmp/data /tmp/backup /tmp/restore && mkdir -p /tmp/data/sub && echo 'secret-ledger-line-42 hello restic' > /tmp/data/notes.txt && head -c 2000000 /dev/urandom > /tmp/data/big.bin && cp /tmp/data/big.bin /tmp/data/sub/copy1.bin && cp /tmp/data/big.bin /tmp/data/sub/copy2.bin && printf 'Xq7vLm2pR9tw' > /tmp/pw.txt",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "restic init --repo /tmp/repo1 --password-file /tmp/pw.txt && restic --repo /tmp/repo1 --password-file /tmp/pw.txt backup /tmp/data && restic --repo /tmp/repo1 --password-file /tmp/pw.txt cat config",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "restic --repo /tmp/repo1 --password-file /tmp/pw.txt restore latest:/tmp/data --target /tmp/restore2 && cat /tmp/restore2/notes.txt && cmp /tmp/data/big.bin /tmp/restore2/sub/copy2.bin && echo \"restored copy2.bin identical\"",
+            "expected_signal": "restored copy2.bin identical",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "restored copy2.bin identical",
+            "setup": [
+              {
+                "command": "rm -rf /tmp/data /tmp/backup /tmp/restore && mkdir -p /tmp/data/sub && echo 'secret-ledger-line-42 hello restic' > /tmp/data/notes.txt && head -c 2000000 /dev/urandom > /tmp/data/big.bin && cp /tmp/data/big.bin /tmp/data/sub/copy1.bin && cp /tmp/data/big.bin /tmp/data/sub/copy2.bin && printf 'Xq7vLm2pR9tw' > /tmp/pw.txt",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "restic init --repo /tmp/repo1 --password-file /tmp/pw.txt && restic --repo /tmp/repo1 --password-file /tmp/pw.txt backup /tmp/data && restic --repo /tmp/repo1 --password-file /tmp/pw.txt cat config",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cp /tmp/data/big.bin /tmp/data/sub/copy3.bin && restic --repo /tmp/repo1 --password-file /tmp/pw.txt backup /tmp/data",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "AWS_ACCESS_KEY_ID=testing AWS_SECRET_ACCESS_KEY=testing AWS_DEFAULT_REGION=us-east-1 RESTIC_PASSWORD_FILE=/tmp/pw.txt RESTIC_REPOSITORY=s3:http://127.0.0.1:4566/pickfit/restic-repo sh -c 'restic init && restic backup /tmp/data && restic snapshots'",
             "expected_signal": "created restic repository",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "created restic repository dfa7604ed0 at /tmp/backup",
+            "observed_excerpt": "created restic repository 869a17a422 at s3:http://127.0.0.1:4566/pickfit/restic-repo",
             "setup": [
               {
-                "command": "rm -rf /tmp/backup /tmp/restore /tmp/rdata && mkdir -p /tmp/rdata/sub && head -c 2000000 /dev/urandom > /tmp/rdata/big.bin && cp /tmp/rdata/big.bin /tmp/rdata/sub/copy.bin && echo \"hello restic\" > /tmp/rdata/hello.txt && printf 'testpass123\\n' > /tmp/restic-pw",
-                "background": false,
-                "port": null
-              }
-            ],
-            "offline": true
-          },
-          {
-            "command": "restic --repo /tmp/backup --password-file /tmp/restic-pw backup /tmp/rdata",
-            "expected_signal": "Files: 3 new",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "Files: 3 new, 0 changed, 0 unmodified",
-            "setup": [
-              {
-                "command": "rm -rf /tmp/backup /tmp/restore /tmp/rdata && mkdir -p /tmp/rdata/sub && head -c 2000000 /dev/urandom > /tmp/rdata/big.bin && cp /tmp/rdata/big.bin /tmp/rdata/sub/copy.bin && echo \"hello restic\" > /tmp/rdata/hello.txt && printf 'testpass123\\n' > /tmp/restic-pw",
+                "command": "rm -rf /tmp/data /tmp/backup /tmp/restore && mkdir -p /tmp/data/sub && echo 'secret-ledger-line-42 hello restic' > /tmp/data/notes.txt && head -c 2000000 /dev/urandom > /tmp/data/big.bin && cp /tmp/data/big.bin /tmp/data/sub/copy1.bin && cp /tmp/data/big.bin /tmp/data/sub/copy2.bin && printf 'Xq7vLm2pR9tw' > /tmp/pw.txt",
                 "background": false,
                 "port": null
               },
               {
-                "command": "restic init --repo /tmp/backup --password-file /tmp/restic-pw",
-                "background": false,
-                "port": null
-              }
-            ],
-            "offline": true
-          },
-          {
-            "command": "rm -rf /tmp/restore2 && restic --repo /tmp/backup --password-file /tmp/restic-pw restore latest:/tmp/rdata --target /tmp/restore2 && diff -r /tmp/rdata /tmp/restore2 && echo RESTORE_IDENTICAL",
-            "expected_signal": "RESTORE_IDENTICAL",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "RESTORE_IDENTICAL",
-            "setup": [
-              {
-                "command": "rm -rf /tmp/backup /tmp/restore /tmp/rdata && mkdir -p /tmp/rdata/sub && head -c 2000000 /dev/urandom > /tmp/rdata/big.bin && cp /tmp/rdata/big.bin /tmp/rdata/sub/copy.bin && echo \"hello restic\" > /tmp/rdata/hello.txt && printf 'testpass123\\n' > /tmp/restic-pw",
-                "background": false,
-                "port": null
-              },
-              {
-                "command": "restic init --repo /tmp/backup --password-file /tmp/restic-pw",
-                "background": false,
-                "port": null
-              },
-              {
-                "command": "restic --repo /tmp/backup --password-file /tmp/restic-pw backup /tmp/rdata",
-                "background": false,
-                "port": null
-              }
-            ],
-            "offline": true
-          },
-          {
-            "command": "restic --repo /tmp/backup --password-file /tmp/restic-pw check",
-            "expected_signal": "no errors were found",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "no errors were found",
-            "setup": [
-              {
-                "command": "rm -rf /tmp/backup /tmp/restore /tmp/rdata && mkdir -p /tmp/rdata/sub && head -c 2000000 /dev/urandom > /tmp/rdata/big.bin && cp /tmp/rdata/big.bin /tmp/rdata/sub/copy.bin && echo \"hello restic\" > /tmp/rdata/hello.txt && printf 'testpass123\\n' > /tmp/restic-pw",
-                "background": false,
-                "port": null
-              },
-              {
-                "command": "restic init --repo /tmp/backup --password-file /tmp/restic-pw",
-                "background": false,
-                "port": null
-              },
-              {
-                "command": "restic --repo /tmp/backup --password-file /tmp/restic-pw backup /tmp/rdata",
+                "command": "cp /tmp/data/big.bin /tmp/data/sub/copy3.bin && restic --repo /tmp/repo1 --password-file /tmp/pw.txt backup /tmp/data",
                 "background": false,
                 "port": null
               }
@@ -277,47 +282,40 @@
         ],
         "pitfalls": [
           {
-            "readme_said": "Build from source with git clone + go run build.go, or install with apk/pacman/apt-get/dnf/mise",
-            "actually_needed": "No Go toolchain or root here, and mise isn't installed, so I used the official prebuilt binary from GitHub releases (restic_0.19.1_linux_amd64.bz2), which the install guide also offers",
+            "readme_said": "restic restore restores files from a snapshot",
+            "actually_needed": "Restoring the whole snapshot of /tmp/data into a target failed (exit 1) as non-root because restic tried to lchown the restored /tmp parent dir ('lchown /tmp/restore/tmp: invalid argument'); restoring the subfolder with `restore latest:/tmp/data` worked",
             "kind": "sandbox"
           },
           {
-            "readme_said": "restic init / backup prompt for a password",
-            "actually_needed": "I passed --password-file so the commands run without anyone typing (stdin is closed)",
+            "readme_said": "restic init prompts for a password interactively",
+            "actually_needed": "--password-file (or RESTIC_PASSWORD_FILE) for non-interactive use",
             "kind": "note"
-          },
-          {
-            "readme_said": "use `restic restore` to restore files",
-            "actually_needed": "Restoring 'latest' into a target recreated the /tmp parent directory, and lchown on it failed in this box (exit 1, though all the file data was written). Restoring the subtree with 'latest:/tmp/rdata' avoided this.",
-            "kind": "sandbox"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "All three checks succeed: the repository is created, the backup saves snapshot 3e2c3694 with 3 new files, and the version output reads restic 0.19.1 compiled with go1.26.4.",
+          "observed": "The repository was initialized, the first backup saved snapshot 9920aba1, the second backup reused that parent and deduplicated the copied file, and the version prints 0.19.1.",
           "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-restic-20261116-030500-6af8/report.json",
+          "trace_path": "runs/verify/verify-restic-20261216-055618-d034/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-restic-20261116-030500-6af8/check-1-cmd5.judged.png",
-            "runs/verify/verify-restic-20261116-030500-6af8/check-2-cmd6.judged.png",
-            "runs/verify/verify-restic-20261116-030500-6af8/check-3-cmd3.judged.png"
+            "runs/verify/verify-restic-20261216-055618-d034/check-1-cmd6.judged.png",
+            "runs/verify/verify-restic-20261216-055618-d034/check-2-cmd7.judged.png",
+            "runs/verify/verify-restic-20261216-055618-d034/check-3-cmd3.judged.png"
           ],
           "evidence_url": null
         },
         "actor_model": "claude-opus-5-5",
-        "cost_usd": 0.179764,
+        "cost_usd": 0.217569,
         "features": [
           {
             "feature": "create encrypted backup snapshots",
             "status": "checked",
             "smoke_tests": [
-              1,
-              2,
-              4
+              1
             ],
             "reason": null,
             "failure": null,
@@ -327,6 +325,7 @@
             "feature": "deduplicate data before storing",
             "status": "checked",
             "smoke_tests": [
+              1,
               2
             ],
             "reason": null,
@@ -345,18 +344,30 @@
           },
           {
             "feature": "store backups on many cloud backends",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "needs_service",
+            "status": "checked",
+            "smoke_tests": [
+              4
+            ],
+            "reason": null,
             "failure": null,
-            "note": "Only the local-directory backend was exercised; S3, B2, Azure, GCS, sftp and rest-server need outside services or accounts"
+            "note": null,
+            "fidelity": "stand_in"
+          }
+        ],
+        "grants": [
+          {
+            "kind": "service",
+            "name": "aws",
+            "tier": 3,
+            "requested_by": "agent",
+            "shown_in_guide": true
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-16T03:06:22.259808+08:00",
+    "last_passed_at": "2026-12-16T05:58:25.867790+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-02-14T03:06:22.259808+08:00"
+    "reverify_due_at": "2027-03-16T05:58:25.867790+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -1116,5 +1127,5 @@
     }
   ],
   "first_seen_at": "2026-11-16T01:03:41+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T05:58:25.876011+08:00"
 }

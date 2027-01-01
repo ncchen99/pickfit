@@ -111,24 +111,24 @@
     },
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-bastra-recall-20261031-024952-eddf",
+      "run_id": "verify-bastra-recall-20261216-062112-38e7",
       "method": "npm",
       "steps": [
         {
-          "command": "node --version && npm --version && npm install -g bastra-recall",
-          "purpose": "Install bastra-recall globally via npm"
+          "command": "npm install -g bastra-recall",
+          "purpose": "npm install -g bastra-recall"
         },
         {
-          "command": "ln -sf \"$HOME/.local/lib/node_modules/bastra-recall/node_modules/@bastra-recall/daemon/dist/mcp-forwarder.js\" \"$HOME/.local/bin/bastra-recall-mcp\" && chmod +x \"$HOME/.local/bin/bastra-recall-mcp\" && ls -l ~/.local/bin/bastra-recall-mcp && ls ~/.pickfit/mcp_probe.py",
-          "purpose": "Expose MCP forwarder on PATH"
+          "command": "ln -sf \"$HOME/.local/lib/node_modules/bastra-recall/node_modules/@bastra-recall/daemon/dist/mcp-forwarder.js\" \"$HOME/.local/bin/bastra-recall-mcp\" && chmod +x \"$HOME/.local/bin/bastra-recall-mcp\"",
+          "purpose": "put MCP forwarder on PATH as bastra-recall-mcp"
         }
       ],
       "manual_steps": [],
       "check": {
-        "command": "ls ~/.local/lib/node_modules/bastra-recall/node_modules/@bastra-recall/ 2>&1; ls ~/.local/lib/node_modules/bastra-recall/node_modules/.bin/ 2>&1; which bastra && bastra --version",
-        "expected_signal": "1.1.1"
+        "command": "curl -sf \"http://127.0.0.1:6723/ui/search?q=zebrafish+change\"",
+        "expected_signal": "\"id\":\"explain-changes-briefly-with-verification\""
       },
-      "first_task": "bastra doctor 2>&1"
+      "first_task": "curl -sf \"http://127.0.0.1:6723/ui/search?q=zebrafish+change\""
     },
     "windows": {
       "basis": "readme_claim",
@@ -160,41 +160,32 @@
   "verification": {
     "level": "service",
     "unverified_reason": null,
-    "checked_at": "2026-10-31T02:58:35.689068+08:00",
+    "checked_at": "2026-12-16T06:28:52.400138+08:00",
     "runs": [
       {
-        "id": "verify-bastra-recall-20261031-024952-eddf",
+        "id": "verify-bastra-recall-20261216-062112-38e7",
         "level": "service",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T02:58:35.689068+08:00",
-        "tool_version": "1.1.1",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:28:52.400138+08:00",
+        "tool_version": "1.2.1",
         "install_method": "npm",
         "replayed": true,
         "steps": [
           {
-            "command": "node --version && npm --version && npm install -g bastra-recall",
-            "purpose": "Install bastra-recall globally via npm"
+            "command": "npm install -g bastra-recall",
+            "purpose": "npm install -g bastra-recall"
           },
           {
-            "command": "ln -sf \"$HOME/.local/lib/node_modules/bastra-recall/node_modules/@bastra-recall/daemon/dist/mcp-forwarder.js\" \"$HOME/.local/bin/bastra-recall-mcp\" && chmod +x \"$HOME/.local/bin/bastra-recall-mcp\" && ls -l ~/.local/bin/bastra-recall-mcp && ls ~/.pickfit/mcp_probe.py",
-            "purpose": "Expose MCP forwarder on PATH"
+            "command": "ln -sf \"$HOME/.local/lib/node_modules/bastra-recall/node_modules/@bastra-recall/daemon/dist/mcp-forwarder.js\" \"$HOME/.local/bin/bastra-recall-mcp\" && chmod +x \"$HOME/.local/bin/bastra-recall-mcp\"",
+            "purpose": "put MCP forwarder on PATH as bastra-recall-mcp"
           }
         ],
         "smoke_tests": [
-          {
-            "command": "ls ~/.local/lib/node_modules/bastra-recall/node_modules/@bastra-recall/ 2>&1; ls ~/.local/lib/node_modules/bastra-recall/node_modules/.bin/ 2>&1; which bastra && bastra --version",
-            "expected_signal": "1.1.1",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "1.1.1",
-            "setup": [],
-            "offline": true
-          },
           {
             "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 -- bastra-recall-mcp",
             "expected_signal": "handshake: ok",
@@ -205,128 +196,229 @@
             "offline": true
           },
           {
-            "command": "bastra doctor 2>&1",
-            "expected_signal": "semantic recall",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "→ semantic recall",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "mkdir -p /tmp/bastra-vault && BASTRA_VAULT_PATH=/tmp/bastra-vault python3 ~/.pickfit/mcp_probe.py --call recall --args '{\"query\":\"test\"}' --timeout 120 -- bastra-recall-mcp",
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call save_memory --args-file /tmp/save.json -- env BASTRA_VAULT_PATH=/home/sbx/vault BASTRA_TOOL_SURFACE=write node /home/sbx/.local/lib/node_modules/bastra-recall/node_modules/@bastra-recall/daemon/dist/mcp-forwarder.js",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=recall content=text,text text_chars=205",
-            "setup": [],
+            "observed_excerpt": "tools/call: ok tool=save_memory content=text,text text_chars=514",
+            "setup": [
+              {
+                "command": "cat > /tmp/save.json <<'EOF'\n{\"title\":\"Explain changes briefly with verification\",\"type\":\"preference\",\"summary\":\"For the zebrafish-demo project the user wants change explanations kept brief and always including how the change was checked.\",\"body\":\"Explain changes briefly and state how they were verified.\\n\\n**Why:** the user asked for it.\\n\\n**How to apply:** whenever summarising a change in zebrafish-demo.\",\"topic_path\":[\"zebrafish-demo\",\"communication\"],\"tags\":[\"explanations\"],\"scope\":\"zebrafish-demo\",\"recall_when\":[\"about to summarise a code change in zebrafish-demo\",\"writing the final report of a zebrafish-demo task\"]}\nEOF",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call recall --args '{\"query\":\"summarise a code change in zebrafish-demo\"}' -- env BASTRA_VAULT_PATH=/home/sbx/vault BASTRA_TOOL_SURFACE=write node /home/sbx/.local/lib/node_modules/bastra-recall/node_modules/@bastra-recall/daemon/dist/mcp-forwarder.js",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=recall content=text,text text_chars=758",
+            "setup": [
+              {
+                "command": "cat > /tmp/save.json <<'EOF'\n{\"title\":\"Explain changes briefly with verification\",\"type\":\"preference\",\"summary\":\"For the zebrafish-demo project the user wants change explanations kept brief and always including how the change was checked.\",\"body\":\"Explain changes briefly and state how they were verified.\\n\\n**Why:** the user asked for it.\\n\\n**How to apply:** whenever summarising a change in zebrafish-demo.\",\"topic_path\":[\"zebrafish-demo\",\"communication\"],\"tags\":[\"explanations\"],\"scope\":\"zebrafish-demo\",\"recall_when\":[\"about to summarise a code change in zebrafish-demo\",\"writing the final report of a zebrafish-demo task\"]}\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call save_memory --args-file /tmp/save.json -- env BASTRA_VAULT_PATH=/home/sbx/vault BASTRA_TOOL_SURFACE=write node /home/sbx/.local/lib/node_modules/bastra-recall/node_modules/@bastra-recall/daemon/dist/mcp-forwarder.js",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "curl -sf \"http://127.0.0.1:6723/ui/search?q=zebrafish+change\"",
+            "expected_signal": "\"id\":\"explain-changes-briefly-with-verification\"",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "{\"hits\":[{\"id\":\"explain-changes-briefly-with-verification\",\"title\":\"Explain changes briefly with verification\",\"type\":\"preference\",\"score\":21.885}]}",
+            "setup": [
+              {
+                "command": "cat > /tmp/save.json <<'EOF'\n{\"title\":\"Explain changes briefly with verification\",\"type\":\"preference\",\"summary\":\"For the zebrafish-demo project the user wants change explanations kept brief and always including how the change was checked.\",\"body\":\"Explain changes briefly and state how they were verified.\\n\\n**Why:** the user asked for it.\\n\\n**How to apply:** whenever summarising a change in zebrafish-demo.\",\"topic_path\":[\"zebrafish-demo\",\"communication\"],\"tags\":[\"explanations\"],\"scope\":\"zebrafish-demo\",\"recall_when\":[\"about to summarise a code change in zebrafish-demo\",\"writing the final report of a zebrafish-demo task\"]}\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call save_memory --args-file /tmp/save.json -- env BASTRA_VAULT_PATH=/home/sbx/vault BASTRA_TOOL_SURFACE=write node /home/sbx/.local/lib/node_modules/bastra-recall/node_modules/@bastra-recall/daemon/dist/mcp-forwarder.js",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "bastra config set ui.enabled true",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "npx bastra-recall install with no prior global install",
-            "actually_needed": "npm install -g bastra-recall so bastra is on PATH for offline replay; npx fetch would fail with network off",
+            "readme_said": "npm install -g bastra-recall, then MCP clients connect through the forwarder",
+            "actually_needed": "The forwarder needs BASTRA_VAULT_PATH (and BASTRA_TOOL_SURFACE=write), which `bastra install` writes into each client config. Without them, save_memory errored after a 120 s wait (cmd 6). A daemon started with no vault had to be killed (cmd 9) before saves worked.",
             "kind": "note"
           },
           {
-            "readme_said": "MCP forwarder launch command on PATH",
-            "actually_needed": "symlink daemon dist/mcp-forwarder.js to ~/.local/bin/bastra-recall-mcp; only bastra is on PATH after install",
-            "kind": "sandbox"
+            "readme_said": "`bastra install` registers clients (install all)",
+            "actually_needed": "`bastra install all` exits 1 on Linux when the Codex/ChatGPT desktop app is missing, though Claude Desktop, Claude Code and Cursor registered fine (cmd 8)",
+            "kind": "readme_wrong"
           },
           {
-            "readme_said": "MCP tools work with no setup",
-            "actually_needed": "BASTRA_VAULT_PATH=/tmp/bastra-vault with pre-created dir, otherwise recall/save_memory return tools/call error",
-            "kind": "sandbox"
+            "readme_said": "`bastra map` opens the local vault map",
+            "actually_needed": "The map is off by default: run `bastra config set ui.enabled true` first. It is served at http://127.0.0.1:6723/ui.",
+            "kind": "readme_wrong"
+          },
+          {
+            "readme_said": "Version 1.1.1 is available",
+            "actually_needed": "npm installed 1.2.1, and the CLI then reported that 1.3.0 is available",
+            "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show MCP handshake with 15 tools, bastra doctor reporting semantic recall status, and CLI version 1.1.1 installed.",
-          "model": "muse-spark-1.3"
+          "observed": "All three checks exit 0: the MCP handshake succeeds listing 57 tools, save_memory creates a memory file, and recall returns that memory as a hit.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-bastra-recall-20261031-024952-eddf/report.json",
+          "trace_path": "runs/verify/verify-bastra-recall-20261216-062112-38e7/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-bastra-recall-20261031-024952-eddf/check-1-cmd4.judged.png",
-            "runs/verify/verify-bastra-recall-20261031-024952-eddf/check-2-cmd7.judged.png",
-            "runs/verify/verify-bastra-recall-20261031-024952-eddf/check-3-cmd2.judged.png"
+            "runs/verify/verify-bastra-recall-20261216-062112-38e7/check-1-cmd3.judged.png",
+            "runs/verify/verify-bastra-recall-20261216-062112-38e7/check-2-cmd10.judged.png",
+            "runs/verify/verify-bastra-recall-20261216-062112-38e7/check-3-cmd11.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.165627,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.629963,
         "mcp": {
           "transport": "stdio",
           "launch": [
-            "bastra-recall-mcp"
+            "env",
+            "BASTRA_VAULT_PATH=/home/sbx/vault",
+            "BASTRA_TOOL_SURFACE=write",
+            "node",
+            "/home/sbx/.local/lib/node_modules/bastra-recall/node_modules/@bastra-recall/daemon/dist/mcp-forwarder.js"
           ],
           "url": null,
           "protocol_version": "2025-11-25",
           "server_name": "bastra-recall-mcp",
-          "server_version": "1.1.1",
+          "server_version": "1.2.1",
           "tools": [
+            "rulebook_check",
+            "list_rules",
             "recall",
             "load_memory",
             "save_memory",
             "edit_memory",
-            "archive_memory",
+            "task_recover",
+            "task_archive",
+            "task_archive_restore",
+            "task_execute",
+            "task_intent_reconcile",
+            "task_rollback_prepare",
+            "task_status",
+            "task_controls",
+            "task_prepare",
+            "task_proposal",
+            "task_challenge",
+            "task_approval",
+            "task_revoke_approval",
+            "task_lease",
+            "task_release",
+            "task_reconsider",
+            "task_due",
+            "task_source_register",
+            "task_event",
+            "task_reconcile",
+            "task_create",
+            "task_delete",
+            "task_list",
+            "task_get",
+            "task_review",
+            "task_edit",
+            "task_snooze",
+            "task_acknowledge",
+            "task_resolve",
+            "task_cancel",
+            "task_rearm",
+            "task_pause",
+            "task_resume",
+            "task_end_series",
+            "task_result_get",
+            "task_result_report",
+            "task_report_save",
+            "task_report_list",
+            "task_report_read",
+            "task_report_mark",
+            "task_report_delete",
             "find_document",
             "read_document",
-            "open_document",
-            "save_document",
-            "recategorize_document",
-            "move_document",
             "save_product_doc",
             "find_code",
             "find_affected_files",
-            "review_draft"
+            "review_draft",
+            "review_save_suggestion",
+            "validate_artifact"
           ],
-          "tool_count": 15,
-          "called_tool": "recall",
-          "offline": true
+          "tool_count": 55,
+          "called_tool": "save_memory",
+          "offline": true,
+          "description_flags": [],
+          "tool_annotations": {
+            "read_only": 16,
+            "destructive": 2,
+            "open_world": 0
+          }
         },
         "features": [
           {
             "feature": "keep preferences, decisions and lessons across sessions",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_attempted",
+            "status": "checked",
+            "smoke_tests": [
+              1
+            ],
+            "reason": null,
             "failure": null,
-            "note": "save_memory not retried with vault before turn limit"
+            "note": null
           },
           {
             "feature": "retrieve relevant memories before starting work",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              2
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Recall call succeeded but returned vault_size 0 and hits [], so no relevant memory retrieval is demonstrated."
+            "note": null
           },
           {
             "feature": "share same vault across AI tools",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "not_attempted",
+            "reason": "other",
             "failure": null,
-            "note": "no dedicated vault-sharing tool call before turn limit"
+            "note": "bastra install registered Claude Desktop, Claude Code and Cursor, all pointing at the same vault, but no real AI clients run in this box to show the sharing"
           },
           {
             "feature": "browse memories in local vault map",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "not_attempted",
+            "reason": "needs_display",
             "failure": null,
-            "note": "vault map is browser UI, no MCP tool tried before turn limit"
+            "note": "The vault map is a browser page and no MCP tool exposes it. Its /ui/search endpoint returned the saved memory once ui.enabled was set (cmd 13, 14)"
           }
         ]
       }
     ],
-    "last_passed_at": "2026-10-31T02:58:35.689068+08:00",
+    "last_passed_at": "2026-12-16T06:28:52.400138+08:00",
     "reverify_cycle_days": 30,
-    "reverify_due_at": "2026-11-30T02:58:35.689068+08:00"
+    "reverify_due_at": "2027-01-15T06:28:52.400138+08:00"
   },
   "mcp": {
     "transports": [],
@@ -405,16 +497,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:28:52+08:00",
     "quality": {
-      "total": 92.2,
-      "raw_total": 92.2,
-      "confidence": 0.51,
+      "total": 87.2,
+      "raw_total": 87.2,
+      "confidence": 0.68,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": 1.0,
+          "score": 0.7225,
           "weight": 20.0
         },
         "install_docs": {
@@ -438,7 +530,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -467,8 +559,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 46.65,
-      "blocked_by": "function_coverage"
+      "value": 44.12
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -1524,5 +1615,5 @@
     }
   ],
   "first_seen_at": "2026-10-31T00:18:19+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:28:52.404515+08:00"
 }

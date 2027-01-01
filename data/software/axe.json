@@ -69,20 +69,20 @@
     },
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-axe-20261102-174102-0b20",
+      "run_id": "verify-axe-20261216-061823-45db",
       "method": "binary",
       "steps": [
         {
           "command": "curl -fsSL -o /tmp/axe.tar.gz https://github.com/jrswab/axe/releases/download/v1.11.0/axe_1.11.0_linux_amd64.tar.gz && mkdir -p ~/.local/bin && tar -xzf /tmp/axe.tar.gz -C /tmp && cp /tmp/axe ~/.local/bin/axe && chmod +x ~/.local/bin/axe && ~/.local/bin/axe version",
-          "purpose": "download pre-built linux_amd64 binary from GitHub releases and install to ~/.local/bin"
+          "purpose": "Download v1.11.0 linux amd64 release, install to ~/.local/bin, print version"
         }
       ],
       "manual_steps": [],
       "check": {
-        "command": "axe version",
-        "expected_signal": "axe version 1.11.0"
+        "command": "echo \"please check the notes\" | axe run reviewer --dry-run",
+        "expected_signal": "--- User Message --- please check the notes"
       },
-      "first_task": "axe version"
+      "first_task": "echo \"please check the notes\" | axe run reviewer --dry-run"
     },
     "windows": {
       "basis": "readme_claim",
@@ -116,91 +116,37 @@
   "verification": {
     "level": "function",
     "unverified_reason": null,
-    "checked_at": "2026-11-02T17:43:03.724439+08:00",
+    "checked_at": "2026-12-16T06:19:27.903985+08:00",
     "runs": [
       {
-        "id": "verify-axe-20261102-174102-0b20",
+        "id": "verify-axe-20261216-061823-45db",
         "level": "function",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:12c0a02edc50",
-        "checked_at": "2026-11-02T17:43:03.724439+08:00",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:19:27.903985+08:00",
         "tool_version": "1.11.0",
         "install_method": "binary",
         "replayed": true,
         "steps": [
           {
             "command": "curl -fsSL -o /tmp/axe.tar.gz https://github.com/jrswab/axe/releases/download/v1.11.0/axe_1.11.0_linux_amd64.tar.gz && mkdir -p ~/.local/bin && tar -xzf /tmp/axe.tar.gz -C /tmp && cp /tmp/axe ~/.local/bin/axe && chmod +x ~/.local/bin/axe && ~/.local/bin/axe version",
-            "purpose": "download pre-built linux_amd64 binary from GitHub releases and install to ~/.local/bin"
+            "purpose": "Download v1.11.0 linux amd64 release, install to ~/.local/bin, print version"
           }
         ],
         "smoke_tests": [
           {
-            "command": "axe version",
-            "expected_signal": "axe version 1.11.0",
+            "command": "echo \"please check the notes\" | axe run reviewer --dry-run",
+            "expected_signal": "--- User Message --- please check the notes",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "axe version 1.11.0",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "axe agents list",
-            "expected_signal": "mcp-test - MCP test agent",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "mcp-test - MCP test agent",
+            "observed_excerpt": "Timeout: 60s",
             "setup": [
               {
-                "command": "cat > /tmp/setup_agents.sh <<'EOS'\nset -e\n# F1 agent via scaffold\naxe agents init my-agent\ncat $(axe config path)/agents/my-agent.toml\necho \"---F1 scaffold done---\"\n\n# Create explicit test agent for F2 with minimal config\nmkdir -p $(axe config path)/agents\ncat > $(axe config path)/agents/test-pipe.toml <<'TOML'\nname = \"test-pipe\"\ndescription = \"Test pipe agent\"\nmodel = \"openai/gpt-4o-mini\"\nsystem_prompt = \"You are helpful.\"\nmax_turns = 5\nTOML\n\n# F3 parent + sub agent\ncat > $(axe config path)/agents/sub-child.toml <<'TOML'\nname = \"sub-child\"\ndescription = \"child agent\"\nmodel = \"openai/gpt-4o-mini\"\nsystem_prompt = \"You are a child.\"\nTOML\n\ncat > $(axe config path)/agents/parent-agent.toml <<'TOML'\nname = \"parent-agent\"\ndescription = \"parent that delegates\"\nmodel = \"openai/gpt-4o-mini\"\nsystem_prompt = \"You delegate.\"\nsub_agents = [\"sub-child\"]\n\n[sub_agents_config]\nmax_depth = 3\nparallel = true\ntimeout = 30\nTOML\n\n# F4 MCP agent\ncat > $(axe config path)/agents/mcp-test.toml <<'TOML'\nname = \"mcp-test\"\ndescription = \"MCP test agent\"\nmodel = \"openai/gpt-4o-mini\"\nsystem_prompt = \"You use MCP tools.\"\n\n[[mcp_servers]]\nname = \"my-tools\"\nurl = \"https://example.com/sse\"\ntransport = \"sse\"\n\n[[mcp_servers]]\nname = \"http-tools\"\nurl = \"https://example.com/mcp\"\ntransport = \"streamable-http\"\nTOML\n\necho \"setup complete\"\nls -l $(axe config path)/agents/\nEOS\nchmod +x /tmp/setup_agents.sh\n/tmp/setup_agents.sh",
-                "background": false,
-                "port": null
-              }
-            ],
-            "offline": true
-          },
-          {
-            "command": "axe agents show test-pipe",
-            "expected_signal": "Model: openai/gpt-4o-mini",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "Model: openai/gpt-4o-mini",
-            "setup": [
-              {
-                "command": "cat > /tmp/setup_agents.sh <<'EOS'\nset -e\n# F1 agent via scaffold\naxe agents init my-agent\ncat $(axe config path)/agents/my-agent.toml\necho \"---F1 scaffold done---\"\n\n# Create explicit test agent for F2 with minimal config\nmkdir -p $(axe config path)/agents\ncat > $(axe config path)/agents/test-pipe.toml <<'TOML'\nname = \"test-pipe\"\ndescription = \"Test pipe agent\"\nmodel = \"openai/gpt-4o-mini\"\nsystem_prompt = \"You are helpful.\"\nmax_turns = 5\nTOML\n\n# F3 parent + sub agent\ncat > $(axe config path)/agents/sub-child.toml <<'TOML'\nname = \"sub-child\"\ndescription = \"child agent\"\nmodel = \"openai/gpt-4o-mini\"\nsystem_prompt = \"You are a child.\"\nTOML\n\ncat > $(axe config path)/agents/parent-agent.toml <<'TOML'\nname = \"parent-agent\"\ndescription = \"parent that delegates\"\nmodel = \"openai/gpt-4o-mini\"\nsystem_prompt = \"You delegate.\"\nsub_agents = [\"sub-child\"]\n\n[sub_agents_config]\nmax_depth = 3\nparallel = true\ntimeout = 30\nTOML\n\n# F4 MCP agent\ncat > $(axe config path)/agents/mcp-test.toml <<'TOML'\nname = \"mcp-test\"\ndescription = \"MCP test agent\"\nmodel = \"openai/gpt-4o-mini\"\nsystem_prompt = \"You use MCP tools.\"\n\n[[mcp_servers]]\nname = \"my-tools\"\nurl = \"https://example.com/sse\"\ntransport = \"sse\"\n\n[[mcp_servers]]\nname = \"http-tools\"\nurl = \"https://example.com/mcp\"\ntransport = \"streamable-http\"\nTOML\n\necho \"setup complete\"\nls -l $(axe config path)/agents/\nEOS\nchmod +x /tmp/setup_agents.sh\n/tmp/setup_agents.sh",
-                "background": false,
-                "port": null
-              }
-            ],
-            "offline": true
-          },
-          {
-            "command": "echo \"hello from pipe\" | axe run test-pipe --dry-run",
-            "expected_signal": "hello from pipe",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "hello from pipe",
-            "setup": [
-              {
-                "command": "cat > /tmp/setup_agents.sh <<'EOS'\nset -e\n# F1 agent via scaffold\naxe agents init my-agent\ncat $(axe config path)/agents/my-agent.toml\necho \"---F1 scaffold done---\"\n\n# Create explicit test agent for F2 with minimal config\nmkdir -p $(axe config path)/agents\ncat > $(axe config path)/agents/test-pipe.toml <<'TOML'\nname = \"test-pipe\"\ndescription = \"Test pipe agent\"\nmodel = \"openai/gpt-4o-mini\"\nsystem_prompt = \"You are helpful.\"\nmax_turns = 5\nTOML\n\n# F3 parent + sub agent\ncat > $(axe config path)/agents/sub-child.toml <<'TOML'\nname = \"sub-child\"\ndescription = \"child agent\"\nmodel = \"openai/gpt-4o-mini\"\nsystem_prompt = \"You are a child.\"\nTOML\n\ncat > $(axe config path)/agents/parent-agent.toml <<'TOML'\nname = \"parent-agent\"\ndescription = \"parent that delegates\"\nmodel = \"openai/gpt-4o-mini\"\nsystem_prompt = \"You delegate.\"\nsub_agents = [\"sub-child\"]\n\n[sub_agents_config]\nmax_depth = 3\nparallel = true\ntimeout = 30\nTOML\n\n# F4 MCP agent\ncat > $(axe config path)/agents/mcp-test.toml <<'TOML'\nname = \"mcp-test\"\ndescription = \"MCP test agent\"\nmodel = \"openai/gpt-4o-mini\"\nsystem_prompt = \"You use MCP tools.\"\n\n[[mcp_servers]]\nname = \"my-tools\"\nurl = \"https://example.com/sse\"\ntransport = \"sse\"\n\n[[mcp_servers]]\nname = \"http-tools\"\nurl = \"https://example.com/mcp\"\ntransport = \"streamable-http\"\nTOML\n\necho \"setup complete\"\nls -l $(axe config path)/agents/\nEOS\nchmod +x /tmp/setup_agents.sh\n/tmp/setup_agents.sh",
-                "background": false,
-                "port": null
-              }
-            ],
-            "offline": true
-          },
-          {
-            "command": "axe agents show parent-agent",
-            "expected_signal": "Sub-Agents: sub-child",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "Sub-Agents: sub-child",
-            "setup": [
-              {
-                "command": "cat > /tmp/setup_agents.sh <<'EOS'\nset -e\n# F1 agent via scaffold\naxe agents init my-agent\ncat $(axe config path)/agents/my-agent.toml\necho \"---F1 scaffold done---\"\n\n# Create explicit test agent for F2 with minimal config\nmkdir -p $(axe config path)/agents\ncat > $(axe config path)/agents/test-pipe.toml <<'TOML'\nname = \"test-pipe\"\ndescription = \"Test pipe agent\"\nmodel = \"openai/gpt-4o-mini\"\nsystem_prompt = \"You are helpful.\"\nmax_turns = 5\nTOML\n\n# F3 parent + sub agent\ncat > $(axe config path)/agents/sub-child.toml <<'TOML'\nname = \"sub-child\"\ndescription = \"child agent\"\nmodel = \"openai/gpt-4o-mini\"\nsystem_prompt = \"You are a child.\"\nTOML\n\ncat > $(axe config path)/agents/parent-agent.toml <<'TOML'\nname = \"parent-agent\"\ndescription = \"parent that delegates\"\nmodel = \"openai/gpt-4o-mini\"\nsystem_prompt = \"You delegate.\"\nsub_agents = [\"sub-child\"]\n\n[sub_agents_config]\nmax_depth = 3\nparallel = true\ntimeout = 30\nTOML\n\n# F4 MCP agent\ncat > $(axe config path)/agents/mcp-test.toml <<'TOML'\nname = \"mcp-test\"\ndescription = \"MCP test agent\"\nmodel = \"openai/gpt-4o-mini\"\nsystem_prompt = \"You use MCP tools.\"\n\n[[mcp_servers]]\nname = \"my-tools\"\nurl = \"https://example.com/sse\"\ntransport = \"sse\"\n\n[[mcp_servers]]\nname = \"http-tools\"\nurl = \"https://example.com/mcp\"\ntransport = \"streamable-http\"\nTOML\n\necho \"setup complete\"\nls -l $(axe config path)/agents/\nEOS\nchmod +x /tmp/setup_agents.sh\n/tmp/setup_agents.sh",
+                "command": "mkdir -p axe/agents skills/review && cat > skills/review/SKILL.md <<'EOF'\n# Review skill\nFlag every TODO marker you see.\nEOF\ncat > notes.txt <<'EOF'\nTODO: rotate the zebra cache\nEOF\ncat > axe/agents/reviewer.toml <<'EOF'\nname = \"reviewer\"\ndescription = \"Reviews notes\"\nmodel = \"ollama/qwen2.5:0.5b\"\nsystem_prompt = \"You are a terse reviewer.\"\nskill = \"/home/sbx/work/skills/review/SKILL.md\"\nfiles = [\"notes.txt\"]\nworkdir = \"/home/sbx/work\"\ntools = [\"read_file\"]\nsub_agents = [\"helper\"]\n\n[sub_agents_config]\nmax_depth = 2\nparallel = true\ntimeout = 60\n\n[[mcp_servers]]\nname = \"my-tools\"\nurl = \"http://127.0.0.1:9/mcp\"\ntransport = \"streamable-http\"\nEOF\ncat > axe/agents/helper.toml <<'EOF'\nname = \"helper\"\ndescription = \"Helper sub-agent\"\nmodel = \"ollama/qwen2.5:0.5b\"\nsystem_prompt = \"You help.\"\nEOF",
                 "background": false,
                 "port": null
               }
@@ -210,41 +156,33 @@
         ],
         "pitfalls": [
           {
-            "readme_said": "Requires Go 1.25+ and go install / go build",
-            "actually_needed": "Box has no Go toolchain; installed pre-built binary axe_1.11.0_linux_amd64.tar.gz from GitHub Releases instead",
-            "kind": "sandbox"
-          },
-          {
-            "readme_said": "axe run <agent> --dry-run shows resolved context without calling LLM",
-            "actually_needed": "With [[mcp_servers]] or sub_agents configured, axe run --dry-run attempts MCP connections / sub-agent resolution and hangs until timeout (observed 10-15s timeout, exit 124/137); axe agents show still validates TOML",
+            "readme_said": "axe run my-agent calls the configured LLM provider",
+            "actually_needed": "Any real run needs a provider (API key or a local Ollama); without one only --dry-run can be exercised",
             "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show axe listing agents including mcp-test, showing test-pipe details with model openai/gpt-4o-mini, and reporting version 1.11.0.",
-          "model": "muse-spark-1.3"
+          "observed": "The dry run printed the full resolved configuration, including the system prompt, the skill, the context files and the piped user message, and exited 0.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-axe-20261102-174102-0b20/report.json",
+          "trace_path": "runs/verify/verify-axe-20261216-061823-45db/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-axe-20261102-174102-0b20/check-1-cmd7.judged.png",
-            "runs/verify/verify-axe-20261102-174102-0b20/check-2-cmd8.judged.png",
-            "runs/verify/verify-axe-20261102-174102-0b20/check-3-cmd6.judged.png"
+            "runs/verify/verify-axe-20261216-061823-45db/check-1-cmd3.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "meta-models/muse-spark-open-1026",
-        "cost_usd": 0.068736,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.172112,
         "features": [
           {
             "feature": "Define focused LLM agents in TOML with model, prompt, skills and context",
             "status": "checked",
             "smoke_tests": [
-              1,
-              2
+              0
             ],
             "reason": null,
             "failure": null,
@@ -254,32 +192,32 @@
             "feature": "Run agents from terminal, pipes, git hooks or cron",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "not_shown",
+            "reason": "needs_service",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output is only a dry-run preview, not an actual agent result from piped input."
+            "note": "The dry run shows piped stdin becoming the user message, but actually running the agent needs an LLM provider (Ollama was refused)"
           },
           {
             "feature": "Delegate tasks to sub-agents with depth limiting and parallel execution",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "not_shown",
+            "reason": "needs_service",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only lists parent-agent config, no sub-agent delegation was executed."
+            "note": "The dry run only shows the sub-agent config (max depth 2, parallel); real delegation needs an LLM that makes call_agent tool calls (Ollama was refused)"
           },
           {
             "feature": "Connect to external MCP servers for additional tools",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "not_shown",
+            "reason": "needs_service",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only lists an agent name, with no MCP server connection or tools shown."
+            "note": "The dry run only lists the MCP server entry; using MCP tools needs an LLM and an MCP server (Ollama was refused)"
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-02T17:43:03.724439+08:00",
+    "last_passed_at": "2026-12-16T06:19:27.903985+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-01-31T17:43:03.724439+08:00"
+    "reverify_due_at": "2027-03-16T06:19:27.903985+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -1009,5 +947,5 @@
     }
   ],
   "first_seen_at": "2026-11-02T17:27:57+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:19:27.907537+08:00"
 }

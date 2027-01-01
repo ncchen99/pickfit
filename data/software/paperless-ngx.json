@@ -82,7 +82,33 @@
   },
   "install": {
     "macos": null,
-    "linux": null,
+    "linux": {
+      "basis": "replayed",
+      "run_id": "verify-paperless-ngx-20261216-071047-b9fc",
+      "method": "docker",
+      "steps": [
+        {
+          "command": "mkdir -p ~/paperless && cd ~/paperless && curl -fsSL -o docker-compose.yml https://raw.githubusercontent.com/paperless-ngx/paperless-ngx/main/docker/compose/docker-compose.sqlite.yml && curl -fsSL -o docker-compose.env https://raw.githubusercontent.com/paperless-ngx/paperless-ngx/main/docker/compose/docker-compose.env",
+          "purpose": "Download official docker-compose.sqlite.yml and docker-compose.env"
+        },
+        {
+          "command": "cd ~/paperless && mkdir -p consume export && printf 'PAPERLESS_ADMIN_USER=admin\\nPAPERLESS_ADMIN_PASSWORD=Xq7rTpz91kLw\\nUSERMAP_UID=1000\\nUSERMAP_GID=1000\\nPAPERLESS_SECRET_KEY=Rk2vN8wq4ZpLm0sT6yHc3Jd9\\n' >> docker-compose.env && docker compose pull",
+          "purpose": "Set admin user, secret key and UID in env; docker compose pull"
+        },
+        {
+          "command": "cd ~/paperless && docker compose up -d && timeout 300 sh -c 'until curl -fs -o /dev/null http://127.0.0.1:8000/api/; do sleep 5; done' ; curl -s -u admin:Xq7rTpz91kLw http://127.0.0.1:8000/api/ -H 'Accept: application/json'",
+          "purpose": "docker compose up -d and wait for the API on port 8000"
+        }
+      ],
+      "manual_steps": [
+        "Needs docker installed and running"
+      ],
+      "check": {
+        "command": "curl -fsS -u admin:Xq7rTpz91kLw -D - -o /dev/null http://127.0.0.1:8000/api/documents/",
+        "expected_signal": "x-version:"
+      },
+      "first_task": "curl -fsS -u admin:Xq7rTpz91kLw -D - -o /dev/null http://127.0.0.1:8000/api/documents/"
+    },
     "windows": null
   },
   "pricing": {
@@ -98,50 +124,157 @@
     "url": "https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.5.1"
   },
   "verification": {
-    "level": "unverified",
-    "unverified_reason": "needs_container",
-    "checked_at": "2026-11-21T06:31:00.962283+08:00",
+    "level": "function",
+    "unverified_reason": null,
+    "checked_at": "2026-12-16T07:17:43.918815+08:00",
     "runs": [
       {
-        "id": "verify-paperless-ngx-20261121-063039-a937",
-        "level": "unverified",
-        "unverified_reason": "needs_container",
+        "id": "verify-paperless-ngx-20261216-071047-b9fc",
+        "level": "function",
+        "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
-        "runner": "modal-gvisor",
-        "image": "pickfit-sbx:01363ad5a469",
-        "checked_at": "2026-11-21T06:31:00.962283+08:00",
-        "tool_version": null,
-        "install_method": null,
-        "replayed": false,
-        "steps": [],
-        "smoke_tests": [],
+        "runner": "ec2-rootvm",
+        "image": "pickfit-rootvm-host-e3646c5f8aa5",
+        "checked_at": "2026-12-16T07:17:43.918815+08:00",
+        "tool_version": "3.6.1",
+        "install_method": "docker",
+        "replayed": true,
+        "steps": [
+          {
+            "command": "mkdir -p ~/paperless && cd ~/paperless && curl -fsSL -o docker-compose.yml https://raw.githubusercontent.com/paperless-ngx/paperless-ngx/main/docker/compose/docker-compose.sqlite.yml && curl -fsSL -o docker-compose.env https://raw.githubusercontent.com/paperless-ngx/paperless-ngx/main/docker/compose/docker-compose.env",
+            "purpose": "Download official docker-compose.sqlite.yml and docker-compose.env"
+          },
+          {
+            "command": "cd ~/paperless && mkdir -p consume export && printf 'PAPERLESS_ADMIN_USER=admin\\nPAPERLESS_ADMIN_PASSWORD=Xq7rTpz91kLw\\nUSERMAP_UID=1000\\nUSERMAP_GID=1000\\nPAPERLESS_SECRET_KEY=Rk2vN8wq4ZpLm0sT6yHc3Jd9\\n' >> docker-compose.env && docker compose pull",
+            "purpose": "Set admin user, secret key and UID in env; docker compose pull"
+          },
+          {
+            "command": "cd ~/paperless && docker compose up -d && timeout 300 sh -c 'until curl -fs -o /dev/null http://127.0.0.1:8000/api/; do sleep 5; done' ; curl -s -u admin:Xq7rTpz91kLw http://127.0.0.1:8000/api/ -H 'Accept: application/json'",
+            "purpose": "docker compose up -d and wait for the API on port 8000"
+          }
+        ],
+        "smoke_tests": [
+          {
+            "command": "curl -fsS -u admin:Xq7rTpz91kLw -D - -o /dev/null http://127.0.0.1:8000/api/documents/",
+            "expected_signal": "x-version:",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "x-version: 3.6.1",
+            "setup": [],
+            "offline": true
+          },
+          {
+            "command": "cd ~/paperless && T=$(curl -fsS -u admin:Xq7rTpz91kLw -F document=@invoice-acme.txt -F title=AcmeInvoice http://127.0.0.1:8000/api/documents/post_document/ | tr -d '\"') && echo \"task $T\" && sleep 20 && curl -fsS -u admin:Xq7rTpz91kLw \"http://127.0.0.1:8000/api/tasks/?task_id=$T\" && echo && curl -fsS -u admin:Xq7rTpz91kLw \"http://127.0.0.1:8000/api/documents/?fields=id,title,content,archive_serial_number\"",
+            "expected_signal": "\"status\":\"success\"",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"task_id\":\"01a00f1c-8d6e-4c34-b464-973bb5da083b\",\"task_type\":\"consume_file\",\"task_type_display\":\"Consume File\",\"trigger_source\":\"api_upload\",\"trigger_source_display\":\"API Upload\",\"status\":\"success\",\"status_display\":\"Success\",\"date_created\":\"…",
+            "setup": [
+              {
+                "command": "cd ~/paperless && cat > invoice-acme.txt <<'EOF'\nACME Widgets Ltd - Invoice 4711\nCustomer: Zebulon Quartermaine\nItem: 12 flux capacitors, total 1210 EUR\nPayment due within 30 days.\nEOF",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "curl -fsS -u admin:Xq7rTpz91kLw \"http://127.0.0.1:8000/api/documents/?query=capacitors&fields=id,title,__search_hit__\"",
+            "expected_signal": "<b>capacitors</b>",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"title\":\"AcmeInvoice\",\"__search_hit__\":{\"score\":0.5753642320632935,\"highlights\":\"ACME Widgets Ltd - Invoice 4711\\nCustomer: Zebulon Quartermaine\\nItem: 12 flux <b>capacitors</b>, total 1210 EUR\\nPayment due within 30 days\",\"note_highlights\":…",
+            "setup": [
+              {
+                "command": "cd ~/paperless && cat > invoice-acme.txt <<'EOF'\nACME Widgets Ltd - Invoice 4711\nCustomer: Zebulon Quartermaine\nItem: 12 flux capacitors, total 1210 EUR\nPayment due within 30 days.\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd ~/paperless && T=$(curl -fsS -u admin:Xq7rTpz91kLw -F document=@invoice-acme.txt -F title=AcmeInvoice http://127.0.0.1:8000/api/documents/post_document/ | tr -d '\"') && echo \"task $T\" && sleep 20 && curl -fsS -u admin:Xq7rTpz91kLw \"http://127.0.0.1:8000/api/tasks/?task_id=$T\" && echo && curl -fsS -u admin:Xq7rTpz91kLw \"http://127.0.0.1:8000/api/documents/?fields=id,title,content,archive_serial_number\"",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          }
+        ],
         "pitfalls": [
           {
-            "readme_said": "bash -c \"$(curl -L .../install-paperless-ngx.sh)\"",
-            "actually_needed": "The script needs wget, docker and the docker compose plugin, and the user must have Docker permissions; it stops at once if any is missing (here: 'wget executable not found')",
+            "readme_said": "bash -c \"$(curl -L .../install-paperless-ngx.sh)\" install script",
+            "actually_needed": "The script is interactive (stdin closed here); used the docker/compose/docker-compose.sqlite.yml + docker-compose.env files directly with docker compose pull / up -d",
             "kind": "note"
           },
           {
-            "readme_said": "Run the install script",
-            "actually_needed": "The script asks questions interactively, then pulls container images with docker compose; it cannot run without a container engine",
-            "kind": "sandbox"
+            "readme_said": "docker compose files work as-is",
+            "actually_needed": "PAPERLESS_SECRET_KEY must be changed from 'change-me'; PAPERLESS_ADMIN_USER/PASSWORD set in docker-compose.env to get a login for the API",
+            "kind": "note"
           }
         ],
         "blocking_error": null,
-        "judge": null,
+        "judge": {
+          "verdict": "working",
+          "observed": "API responded 200 with x-version 3.6.1, the uploaded document was consumed successfully with its content extracted, and full-text search returned a highlighted hit for 'capacitors'.",
+          "model": "claude-opus-5-5"
+        },
         "evidence": {
-          "trace_path": "runs/verify/verify-paperless-ngx-20261121-063039-a937/report.json",
+          "trace_path": "runs/verify/verify-paperless-ngx-20261216-071047-b9fc/report.json",
           "log_path": null,
-          "screenshot_paths": [],
+          "screenshot_paths": [
+            "runs/verify/verify-paperless-ngx-20261216-071047-b9fc/check-1-cmd7.judged.png",
+            "runs/verify/verify-paperless-ngx-20261216-071047-b9fc/check-2-cmd5.judged.png",
+            "runs/verify/verify-paperless-ngx-20261216-071047-b9fc/check-3-cmd6.judged.png"
+          ],
           "evidence_url": null
         },
         "actor_model": "claude-opus-5-5",
-        "cost_usd": 0.064052
+        "cost_usd": 0.213721,
+        "features": [
+          {
+            "feature": "scan, index and archive documents",
+            "status": "checked",
+            "smoke_tests": [
+              1
+            ],
+            "reason": null,
+            "failure": null,
+            "note": null
+          },
+          {
+            "feature": "search an archive of documents",
+            "status": "checked",
+            "smoke_tests": [
+              2
+            ],
+            "reason": null,
+            "failure": null,
+            "note": null
+          },
+          {
+            "feature": "chat with AI about documents",
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "needs_service",
+            "failure": null,
+            "note": "Needs an LLM backend (Ollama or OpenAI); the Ollama service request was refused"
+          }
+        ],
+        "grants": [
+          {
+            "kind": "container_engine",
+            "name": "docker",
+            "tier": 4,
+            "requested_by": "plan",
+            "shown_in_guide": true
+          }
+        ]
       }
     ],
-    "reverify_cycle_days": 90
+    "last_passed_at": "2026-12-16T07:17:43.918815+08:00",
+    "reverify_cycle_days": 90,
+    "reverify_due_at": "2027-03-16T07:17:43.918815+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -644,16 +777,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T07:17:43+08:00",
     "quality": {
-      "total": 62.5,
-      "raw_total": 62.5,
-      "confidence": 0.42,
+      "total": 72.5,
+      "raw_total": 72.5,
+      "confidence": 0.77,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": null,
+          "score": 0.7,
           "weight": 20.0
         },
         "install_docs": {
@@ -677,7 +810,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -704,8 +837,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 6.25,
-      "blocked_by": "unverified"
+      "value": 7.25
     },
     "docs_rubric": {
       "model": "claude-opus-5-5",
@@ -1294,5 +1426,5 @@
     }
   ],
   "first_seen_at": "2026-11-21T06:30:24+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T07:17:43.923220+08:00"
 }

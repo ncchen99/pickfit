@@ -103,20 +103,24 @@
     },
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-longhand-20261031-023617-b71e",
+      "run_id": "verify-longhand-20261216-060608-fac5",
       "method": "uv",
       "steps": [
         {
           "command": "uv tool install longhand 2>&1",
-          "purpose": "Install longhand via uv tool"
+          "purpose": "uv tool install longhand"
+        },
+        {
+          "command": "LONGHAND_NO_UPDATE_CHECK=1 longhand demo --keep",
+          "purpose": "longhand demo --keep: README demo; also downloads the all-MiniLM-L6-v2 ONNX embedding model into ~/.cache/chroma, which ingest needs"
         }
       ],
       "manual_steps": [],
       "check": {
-        "command": "longhand --help 2>&1",
-        "expected_signal": "recall"
+        "command": "LONGHAND_NO_UPDATE_CHECK=1 longhand ingest",
+        "expected_signal": "Ingested 1 sessions, 12 events (0 skipped, 0 errors)"
       },
-      "first_task": null
+      "first_task": "LONGHAND_NO_UPDATE_CHECK=1 longhand ingest"
     },
     "windows": null
   },
@@ -135,39 +139,69 @@
   "verification": {
     "level": "service",
     "unverified_reason": null,
-    "checked_at": "2026-10-31T02:39:52.417144+08:00",
+    "checked_at": "2026-12-16T06:10:09.553814+08:00",
     "runs": [
       {
-        "id": "verify-longhand-20261031-023617-b71e",
+        "id": "verify-longhand-20261216-060608-fac5",
         "level": "service",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T02:39:52.417144+08:00",
-        "tool_version": "1.3.0",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:10:09.553814+08:00",
+        "tool_version": null,
         "install_method": "uv",
         "replayed": true,
         "steps": [
           {
             "command": "uv tool install longhand 2>&1",
-            "purpose": "Install longhand via uv tool"
+            "purpose": "uv tool install longhand"
+          },
+          {
+            "command": "LONGHAND_NO_UPDATE_CHECK=1 longhand demo --keep",
+            "purpose": "longhand demo --keep: README demo; also downloads the all-MiniLM-L6-v2 ONNX embedding model into ~/.cache/chroma, which ingest needs"
           }
         ],
         "smoke_tests": [
           {
-            "command": "longhand --help 2>&1",
-            "expected_signal": "recall",
+            "command": "LONGHAND_NO_UPDATE_CHECK=1 longhand ingest",
+            "expected_signal": "Ingested 1 sessions, 12 events (0 skipped, 0 errors)",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "╭─ Recall ─────────────────────────────────────────────────────────────────────────────────────────╮",
-            "setup": [],
+            "observed_excerpt": "Ingested 1 sessions, 12 events (0 skipped, 0 errors)",
+            "setup": [
+              {
+                "command": "mkdir -p ~/.claude/projects/-home-sbx-work-calc && cd ~/.claude/projects/-home-sbx-work-calc && cat > sess-calc-001.jsonl <<'EOF'\n{\"type\":\"user\",\"uuid\":\"u1\",\"parentUuid\":null,\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:00:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":\"The average function in calc.py crashes with ZeroDivisionError when the list of grades is empty. Please fix it.\"}}\n{\"type\":\"assistant\",\"uuid\":\"a1\",\"parentUuid\":\"u1\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:01:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"Averaging an empty list divides by len(xs) which is zero, so return 0.0 early.\",\"signature\":\"x\"},{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"/home/sbx/work/calc/calc.py\",\"content\":\"def average(xs):\\n    return sum(xs) / len(xs)\\n\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r1\",\"parentUuid\":\"a1\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:01:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"File created\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a2\",\"parentUuid\":\"r1\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:02:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'import calc; calc.average([])'\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r2\",\"parentUuid\":\"a2\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:02:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t2\",\"is_error\":true,\"content\":\"Traceback (most recent call last):\\nZeroDivisionError: division by zero\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a3\",\"parentUuid\":\"r2\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:03:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Reproduced. Adding an empty-list guard.\"},{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/home/sbx/work/calc/calc.py\",\"old_string\":\"    return sum(xs) / len(xs)\",\"new_string\":\"    if not xs:\\n        return 0.0\\n    return sum(xs) / len(xs)\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r3\",\"parentUuid\":\"a3\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:03:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t3\",\"content\":\"File updated\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a4\",\"parentUuid\":\"r3\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:04:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t4\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'import calc; print(calc.average([]))'\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r4\",\"parentUuid\":\"a4\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:04:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t4\",\"content\":\"0.0\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a5\",\"parentUuid\":\"r4\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:05:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Fixed: average([]) now returns 0.0 instead of raising ZeroDivisionError.\"}]}}\nEOF",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py -- longhand mcp-server 2>&1",
+            "command": "LONGHAND_NO_UPDATE_CHECK=1 longhand replay sess-calc-001 /home/sbx/work/calc/calc.py",
+            "expected_signal": "Reconstructed State",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "╭──── Reconstructed State ────╮",
+            "setup": [
+              {
+                "command": "mkdir -p ~/.claude/projects/-home-sbx-work-calc && cd ~/.claude/projects/-home-sbx-work-calc && cat > sess-calc-001.jsonl <<'EOF'\n{\"type\":\"user\",\"uuid\":\"u1\",\"parentUuid\":null,\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:00:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":\"The average function in calc.py crashes with ZeroDivisionError when the list of grades is empty. Please fix it.\"}}\n{\"type\":\"assistant\",\"uuid\":\"a1\",\"parentUuid\":\"u1\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:01:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"Averaging an empty list divides by len(xs) which is zero, so return 0.0 early.\",\"signature\":\"x\"},{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"/home/sbx/work/calc/calc.py\",\"content\":\"def average(xs):\\n    return sum(xs) / len(xs)\\n\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r1\",\"parentUuid\":\"a1\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:01:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"File created\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a2\",\"parentUuid\":\"r1\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:02:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'import calc; calc.average([])'\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r2\",\"parentUuid\":\"a2\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:02:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t2\",\"is_error\":true,\"content\":\"Traceback (most recent call last):\\nZeroDivisionError: division by zero\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a3\",\"parentUuid\":\"r2\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:03:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Reproduced. Adding an empty-list guard.\"},{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/home/sbx/work/calc/calc.py\",\"old_string\":\"    return sum(xs) / len(xs)\",\"new_string\":\"    if not xs:\\n        return 0.0\\n    return sum(xs) / len(xs)\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r3\",\"parentUuid\":\"a3\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:03:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t3\",\"content\":\"File updated\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a4\",\"parentUuid\":\"r3\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:04:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t4\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'import calc; print(calc.average([]))'\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r4\",\"parentUuid\":\"a4\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:04:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t4\",\"content\":\"0.0\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a5\",\"parentUuid\":\"r4\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:05:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Fixed: average([]) now returns 0.0 instead of raising ZeroDivisionError.\"}]}}\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "LONGHAND_NO_UPDATE_CHECK=1 longhand ingest",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "LONGHAND_NO_UPDATE_CHECK=1 python3 ~/.pickfit/mcp_probe.py --timeout 120 -- longhand mcp-server",
             "expected_signal": "handshake: ok",
             "exit_code": 0,
             "passed": true,
@@ -176,61 +210,121 @@
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call get_stats --args '{}' -- longhand mcp-server 2>&1",
+            "command": "LONGHAND_NO_UPDATE_CHECK=1 python3 ~/.pickfit/mcp_probe.py --timeout 120 --call replay_file --args '{\"session_id\":\"sess-calc-001\",\"file_path\":\"/home/sbx/work/calc/calc.py\"}' -- longhand mcp-server",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=get_stats content=text text_chars=315",
-            "setup": [],
+            "observed_excerpt": "tools/call: ok tool=replay_file content=text text_chars=311",
+            "setup": [
+              {
+                "command": "mkdir -p ~/.claude/projects/-home-sbx-work-calc && cd ~/.claude/projects/-home-sbx-work-calc && cat > sess-calc-001.jsonl <<'EOF'\n{\"type\":\"user\",\"uuid\":\"u1\",\"parentUuid\":null,\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:00:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":\"The average function in calc.py crashes with ZeroDivisionError when the list of grades is empty. Please fix it.\"}}\n{\"type\":\"assistant\",\"uuid\":\"a1\",\"parentUuid\":\"u1\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:01:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"Averaging an empty list divides by len(xs) which is zero, so return 0.0 early.\",\"signature\":\"x\"},{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"/home/sbx/work/calc/calc.py\",\"content\":\"def average(xs):\\n    return sum(xs) / len(xs)\\n\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r1\",\"parentUuid\":\"a1\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:01:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"File created\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a2\",\"parentUuid\":\"r1\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:02:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'import calc; calc.average([])'\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r2\",\"parentUuid\":\"a2\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:02:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t2\",\"is_error\":true,\"content\":\"Traceback (most recent call last):\\nZeroDivisionError: division by zero\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a3\",\"parentUuid\":\"r2\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:03:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Reproduced. Adding an empty-list guard.\"},{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/home/sbx/work/calc/calc.py\",\"old_string\":\"    return sum(xs) / len(xs)\",\"new_string\":\"    if not xs:\\n        return 0.0\\n    return sum(xs) / len(xs)\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r3\",\"parentUuid\":\"a3\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:03:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t3\",\"content\":\"File updated\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a4\",\"parentUuid\":\"r3\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:04:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t4\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'import calc; print(calc.average([]))'\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r4\",\"parentUuid\":\"a4\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:04:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t4\",\"content\":\"0.0\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a5\",\"parentUuid\":\"r4\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:05:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Fixed: average([]) now returns 0.0 instead of raising ZeroDivisionError.\"}]}}\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "LONGHAND_NO_UPDATE_CHECK=1 longhand ingest",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call recall --args '{\"query\":\"that stripe webhook bug from last week\"}' -- longhand mcp-server 2>&1",
+            "command": "LONGHAND_NO_UPDATE_CHECK=1 python3 ~/.pickfit/mcp_probe.py --timeout 120 --call recall --args '{\"query\":\"the empty list division bug in calc.py\"}' -- longhand mcp-server",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=recall content=text text_chars=358",
-            "setup": [],
-            "offline": false
-          },
-          {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call search --args '{\"query\":\"test\"}' -- longhand mcp-server 2>&1",
-            "expected_signal": "tools/call: ok",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "tools/call: ok tool=search content=text text_chars=2",
-            "setup": [],
+            "observed_excerpt": "tools/call: ok tool=recall content=text text_chars=2949",
+            "setup": [
+              {
+                "command": "mkdir -p ~/.claude/projects/-home-sbx-work-calc && cd ~/.claude/projects/-home-sbx-work-calc && cat > sess-calc-001.jsonl <<'EOF'\n{\"type\":\"user\",\"uuid\":\"u1\",\"parentUuid\":null,\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:00:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":\"The average function in calc.py crashes with ZeroDivisionError when the list of grades is empty. Please fix it.\"}}\n{\"type\":\"assistant\",\"uuid\":\"a1\",\"parentUuid\":\"u1\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:01:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"Averaging an empty list divides by len(xs) which is zero, so return 0.0 early.\",\"signature\":\"x\"},{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"/home/sbx/work/calc/calc.py\",\"content\":\"def average(xs):\\n    return sum(xs) / len(xs)\\n\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r1\",\"parentUuid\":\"a1\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:01:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"File created\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a2\",\"parentUuid\":\"r1\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:02:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'import calc; calc.average([])'\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r2\",\"parentUuid\":\"a2\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:02:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t2\",\"is_error\":true,\"content\":\"Traceback (most recent call last):\\nZeroDivisionError: division by zero\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a3\",\"parentUuid\":\"r2\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:03:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Reproduced. Adding an empty-list guard.\"},{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/home/sbx/work/calc/calc.py\",\"old_string\":\"    return sum(xs) / len(xs)\",\"new_string\":\"    if not xs:\\n        return 0.0\\n    return sum(xs) / len(xs)\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r3\",\"parentUuid\":\"a3\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:03:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t3\",\"content\":\"File updated\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a4\",\"parentUuid\":\"r3\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:04:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t4\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'import calc; print(calc.average([]))'\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r4\",\"parentUuid\":\"a4\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:04:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t4\",\"content\":\"0.0\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a5\",\"parentUuid\":\"r4\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:05:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Fixed: average([]) now returns 0.0 instead of raising ZeroDivisionError.\"}]}}\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "LONGHAND_NO_UPDATE_CHECK=1 longhand ingest",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call replay_file --args '{\"session_id\":\"fake\",\"file_path\":\"/tmp/fake.ts\"}' -- longhand mcp-server 2>&1",
+            "command": "LONGHAND_NO_UPDATE_CHECK=1 python3 ~/.pickfit/mcp_probe.py --timeout 120 --call get_session_timeline --args '{\"session_id\":\"sess-calc-001\",\"limit\":5}' -- longhand mcp-server",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=replay_file content=text text_chars=25",
-            "setup": [],
+            "observed_excerpt": "tools/call: ok tool=get_session_timeline content=text text_chars=1654",
+            "setup": [
+              {
+                "command": "mkdir -p ~/.claude/projects/-home-sbx-work-calc && cd ~/.claude/projects/-home-sbx-work-calc && cat > sess-calc-001.jsonl <<'EOF'\n{\"type\":\"user\",\"uuid\":\"u1\",\"parentUuid\":null,\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:00:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":\"The average function in calc.py crashes with ZeroDivisionError when the list of grades is empty. Please fix it.\"}}\n{\"type\":\"assistant\",\"uuid\":\"a1\",\"parentUuid\":\"u1\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:01:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"Averaging an empty list divides by len(xs) which is zero, so return 0.0 early.\",\"signature\":\"x\"},{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"/home/sbx/work/calc/calc.py\",\"content\":\"def average(xs):\\n    return sum(xs) / len(xs)\\n\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r1\",\"parentUuid\":\"a1\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:01:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"File created\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a2\",\"parentUuid\":\"r1\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:02:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'import calc; calc.average([])'\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r2\",\"parentUuid\":\"a2\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:02:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t2\",\"is_error\":true,\"content\":\"Traceback (most recent call last):\\nZeroDivisionError: division by zero\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a3\",\"parentUuid\":\"r2\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:03:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Reproduced. Adding an empty-list guard.\"},{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/home/sbx/work/calc/calc.py\",\"old_string\":\"    return sum(xs) / len(xs)\",\"new_string\":\"    if not xs:\\n        return 0.0\\n    return sum(xs) / len(xs)\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r3\",\"parentUuid\":\"a3\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:03:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t3\",\"content\":\"File updated\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a4\",\"parentUuid\":\"r3\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:04:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t4\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'import calc; print(calc.average([]))'\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r4\",\"parentUuid\":\"a4\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:04:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t4\",\"content\":\"0.0\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a5\",\"parentUuid\":\"r4\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:05:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Fixed: average([]) now returns 0.0 instead of raising ZeroDivisionError.\"}]}}\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "LONGHAND_NO_UPDATE_CHECK=1 longhand ingest",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "LONGHAND_NO_UPDATE_CHECK=1 python3 ~/.pickfit/mcp_probe.py --timeout 120 --call search --args '{\"query\":\"why did we return zero for an empty list\",\"event_type\":\"assistant_thinking\",\"limit\":2}' -- longhand mcp-server",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=search content=text text_chars=340",
+            "setup": [
+              {
+                "command": "mkdir -p ~/.claude/projects/-home-sbx-work-calc && cd ~/.claude/projects/-home-sbx-work-calc && cat > sess-calc-001.jsonl <<'EOF'\n{\"type\":\"user\",\"uuid\":\"u1\",\"parentUuid\":null,\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:00:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":\"The average function in calc.py crashes with ZeroDivisionError when the list of grades is empty. Please fix it.\"}}\n{\"type\":\"assistant\",\"uuid\":\"a1\",\"parentUuid\":\"u1\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:01:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"Averaging an empty list divides by len(xs) which is zero, so return 0.0 early.\",\"signature\":\"x\"},{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Write\",\"input\":{\"file_path\":\"/home/sbx/work/calc/calc.py\",\"content\":\"def average(xs):\\n    return sum(xs) / len(xs)\\n\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r1\",\"parentUuid\":\"a1\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:01:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"File created\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a2\",\"parentUuid\":\"r1\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:02:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'import calc; calc.average([])'\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r2\",\"parentUuid\":\"a2\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:02:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t2\",\"is_error\":true,\"content\":\"Traceback (most recent call last):\\nZeroDivisionError: division by zero\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a3\",\"parentUuid\":\"r2\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:03:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Reproduced. Adding an empty-list guard.\"},{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/home/sbx/work/calc/calc.py\",\"old_string\":\"    return sum(xs) / len(xs)\",\"new_string\":\"    if not xs:\\n        return 0.0\\n    return sum(xs) / len(xs)\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r3\",\"parentUuid\":\"a3\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:03:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t3\",\"content\":\"File updated\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a4\",\"parentUuid\":\"r3\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:04:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"t4\",\"name\":\"Bash\",\"input\":{\"command\":\"python3 -c 'import calc; print(calc.average([]))'\"}}]}}\n{\"type\":\"user\",\"uuid\":\"r4\",\"parentUuid\":\"a4\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:04:05.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t4\",\"content\":\"0.0\"}]}}\n{\"type\":\"assistant\",\"uuid\":\"a5\",\"parentUuid\":\"r4\",\"sessionId\":\"sess-calc-001\",\"timestamp\":\"2026-12-10T10:05:00.000Z\",\"cwd\":\"/home/sbx/work/calc\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Fixed: average([]) now returns 0.0 instead of raising ZeroDivisionError.\"}]}}\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "LONGHAND_NO_UPDATE_CHECK=1 longhand ingest",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           }
         ],
-        "pitfalls": [],
+        "pitfalls": [
+          {
+            "readme_said": "longhand setup ingests ~/.claude/projects history",
+            "actually_needed": "This box had no Claude Code history, so I wrote a hand-made Claude Code session JSONL into ~/.claude/projects/-home-sbx-work-calc/ and ran `longhand ingest`",
+            "kind": "sandbox"
+          },
+          {
+            "readme_said": "Zero API calls / fully local",
+            "actually_needed": "The first run downloads the ~79 MB all-MiniLM-L6-v2 ONNX embedding model from the network into ~/.cache/chroma (it happened during `longhand demo`)",
+            "kind": "note"
+          },
+          {
+            "readme_said": "interactive CLI checks pypi.org for updates",
+            "actually_needed": "I set LONGHAND_NO_UPDATE_CHECK=1 so the checks could run offline",
+            "kind": "note"
+          }
+        ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show longhand help listing recall commands, MCP server handshake with 13 tools, and successful get_stats tool call.",
-          "model": "muse-spark-1.3"
+          "observed": "Ingest processed 1 session with 12 events and no errors, replay reconstructed calc.py with 2 edits applied, and the MCP server handshake succeeded with 13 tools listed.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-longhand-20261031-023617-b71e/report.json",
+          "trace_path": "runs/verify/verify-longhand-20261216-060608-fac5/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-longhand-20261031-023617-b71e/check-1-cmd2.judged.png",
-            "runs/verify/verify-longhand-20261031-023617-b71e/check-2-cmd3.judged.png",
-            "runs/verify/verify-longhand-20261031-023617-b71e/check-3-cmd4.judged.png"
+            "runs/verify/verify-longhand-20261216-060608-fac5/check-1-cmd5.judged.png",
+            "runs/verify/verify-longhand-20261216-060608-fac5/check-2-cmd9.judged.png",
+            "runs/verify/verify-longhand-20261216-060608-fac5/check-3-cmd10.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.080924,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.579009,
         "mcp": {
           "transport": "stdio",
           "launch": [
@@ -257,48 +351,62 @@
             "list_plans"
           ],
           "tool_count": 13,
-          "called_tool": "get_stats",
-          "offline": true
+          "called_tool": "replay_file",
+          "offline": true,
+          "description_flags": [],
+          "tool_annotations": {
+            "read_only": 12,
+            "destructive": 0,
+            "open_world": 0
+          }
         },
         "features": [
           {
             "feature": "Store sessions verbatim locally",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              5
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: get_stats returned 0 sessions/events with no stored content shown."
+            "note": null
           },
           {
             "feature": "Recall past work with fuzzy questions",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              4
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: recall returned empty episodes and project_matches for the query."
+            "note": null
           },
           {
             "feature": "Search every event semantically",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              6
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: search returned empty array [] with no matches."
+            "note": null
           },
           {
             "feature": "Replay past file states",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              3
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: replay_file returned 'No session matching: fake' with no file state."
+            "note": null
           }
         ]
       }
     ],
-    "last_passed_at": "2026-10-31T02:39:52.417144+08:00",
+    "last_passed_at": "2026-12-16T06:10:09.553814+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-01-29T02:39:52.417144+08:00"
+    "reverify_due_at": "2027-03-16T06:10:09.553814+08:00"
   },
   "mcp": {
     "transports": [],
@@ -450,11 +558,11 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:10:09+08:00",
     "quality": {
-      "total": 88.3,
-      "raw_total": 88.3,
-      "confidence": 0.51,
+      "total": 91.2,
+      "raw_total": 91.2,
+      "confidence": 0.68,
       "cap": null,
       "cap_reason": null,
       "components": {
@@ -483,7 +591,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -512,8 +620,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 42.83,
-      "blocked_by": "function_coverage"
+      "value": 44.23
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -1161,5 +1268,5 @@
     }
   ],
   "first_seen_at": "2026-10-31T00:50:13+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:10:09.557557+08:00"
 }

@@ -102,24 +102,24 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-ogcode-20261031-034417-a067",
+      "run_id": "verify-ogcode-20261216-102453-4fd9",
       "method": "script",
       "steps": [
         {
           "command": "curl -fsSL https://ogcode.in/install.sh -o /tmp/ogcode-install.sh",
-          "purpose": "Download install script for reading before running"
+          "purpose": "download install.sh"
         },
         {
           "command": "INSTALL_DIR=\"$HOME/.local/bin\" sh /tmp/ogcode-install.sh",
-          "purpose": "Install ogcode binary to user bin"
+          "purpose": "run installer into ~/.local/bin"
         }
       ],
       "manual_steps": [],
       "check": {
-        "command": "ogcode --help",
-        "expected_signal": "Agentic coding assistant with web UI"
+        "command": "ogcode version",
+        "expected_signal": "ogcode v0.66.0 (linux/amd64)"
       },
-      "first_task": "curl -fsSL http://localhost:9595/ -o /tmp/ogcode-ui.html && wc -c /tmp/ogcode-ui.html && head -c 1500 /tmp/ogcode-ui.html"
+      "first_task": "ogcode version"
     },
     "windows": {
       "basis": "readme_claim",
@@ -151,55 +151,55 @@
   "verification": {
     "level": "service",
     "unverified_reason": null,
-    "checked_at": "2026-10-31T03:45:11.791704+08:00",
+    "checked_at": "2026-12-16T10:28:13.896045+08:00",
     "runs": [
       {
-        "id": "verify-ogcode-20261031-034417-a067",
+        "id": "verify-ogcode-20261216-102453-4fd9",
         "level": "service",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T03:45:11.791704+08:00",
-        "tool_version": "v0.54.0",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T10:28:13.896045+08:00",
+        "tool_version": "v0.66.0",
         "install_method": "script",
         "replayed": true,
         "steps": [
           {
             "command": "curl -fsSL https://ogcode.in/install.sh -o /tmp/ogcode-install.sh",
-            "purpose": "Download install script for reading before running"
+            "purpose": "download install.sh"
           },
           {
             "command": "INSTALL_DIR=\"$HOME/.local/bin\" sh /tmp/ogcode-install.sh",
-            "purpose": "Install ogcode binary to user bin"
+            "purpose": "run installer into ~/.local/bin"
           }
         ],
         "smoke_tests": [
           {
-            "command": "ogcode --help",
-            "expected_signal": "Agentic coding assistant with web UI",
+            "command": "ogcode version",
+            "expected_signal": "ogcode v0.66.0 (linux/amd64)",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "Agentic coding assistant with web UI",
+            "observed_excerpt": "ogcode v0.66.0 (linux/amd64)",
             "setup": [],
             "offline": true
           },
           {
-            "command": "curl -fsSL http://localhost:9595/ -o /tmp/ogcode-ui.html && wc -c /tmp/ogcode-ui.html && head -c 1500 /tmp/ogcode-ui.html",
-            "expected_signal": "ogcode-theme-mode",
+            "command": "curl -fsS -o /dev/null -w '%{http_code} %{content_type}\\n' http://localhost:9595/",
+            "expected_signal": "200 text/html",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "var stored = localStorage.getItem('ogcode-theme-mode');",
+            "observed_excerpt": "200 text/html; charset=utf-8",
             "setup": [
               {
-                "command": "mkdir -p /tmp/ogdemo && printf 'def add(a, b):\\n    return a + b\\n' > /tmp/ogdemo/calc.py && printf '# demo\\nprint(\"hi\")\\n' > /tmp/ogdemo/main.py && ls -la /tmp/ogdemo",
+                "command": "mkdir -p /tmp/proj && cd /tmp/proj && git init -q && cat > calc.py <<'EOF'\ndef add(a, b):\n    \"\"\"Add two numbers.\"\"\"\n    return a + b\n\n\nclass Calculator:\n    def multiply(self, a, b):\n        return a * b\n\n    def divide(self, a, b):\n        return a / b\nEOF\ncat > main.py <<'EOF'\nfrom calc import add, Calculator\n\ndef main():\n    print(add(2, 3))\n    print(Calculator().multiply(4, 5))\n\nif __name__ == \"__main__\":\n    main()\nEOF",
                 "background": false,
                 "port": null
               },
               {
-                "command": "cd /tmp/ogdemo && ogcode --port 9595",
+                "command": "cd /tmp/proj && ogcode",
                 "background": true,
                 "port": 9595
               }
@@ -209,72 +209,77 @@
         ],
         "pitfalls": [
           {
-            "readme_said": "curl -fsSL https://ogcode.in/install.sh | sh installs to /usr/local/bin",
-            "actually_needed": "INSTALL_DIR=$HOME/.local/bin sh /tmp/ogcode-install.sh because /usr/local/bin is not writable without root",
+            "readme_said": "curl -fsSL https://ogcode.in/install.sh | sh",
+            "actually_needed": "INSTALL_DIR=$HOME/.local/bin, because the default /usr/local/bin needs sudo",
             "kind": "sandbox"
           },
           {
-            "readme_said": "install.sh script installs ogcode",
-            "actually_needed": "installer downloads prebuilt binary tarball ogcode_*_Linux_x86_64.tar.gz from GitHub releases which cannot be read as text",
+            "readme_said": "`ogcode index` builds the semantic project index",
+            "actually_needed": "The index is built by an LLM agent (it calls /v1/chat/completions), so a model provider has to be reachable even to index a project",
+            "kind": "note"
+          },
+          {
+            "readme_said": "ogcode run prints to stdout",
+            "actually_needed": "When no provider is reachable it hangs with no output instead of exiting with an error",
             "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show the server returning HTML containing ogcode-theme-mode and the CLI help starting with Agentic coding assistant with web UI.",
-          "model": "muse-spark-1.3"
+          "observed": "The server at localhost:9595 returned HTTP 200 with text/html, and `ogcode version` printed v0.66.0 for linux/amd64 along with build details.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-ogcode-20261031-034417-a067/report.json",
+          "trace_path": "runs/verify/verify-ogcode-20261216-102453-4fd9/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-ogcode-20261031-034417-a067/check-1-cmd7.judged.png",
-            "runs/verify/verify-ogcode-20261031-034417-a067/check-2-cmd3.judged.png"
+            "runs/verify/verify-ogcode-20261216-102453-4fd9/check-1-cmd7.judged.png",
+            "runs/verify/verify-ogcode-20261216-102453-4fd9/check-2-cmd3.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.049452,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.133337,
         "features": [
           {
             "feature": "Understand unfamiliar code",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "needs_account",
+            "reason": "needs_service",
             "failure": null,
-            "note": "ogcode index errors: no LLM provider configured, needs API key"
+            "note": "index and run both need an LLM (Ollama or an API key); ollama refused; index got connection refused on 11434"
           },
           {
             "feature": "Build and fix software",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "needs_account",
+            "reason": "needs_service",
             "failure": null,
-            "note": "agent build/fix needs ANTHROPIC/OPENAI/OPENROUTER/OLLAMA key"
+            "note": "agent needs an LLM provider (Ollama); refused"
           },
           {
             "feature": "Research the web as you go",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "needs_account",
+            "reason": "needs_service",
             "failure": null,
-            "note": "web search is agent-driven, needs model provider key"
+            "note": "web research is driven by the agent, which needs an LLM provider"
           },
           {
             "feature": "Recall past decisions and context",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "needs_account",
+            "reason": "needs_service",
             "failure": null,
-            "note": "memory/recall needs model provider key and sessions"
+            "note": "memory recall needs agent sessions with an LLM provider"
           }
         ]
       }
     ],
-    "last_passed_at": "2026-10-31T03:45:11.791704+08:00",
+    "last_passed_at": "2026-12-16T10:28:13.896045+08:00",
     "reverify_cycle_days": 30,
-    "reverify_due_at": "2026-11-30T03:45:11.791704+08:00"
+    "reverify_due_at": "2027-01-15T10:28:13.896045+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -1645,5 +1650,5 @@
     }
   ],
   "first_seen_at": "2026-10-30T23:51:37+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T10:28:13.965533+08:00"
 }

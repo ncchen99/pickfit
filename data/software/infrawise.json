@@ -95,20 +95,20 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-infrawise-20261101-021626-7ae6",
+      "run_id": "verify-infrawise-20261216-060150-4422",
       "method": "npm",
       "steps": [
         {
-          "command": "npm install -g infrawise",
-          "purpose": "install infrawise globally via npm"
+          "command": "npm install -g infrawise && infrawise --version",
+          "purpose": "npm install -g infrawise (prints version 1.2.0)"
         }
       ],
       "manual_steps": [],
       "check": {
-        "command": "infrawise --version; infrawise --help",
-        "expected_signal": "1.0.0"
+        "command": "cd ~/work/proj && infrawise analyze --no-cache",
+        "expected_signal": "IaC drift: DynamoDB table \"Orders\" defined in IaC but not deployed"
       },
-      "first_task": null
+      "first_task": "cd ~/work/proj && infrawise analyze --no-cache"
     },
     "windows": null
   },
@@ -127,46 +127,52 @@
   "verification": {
     "level": "service",
     "unverified_reason": null,
-    "checked_at": "2026-11-01T02:18:44.573726+08:00",
+    "checked_at": "2026-12-16T06:04:46.191648+08:00",
     "runs": [
       {
-        "id": "verify-infrawise-20261101-021626-7ae6",
+        "id": "verify-infrawise-20261216-060150-4422",
         "level": "service",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:f56cd5b7aa53",
-        "checked_at": "2026-11-01T02:18:44.573726+08:00",
-        "tool_version": "1.0.0",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:04:46.191648+08:00",
+        "tool_version": "1.2.0",
         "install_method": "npm",
         "replayed": true,
         "steps": [
           {
-            "command": "npm install -g infrawise",
-            "purpose": "install infrawise globally via npm"
+            "command": "npm install -g infrawise && infrawise --version",
+            "purpose": "npm install -g infrawise (prints version 1.2.0)"
           }
         ],
         "smoke_tests": [
           {
-            "command": "infrawise --version; infrawise --help",
-            "expected_signal": "1.0.0",
+            "command": "cd ~/work/proj && infrawise analyze --no-cache",
+            "expected_signal": "IaC drift: DynamoDB table \"Orders\" defined in IaC but not deployed",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "1.0.0",
-            "setup": [],
+            "observed_excerpt": "1. MED IaC drift: DynamoDB table \"Orders\" defined in IaC but not deployed",
+            "setup": [
+              {
+                "command": "mkdir -p ~/work/proj/src && cd ~/work/proj && cat > infrawise.yaml <<'EOF'\nproject: demo\naws:\n  region: us-east-1\ndynamodb:\n  enabled: false\nEOF\ncat > main.tf <<'EOF'\nresource \"aws_dynamodb_table\" \"orders\" {\n  name         = \"Orders\"\n  billing_mode = \"PAY_PER_REQUEST\"\n  hash_key     = \"orderId\"\n  attribute {\n    name = \"orderId\"\n    type = \"S\"\n  }\n}\nEOF\ncat > package.json <<'EOF'\n{\"name\":\"demo\",\"version\":\"1.0.0\",\"dependencies\":{\"@aws-sdk/lib-dynamodb\":\"^3.0.0\"}}\nEOF\ncat > src/orders.ts <<'EOF'\nimport { DynamoDBDocumentClient, ScanCommand, QueryCommand } from \"@aws-sdk/lib-dynamodb\";\nconst client = DynamoDBDocumentClient.from({} as any);\nexport async function listAllOrders() {\n  return client.send(new ScanCommand({ TableName: \"Orders\" }));\n}\nexport async function ordersByStatus(status: string) {\n  return client.send(new QueryCommand({ TableName: \"Orders\", IndexName: \"status-index\", KeyConditionExpression: \"status = :s\", ExpressionAttributeValues: { \":s\": status } }));\n}\nEOF\ncat > tsconfig.json <<'EOF'\n{\"compilerOptions\":{\"target\":\"es2020\",\"module\":\"commonjs\",\"strict\":false},\"include\":[\"src\"]}\nEOF",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           },
           {
-            "command": "python3 /home/sbx/.pickfit/mcp_probe.py --timeout 30 -- infrawise serve --stdio --config /tmp/minimal.yaml",
+            "command": "cd ~/work/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 -- infrawise serve --stdio --config infrawise.yaml",
             "expected_signal": "handshake: ok",
             "exit_code": 0,
             "passed": true,
             "observed_excerpt": "handshake: ok",
             "setup": [
               {
-                "command": "cat > /tmp/minimal.yaml <<'YAML'\nproject: test\naws:\n  region: us-east-1\ndynamodb:\n  enabled: false\npostgres:\n  enabled: false\nmysql:\n  enabled: false\nmongodb:\n  enabled: false\nsqs:\n  enabled: false\nsns:\n  enabled: false\nssm:\n  enabled: false\nsecretsManager:\n  enabled: false\nlambda:\n  enabled: false\neventbridge:\n  enabled: false\nrds:\n  enabled: false\ns3:\n  enabled: false\napiGateway:\n  enabled: false\ncognito:\n  enabled: false\nkinesis:\n  enabled: false\nmsk:\n  enabled: false\nelasticache:\n  enabled: false\ncloudfront:\n  enabled: false\nruntimeSignals:\n  enabled: false\ncloudwatchLogs:\n  enabled: false\nYAML\ncat /tmp/minimal.yaml",
+                "command": "mkdir -p ~/work/proj/src && cd ~/work/proj && cat > infrawise.yaml <<'EOF'\nproject: demo\naws:\n  region: us-east-1\ndynamodb:\n  enabled: false\nEOF\ncat > main.tf <<'EOF'\nresource \"aws_dynamodb_table\" \"orders\" {\n  name         = \"Orders\"\n  billing_mode = \"PAY_PER_REQUEST\"\n  hash_key     = \"orderId\"\n  attribute {\n    name = \"orderId\"\n    type = \"S\"\n  }\n}\nEOF\ncat > package.json <<'EOF'\n{\"name\":\"demo\",\"version\":\"1.0.0\",\"dependencies\":{\"@aws-sdk/lib-dynamodb\":\"^3.0.0\"}}\nEOF\ncat > src/orders.ts <<'EOF'\nimport { DynamoDBDocumentClient, ScanCommand, QueryCommand } from \"@aws-sdk/lib-dynamodb\";\nconst client = DynamoDBDocumentClient.from({} as any);\nexport async function listAllOrders() {\n  return client.send(new ScanCommand({ TableName: \"Orders\" }));\n}\nexport async function ordersByStatus(status: string) {\n  return client.send(new QueryCommand({ TableName: \"Orders\", IndexName: \"status-index\", KeyConditionExpression: \"status = :s\", ExpressionAttributeValues: { \":s\": status } }));\n}\nEOF\ncat > tsconfig.json <<'EOF'\n{\"compilerOptions\":{\"target\":\"es2020\",\"module\":\"commonjs\",\"strict\":false},\"include\":[\"src\"]}\nEOF",
                 "background": false,
                 "port": null
               }
@@ -174,14 +180,59 @@
             "offline": true
           },
           {
-            "command": "python3 /home/sbx/.pickfit/mcp_probe.py --call get_infra_overview --args '{}' --timeout 60 -- infrawise serve --stdio --config /tmp/minimal2.yaml",
+            "command": "cd ~/work/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call analyze_function --args '{\"function\":\"listAllOrders\"}' -- infrawise serve --stdio --config infrawise.yaml",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=analyze_function content=text text_chars=3566",
+            "setup": [
+              {
+                "command": "mkdir -p ~/work/proj/src && cd ~/work/proj && cat > infrawise.yaml <<'EOF'\nproject: demo\naws:\n  region: us-east-1\ndynamodb:\n  enabled: false\nEOF\ncat > main.tf <<'EOF'\nresource \"aws_dynamodb_table\" \"orders\" {\n  name         = \"Orders\"\n  billing_mode = \"PAY_PER_REQUEST\"\n  hash_key     = \"orderId\"\n  attribute {\n    name = \"orderId\"\n    type = \"S\"\n  }\n}\nEOF\ncat > package.json <<'EOF'\n{\"name\":\"demo\",\"version\":\"1.0.0\",\"dependencies\":{\"@aws-sdk/lib-dynamodb\":\"^3.0.0\"}}\nEOF\ncat > src/orders.ts <<'EOF'\nimport { DynamoDBDocumentClient, ScanCommand, QueryCommand } from \"@aws-sdk/lib-dynamodb\";\nconst client = DynamoDBDocumentClient.from({} as any);\nexport async function listAllOrders() {\n  return client.send(new ScanCommand({ TableName: \"Orders\" }));\n}\nexport async function ordersByStatus(status: string) {\n  return client.send(new QueryCommand({ TableName: \"Orders\", IndexName: \"status-index\", KeyConditionExpression: \"status = :s\", ExpressionAttributeValues: { \":s\": status } }));\n}\nEOF\ncat > tsconfig.json <<'EOF'\n{\"compilerOptions\":{\"target\":\"es2020\",\"module\":\"commonjs\",\"strict\":false},\"include\":[\"src\"]}\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd ~/work/proj && infrawise analyze --no-cache",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "cd ~/work/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call suggest_gsi --args '{\"table\":\"Orders\",\"attribute\":\"status\"}' -- infrawise serve --stdio --config infrawise.yaml",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=suggest_gsi content=text text_chars=1568",
+            "setup": [
+              {
+                "command": "mkdir -p ~/work/proj/src && cd ~/work/proj && cat > infrawise.yaml <<'EOF'\nproject: demo\naws:\n  region: us-east-1\ndynamodb:\n  enabled: false\nEOF\ncat > main.tf <<'EOF'\nresource \"aws_dynamodb_table\" \"orders\" {\n  name         = \"Orders\"\n  billing_mode = \"PAY_PER_REQUEST\"\n  hash_key     = \"orderId\"\n  attribute {\n    name = \"orderId\"\n    type = \"S\"\n  }\n}\nEOF\ncat > package.json <<'EOF'\n{\"name\":\"demo\",\"version\":\"1.0.0\",\"dependencies\":{\"@aws-sdk/lib-dynamodb\":\"^3.0.0\"}}\nEOF\ncat > src/orders.ts <<'EOF'\nimport { DynamoDBDocumentClient, ScanCommand, QueryCommand } from \"@aws-sdk/lib-dynamodb\";\nconst client = DynamoDBDocumentClient.from({} as any);\nexport async function listAllOrders() {\n  return client.send(new ScanCommand({ TableName: \"Orders\" }));\n}\nexport async function ordersByStatus(status: string) {\n  return client.send(new QueryCommand({ TableName: \"Orders\", IndexName: \"status-index\", KeyConditionExpression: \"status = :s\", ExpressionAttributeValues: { \":s\": status } }));\n}\nEOF\ncat > tsconfig.json <<'EOF'\n{\"compilerOptions\":{\"target\":\"es2020\",\"module\":\"commonjs\",\"strict\":false},\"include\":[\"src\"]}\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd ~/work/proj && infrawise analyze --no-cache",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "cd ~/work/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call get_infra_overview --args '{}' -- infrawise serve --stdio --config infrawise.yaml",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
             "observed_excerpt": "tools/call: ok tool=get_infra_overview content=text text_chars=3798",
             "setup": [
               {
-                "command": "mkdir -p /tmp/sample && cat > /tmp/sample/app.ts <<'TS'\nimport { DynamoDBClient } from \"@aws-sdk/client-dynamodb\";\nimport { DynamoDBDocumentClient, ScanCommand } from \"@aws-sdk/lib-dynamodb\";\nconst client = new DynamoDBClient({});\nconst doc = DynamoDBDocumentClient.from(client);\nexport async function listAllOrders() {\n  // should trigger full table scan detection\n  return await doc.send(new ScanCommand({ TableName: \"Orders\" }));\n}\nTS\ncat > /tmp/minimal2.yaml <<'YAML'\nproject: test\naws:\n  region: us-east-1\ndynamodb:\n  enabled: false\npostgres:\n  enabled: false\nmysql:\n  enabled: false\nmongodb:\n  enabled: false\nsqs:\n  enabled: false\nsns:\n  enabled: false\nssm:\n  enabled: false\nsecretsManager:\n  enabled: false\nlambda:\n  enabled: false\neventbridge:\n  enabled: false\nrds:\n  enabled: false\ns3:\n  enabled: false\napiGateway:\n  enabled: false\ncognito:\n  enabled: false\nkinesis:\n  enabled: false\nmsk:\n  enabled: false\nelasticache:\n  enabled: false\ncloudfront:\n  enabled: false\nruntimeSignals:\n  enabled: false\ncloudwatchLogs:\n  enabled: false\nYAML\necho \"created\"",
+                "command": "mkdir -p ~/work/proj/src && cd ~/work/proj && cat > infrawise.yaml <<'EOF'\nproject: demo\naws:\n  region: us-east-1\ndynamodb:\n  enabled: false\nEOF\ncat > main.tf <<'EOF'\nresource \"aws_dynamodb_table\" \"orders\" {\n  name         = \"Orders\"\n  billing_mode = \"PAY_PER_REQUEST\"\n  hash_key     = \"orderId\"\n  attribute {\n    name = \"orderId\"\n    type = \"S\"\n  }\n}\nEOF\ncat > package.json <<'EOF'\n{\"name\":\"demo\",\"version\":\"1.0.0\",\"dependencies\":{\"@aws-sdk/lib-dynamodb\":\"^3.0.0\"}}\nEOF\ncat > src/orders.ts <<'EOF'\nimport { DynamoDBDocumentClient, ScanCommand, QueryCommand } from \"@aws-sdk/lib-dynamodb\";\nconst client = DynamoDBDocumentClient.from({} as any);\nexport async function listAllOrders() {\n  return client.send(new ScanCommand({ TableName: \"Orders\" }));\n}\nexport async function ordersByStatus(status: string) {\n  return client.send(new QueryCommand({ TableName: \"Orders\", IndexName: \"status-index\", KeyConditionExpression: \"status = :s\", ExpressionAttributeValues: { \":s\": status } }));\n}\nEOF\ncat > tsconfig.json <<'EOF'\n{\"compilerOptions\":{\"target\":\"es2020\",\"module\":\"commonjs\",\"strict\":false},\"include\":[\"src\"]}\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd ~/work/proj && infrawise analyze --no-cache",
                 "background": false,
                 "port": null
               }
@@ -189,44 +240,19 @@
             "offline": true
           },
           {
-            "command": "python3 /home/sbx/.pickfit/mcp_probe.py --call get_graph_summary --args '{}' --timeout 60 -- infrawise serve --stdio --config /tmp/minimal2.yaml",
+            "command": "cd ~/work/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call get_graph_summary --args '{}' -- infrawise serve --stdio --config infrawise.yaml",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=get_graph_summary content=text text_chars=3475",
+            "observed_excerpt": "tools/call: ok tool=get_graph_summary content=text text_chars=5365",
             "setup": [
               {
-                "command": "mkdir -p /tmp/sample && cat > /tmp/sample/app.ts <<'TS'\nimport { DynamoDBClient } from \"@aws-sdk/client-dynamodb\";\nimport { DynamoDBDocumentClient, ScanCommand } from \"@aws-sdk/lib-dynamodb\";\nconst client = new DynamoDBClient({});\nconst doc = DynamoDBDocumentClient.from(client);\nexport async function listAllOrders() {\n  // should trigger full table scan detection\n  return await doc.send(new ScanCommand({ TableName: \"Orders\" }));\n}\nTS\ncat > /tmp/minimal2.yaml <<'YAML'\nproject: test\naws:\n  region: us-east-1\ndynamodb:\n  enabled: false\npostgres:\n  enabled: false\nmysql:\n  enabled: false\nmongodb:\n  enabled: false\nsqs:\n  enabled: false\nsns:\n  enabled: false\nssm:\n  enabled: false\nsecretsManager:\n  enabled: false\nlambda:\n  enabled: false\neventbridge:\n  enabled: false\nrds:\n  enabled: false\ns3:\n  enabled: false\napiGateway:\n  enabled: false\ncognito:\n  enabled: false\nkinesis:\n  enabled: false\nmsk:\n  enabled: false\nelasticache:\n  enabled: false\ncloudfront:\n  enabled: false\nruntimeSignals:\n  enabled: false\ncloudwatchLogs:\n  enabled: false\nYAML\necho \"created\"",
+                "command": "mkdir -p ~/work/proj/src && cd ~/work/proj && cat > infrawise.yaml <<'EOF'\nproject: demo\naws:\n  region: us-east-1\ndynamodb:\n  enabled: false\nEOF\ncat > main.tf <<'EOF'\nresource \"aws_dynamodb_table\" \"orders\" {\n  name         = \"Orders\"\n  billing_mode = \"PAY_PER_REQUEST\"\n  hash_key     = \"orderId\"\n  attribute {\n    name = \"orderId\"\n    type = \"S\"\n  }\n}\nEOF\ncat > package.json <<'EOF'\n{\"name\":\"demo\",\"version\":\"1.0.0\",\"dependencies\":{\"@aws-sdk/lib-dynamodb\":\"^3.0.0\"}}\nEOF\ncat > src/orders.ts <<'EOF'\nimport { DynamoDBDocumentClient, ScanCommand, QueryCommand } from \"@aws-sdk/lib-dynamodb\";\nconst client = DynamoDBDocumentClient.from({} as any);\nexport async function listAllOrders() {\n  return client.send(new ScanCommand({ TableName: \"Orders\" }));\n}\nexport async function ordersByStatus(status: string) {\n  return client.send(new QueryCommand({ TableName: \"Orders\", IndexName: \"status-index\", KeyConditionExpression: \"status = :s\", ExpressionAttributeValues: { \":s\": status } }));\n}\nEOF\ncat > tsconfig.json <<'EOF'\n{\"compilerOptions\":{\"target\":\"es2020\",\"module\":\"commonjs\",\"strict\":false},\"include\":[\"src\"]}\nEOF",
                 "background": false,
                 "port": null
-              }
-            ],
-            "offline": true
-          },
-          {
-            "command": "python3 /home/sbx/.pickfit/mcp_probe.py --call suggest_gsi --args '{\"table\":\"Orders\",\"attribute\":\"status\"}' --timeout 60 -- infrawise serve --stdio --config /tmp/minimal2.yaml",
-            "expected_signal": "tools/call: ok",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "tools/call: ok tool=suggest_gsi content=text text_chars=1569",
-            "setup": [
+              },
               {
-                "command": "mkdir -p /tmp/sample && cat > /tmp/sample/app.ts <<'TS'\nimport { DynamoDBClient } from \"@aws-sdk/client-dynamodb\";\nimport { DynamoDBDocumentClient, ScanCommand } from \"@aws-sdk/lib-dynamodb\";\nconst client = new DynamoDBClient({});\nconst doc = DynamoDBDocumentClient.from(client);\nexport async function listAllOrders() {\n  // should trigger full table scan detection\n  return await doc.send(new ScanCommand({ TableName: \"Orders\" }));\n}\nTS\ncat > /tmp/minimal2.yaml <<'YAML'\nproject: test\naws:\n  region: us-east-1\ndynamodb:\n  enabled: false\npostgres:\n  enabled: false\nmysql:\n  enabled: false\nmongodb:\n  enabled: false\nsqs:\n  enabled: false\nsns:\n  enabled: false\nssm:\n  enabled: false\nsecretsManager:\n  enabled: false\nlambda:\n  enabled: false\neventbridge:\n  enabled: false\nrds:\n  enabled: false\ns3:\n  enabled: false\napiGateway:\n  enabled: false\ncognito:\n  enabled: false\nkinesis:\n  enabled: false\nmsk:\n  enabled: false\nelasticache:\n  enabled: false\ncloudfront:\n  enabled: false\nruntimeSignals:\n  enabled: false\ncloudwatchLogs:\n  enabled: false\nYAML\necho \"created\"",
-                "background": false,
-                "port": null
-              }
-            ],
-            "offline": true
-          },
-          {
-            "command": "python3 /home/sbx/.pickfit/mcp_probe.py --call get_stack_outputs --args '{}' --timeout 60 -- infrawise serve --stdio --config /tmp/minimal2.yaml",
-            "expected_signal": "tools/call: ok",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "tools/call: ok tool=get_stack_outputs content=text text_chars=1046",
-            "setup": [
-              {
-                "command": "mkdir -p /tmp/sample && cat > /tmp/sample/app.ts <<'TS'\nimport { DynamoDBClient } from \"@aws-sdk/client-dynamodb\";\nimport { DynamoDBDocumentClient, ScanCommand } from \"@aws-sdk/lib-dynamodb\";\nconst client = new DynamoDBClient({});\nconst doc = DynamoDBDocumentClient.from(client);\nexport async function listAllOrders() {\n  // should trigger full table scan detection\n  return await doc.send(new ScanCommand({ TableName: \"Orders\" }));\n}\nTS\ncat > /tmp/minimal2.yaml <<'YAML'\nproject: test\naws:\n  region: us-east-1\ndynamodb:\n  enabled: false\npostgres:\n  enabled: false\nmysql:\n  enabled: false\nmongodb:\n  enabled: false\nsqs:\n  enabled: false\nsns:\n  enabled: false\nssm:\n  enabled: false\nsecretsManager:\n  enabled: false\nlambda:\n  enabled: false\neventbridge:\n  enabled: false\nrds:\n  enabled: false\ns3:\n  enabled: false\napiGateway:\n  enabled: false\ncognito:\n  enabled: false\nkinesis:\n  enabled: false\nmsk:\n  enabled: false\nelasticache:\n  enabled: false\ncloudfront:\n  enabled: false\nruntimeSignals:\n  enabled: false\ncloudwatchLogs:\n  enabled: false\nYAML\necho \"created\"",
+                "command": "cd ~/work/proj && infrawise analyze --no-cache",
                 "background": false,
                 "port": null
               }
@@ -234,25 +260,36 @@
             "offline": true
           }
         ],
-        "pitfalls": [],
+        "pitfalls": [
+          {
+            "readme_said": "infrawise start probes AWS and generates infrawise.yaml; DynamoDB etc. come from AWS APIs",
+            "actually_needed": "With no AWS account, a hand-written infrawise.yaml with dynamodb disabled let analyze and serve --stdio run on local Terraform and TypeScript code alone",
+            "kind": "sandbox"
+          },
+          {
+            "readme_said": "Full Table Scan (DynamoDB) High: .scan() calls without filters",
+            "actually_needed": "In this AWS-less setup the ScanCommand on \"Orders\" was not flagged. Only the IaC drift finding showed up, probably because the scan analyzer needs the table's deployed schema from AWS",
+            "kind": "note"
+          }
+        ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show Infrawise server handshake with 22 tools, successful get_infra_overview tool call, and CLI version 1.0.0 with help.",
-          "model": "muse-spark-1.3"
+          "observed": "Analysis reported the expected IaC drift finding, the MCP handshake listed 22 tools, and the analyze_function tool call returned a result.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-infrawise-20261101-021626-7ae6/report.json",
+          "trace_path": "runs/verify/verify-infrawise-20261216-060150-4422/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-infrawise-20261101-021626-7ae6/check-1-cmd6.judged.png",
-            "runs/verify/verify-infrawise-20261101-021626-7ae6/check-2-cmd8.judged.png",
-            "runs/verify/verify-infrawise-20261101-021626-7ae6/check-3-cmd2.judged.png"
+            "runs/verify/verify-infrawise-20261216-060150-4422/check-1-cmd3.judged.png",
+            "runs/verify/verify-infrawise-20261216-060150-4422/check-2-cmd4.judged.png",
+            "runs/verify/verify-infrawise-20261216-060150-4422/check-3-cmd5.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "meta-models/muse-spark-open-1026",
-        "cost_usd": 0.083433,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.342513,
         "mcp": {
           "transport": "stdio",
           "launch": [
@@ -260,12 +297,12 @@
             "serve",
             "--stdio",
             "--config",
-            "/tmp/minimal2.yaml"
+            "infrawise.yaml"
           ],
           "url": null,
           "protocol_version": "2025-11-25",
           "server_name": "infrawise",
-          "server_version": "1.0.0",
+          "server_version": "1.2.0",
           "tools": [
             "get_infra_overview",
             "get_graph_summary",
@@ -291,8 +328,14 @@
             "get_stack_outputs"
           ],
           "tool_count": 22,
-          "called_tool": "get_infra_overview",
-          "offline": true
+          "called_tool": "analyze_function",
+          "offline": true,
+          "description_flags": [],
+          "tool_annotations": {
+            "read_only": 22,
+            "destructive": 0,
+            "open_world": 0
+          }
         },
         "features": [
           {
@@ -301,7 +344,7 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows only tool-call ok with truncated dataHealth metadata, not the static analysis content."
+            "note": "its check passed, but the output does not show it: The get_infra_overview call returned 3798 chars, but only the truncated dataHealth header is visible and no actual infrastructure analysis can be seen."
           },
           {
             "feature": "Detect infrastructure and query anti-patterns",
@@ -309,7 +352,7 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows only graph summary call ok with truncated metadata, no anti-patterns shown."
+            "note": "its check passed, but the output does not show it: The analyze_function result is cut off after the dataHealth metadata, so no detected anti-patterns are visible."
           },
           {
             "feature": "Suggest GSI and index configurations",
@@ -317,7 +360,7 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows suggest_gsi call ok but result truncated, no GSI config visible."
+            "note": "its check passed, but the output does not show it: The suggest_gsi result shows only the truncated dataHealth prefix and no GSI suggestion."
           },
           {
             "feature": "Detect IaC drift vs deployed state",
@@ -325,14 +368,14 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows only stack outputs call ok with truncated metadata, no drift comparison shown."
+            "note": "its check passed, but the output does not show it: The check called get_graph_summary rather than a drift tool, and its truncated output shows no drift detection."
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-01T02:18:44.573726+08:00",
+    "last_passed_at": "2026-12-16T06:04:46.191648+08:00",
     "reverify_cycle_days": 30,
-    "reverify_due_at": "2026-12-01T02:18:44.573726+08:00"
+    "reverify_due_at": "2027-01-15T06:04:46.191648+08:00"
   },
   "mcp": {
     "transports": [
@@ -1159,5 +1202,5 @@
     }
   ],
   "first_seen_at": "2026-10-31T00:18:42+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:04:46.196046+08:00"
 }

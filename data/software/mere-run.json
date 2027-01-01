@@ -284,41 +284,56 @@
   },
   "verification": {
     "level": "unverified",
-    "unverified_reason": "needs_root",
-    "checked_at": "2026-10-31T00:40:15.937873+08:00",
+    "unverified_reason": "needs_gpu",
+    "checked_at": "2026-12-16T06:49:44.978573+08:00",
     "runs": [
       {
-        "id": "verify-mere-run-20261031-003848-bbc1",
+        "id": "verify-mere-run-20261216-064734-acfa",
         "level": "unverified",
-        "unverified_reason": "needs_root",
+        "unverified_reason": "needs_gpu",
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
-        "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T00:40:15.937873+08:00",
+        "runner": "ec2-rootvm",
+        "image": "pickfit-rootvm-host-e3646c5f8aa5",
+        "checked_at": "2026-12-16T06:49:44.978573+08:00",
         "tool_version": null,
-        "install_method": null,
+        "install_method": "binary",
         "replayed": false,
-        "steps": [],
+        "steps": [
+          {
+            "command": "mkdir -p ~/opt && curl -fL -o ~/opt/mere-run.tar.gz https://github.com/sawfwair/mere-run/releases/download/v0.65.0/mere-run-0.65.0-linux-x86_64-cuda.tar.gz && tar -xzf ~/opt/mere-run.tar.gz -C ~/opt && find ~/opt -maxdepth 3 -not -name '*.so*'",
+            "purpose": "Download and extract the v0.65.0 linux-x86_64-cuda release tarball"
+          }
+        ],
         "smoke_tests": [],
         "pitfalls": [
           {
-            "readme_said": "portable Linux CUDA tarball installs via tar + ./install.sh then mere.run --version",
-            "actually_needed": "Linux CUDA tarball's mere.run-bin needs system CUDA 13 libraries (libcudnn.so.9, libcublas, libcudart, libcuda, libnccl, etc.) and an NVIDIA GPU host; --version fails with 'libcudnn.so.9: cannot open shared object file' without them",
+            "readme_said": "Install candidates: swift build / swift run mere.run --help (README's build-from-source is for Apple Silicon macOS)",
+            "actually_needed": "I skipped these. The box has no Swift toolchain, and the package declares only macOS 15 and iOS 18 platforms. I used the README's Linux route, the GitHub release artifacts, instead.",
             "kind": "note"
+          },
+          {
+            "readme_said": "When a release includes Linux artifacts, they're CUDA tarballs and Debian packages for x86_64 and arm64",
+            "actually_needed": "Releases v0.66 to v0.85 ship only macOS DMGs. The newest Linux x86_64 artifact is v0.65.0 (mere-run-0.65.0-linux-x86_64-cuda.tar.gz).",
+            "kind": "note"
+          },
+          {
+            "readme_said": "Prerequisites: ffmpeg, ffprobe",
+            "actually_needed": "The Linux binary is dynamically linked against the NVIDIA driver (libcuda.so.1), CUDA 13 (cudart, cublas, cufft, nvrtc), cuDNN 9, NCCL, BLAS/LAPACK and libgfortran. Even `mere.run --version` fails without them, so the CLI cannot run on a CPU-only host.",
+            "kind": "readme_wrong"
           }
         ],
         "blocking_error": null,
         "judge": null,
         "evidence": {
-          "trace_path": "runs/verify/verify-mere-run-20261031-003848-bbc1/report.json",
+          "trace_path": "runs/verify/verify-mere-run-20261216-064734-acfa/report.json",
           "log_path": null,
           "screenshot_paths": [],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.104376
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.255735
       }
     ],
     "reverify_cycle_days": 90
@@ -1089,5 +1104,5 @@
     }
   ],
   "first_seen_at": "2026-10-29T02:28:52+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:49:44.984019+08:00"
 }

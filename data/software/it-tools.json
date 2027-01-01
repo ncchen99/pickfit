@@ -87,24 +87,30 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-it-tools-20261104-211829-6ace",
+      "run_id": "verify-it-tools-20261216-060313-3685",
       "method": "binary",
       "steps": [
         {
           "command": "cd /home/sbx/work && curl -sL -o it-tools.zip \"https://github.com/CorentinTh/it-tools/releases/download/v2024.10.22-7ca5933/it-tools-2024.10.22-7ca5933.zip\"",
-          "purpose": "download prebuilt release zip"
+          "purpose": "download release zip"
         },
         {
           "command": "cd /home/sbx/work && unzip -q -o it-tools.zip",
-          "purpose": "unzip release bundle"
+          "purpose": "unzip to dist/"
+        },
+        {
+          "command": "cd /home/sbx/work && pip install --user playwright && python3 -m playwright install chromium",
+          "purpose": "install Playwright to drive the static web app headlessly (uses system chromium)"
         }
       ],
-      "manual_steps": [],
+      "manual_steps": [
+        "sudo apt-get install -y chromium"
+      ],
       "check": {
-        "command": "curl -s http://127.0.0.1:18080/",
-        "expected_signal": "IT Tools - Handy online tools for developers"
+        "command": "cd /home/sbx/work && python3 check.py regex-tester Matches '0=(\\w+)@(\\w+)\\.com' '1=mail alice@example.com and bob@test.com now'",
+        "expected_signal": "\"2\" = example [11 - 18]"
       },
-      "first_task": "curl -s http://127.0.0.1:18080/"
+      "first_task": "cd /home/sbx/work && python3 check.py regex-tester Matches '0=(\\w+)@(\\w+)\\.com' '1=mail alice@example.com and bob@test.com now'"
     },
     "windows": null
   },
@@ -123,103 +129,112 @@
   "verification": {
     "level": "service",
     "unverified_reason": null,
-    "checked_at": "2026-11-04T21:20:41.703427+08:00",
+    "checked_at": "2026-12-16T06:10:30.299435+08:00",
     "runs": [
       {
-        "id": "verify-it-tools-20261104-211829-6ace",
+        "id": "verify-it-tools-20261216-060313-3685",
         "level": "service",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:12c0a02edc50",
-        "checked_at": "2026-11-04T21:20:41.703427+08:00",
-        "tool_version": "2024.10.22-7ca5933",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:10:30.299435+08:00",
+        "tool_version": null,
         "install_method": "binary",
         "replayed": true,
         "steps": [
           {
             "command": "cd /home/sbx/work && curl -sL -o it-tools.zip \"https://github.com/CorentinTh/it-tools/releases/download/v2024.10.22-7ca5933/it-tools-2024.10.22-7ca5933.zip\"",
-            "purpose": "download prebuilt release zip"
+            "purpose": "download release zip"
           },
           {
             "command": "cd /home/sbx/work && unzip -q -o it-tools.zip",
-            "purpose": "unzip release bundle"
+            "purpose": "unzip to dist/"
+          },
+          {
+            "command": "cd /home/sbx/work && pip install --user playwright && python3 -m playwright install chromium",
+            "purpose": "install Playwright to drive the static web app headlessly (uses system chromium)"
           }
         ],
         "smoke_tests": [
           {
-            "command": "curl -s http://127.0.0.1:18080/",
-            "expected_signal": "IT Tools - Handy online tools for developers",
+            "command": "cd /home/sbx/work && python3 check.py regex-tester Matches '0=(\\w+)@(\\w+)\\.com' '1=mail alice@example.com and bob@test.com now'",
+            "expected_signal": "\"2\" = example [11 - 18]",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "<title>IT Tools - Handy online tools for developers</title>",
+            "observed_excerpt": "\"2\" = example [11 - 18]",
             "setup": [
               {
-                "command": "cd /home/sbx/work/dist && python3 -m http.server 18080",
+                "command": "cd /home/sbx/work && python3 -m http.server 8080 --directory dist",
                 "background": true,
-                "port": 18080
+                "port": 8080
+              },
+              {
+                "command": "cd /home/sbx/work && cat > check.py <<'EOF'\nimport sys\nfrom playwright.sync_api import sync_playwright\npath, heading = sys.argv[1], sys.argv[2]\nfills = [a.split(\"=\", 1) for a in sys.argv[3:]]\nwith sync_playwright() as p:\n    b = p.chromium.launch(executable_path=\"/usr/bin/chromium\")\n    pg = b.new_page()\n    pg.goto(\"http://127.0.0.1:8080/\")\n    pg.wait_for_timeout(2000)\n    pg.evaluate(\"p=>{history.pushState({},'',p);dispatchEvent(new PopStateEvent('popstate'))}\", \"/\" + path)\n    pg.wait_for_timeout(2500)\n    tas = pg.query_selector_all(\"textarea\")\n    for i, txt in fills:\n        tas[int(i)].fill(txt.encode().decode(\"unicode_escape\"))\n    pg.wait_for_timeout(1500)\n    print(\"== TOOL:\", pg.title())\n    for i, el in enumerate(pg.query_selector_all(\"textarea\")):\n        print(\"-- textarea\", i, \":\", el.input_value())\n    for el in pg.query_selector_all(\"pre\"):\n        print(\"-- output:\", el.inner_text())\n    body = pg.inner_text(\"body\")\n    k = body.find(heading)\n    if k >= 0:\n        print(\"-- section:\", body[k:k + 900])\n    b.close()\nEOF",
+                "background": false,
+                "port": null
               }
             ],
             "offline": true
           },
           {
-            "command": "python3 -c \"import urllib.request; u='http://127.0.0.1:18080/assets/regex-tester-a7c82902.js'; d=urllib.request.urlopen(u).read().decode('utf-8', 'ignore'); assert 'Nothing to repeat at column' in d; print('regex-tester OK: Nothing to repeat at column found')\"",
-            "expected_signal": "regex-tester OK: Nothing to repeat at column found",
+            "command": "cd /home/sbx/work && python3 check.py markdown-to-html Markdown '0=# Hello\\n\\nSome **bold** text and a [link](https://example.org).\\n\\n- one\\n- two'",
+            "expected_signal": "<p>Some <strong>bold</strong> text and a <a href=\"https://example.org\">link</a>.</p>",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "regex-tester OK: Nothing to repeat at column found",
+            "observed_excerpt": "<p>Some <strong>bold</strong> text and a <a href=\"https://example.org\">link</a>.</p>",
             "setup": [
               {
-                "command": "cd /home/sbx/work/dist && python3 -m http.server 18080",
+                "command": "cd /home/sbx/work && python3 -m http.server 8080 --directory dist",
                 "background": true,
-                "port": 18080
+                "port": 8080
+              },
+              {
+                "command": "cd /home/sbx/work && cat > check.py <<'EOF'\nimport sys\nfrom playwright.sync_api import sync_playwright\npath, heading = sys.argv[1], sys.argv[2]\nfills = [a.split(\"=\", 1) for a in sys.argv[3:]]\nwith sync_playwright() as p:\n    b = p.chromium.launch(executable_path=\"/usr/bin/chromium\")\n    pg = b.new_page()\n    pg.goto(\"http://127.0.0.1:8080/\")\n    pg.wait_for_timeout(2000)\n    pg.evaluate(\"p=>{history.pushState({},'',p);dispatchEvent(new PopStateEvent('popstate'))}\", \"/\" + path)\n    pg.wait_for_timeout(2500)\n    tas = pg.query_selector_all(\"textarea\")\n    for i, txt in fills:\n        tas[int(i)].fill(txt.encode().decode(\"unicode_escape\"))\n    pg.wait_for_timeout(1500)\n    print(\"== TOOL:\", pg.title())\n    for i, el in enumerate(pg.query_selector_all(\"textarea\")):\n        print(\"-- textarea\", i, \":\", el.input_value())\n    for el in pg.query_selector_all(\"pre\"):\n        print(\"-- output:\", el.inner_text())\n    body = pg.inner_text(\"body\")\n    k = body.find(heading)\n    if k >= 0:\n        print(\"-- section:\", body[k:k + 900])\n    b.close()\nEOF",
+                "background": false,
+                "port": null
               }
             ],
             "offline": true
           },
           {
-            "command": "python3 -c \"import urllib.request; u='http://127.0.0.1:18080/assets/markdown-to-html-97dad471.js'; d=urllib.request.urlopen(u).read().decode('utf-8', 'ignore'); assert 'TextareaCopyable' in d; print('markdown-to-html OK: TextareaCopyable found')\"",
-            "expected_signal": "markdown-to-html OK: TextareaCopyable found",
+            "command": "cd /home/sbx/work && python3 check.py json-to-xml XML '0={\"book\":{\"title\":\"Dune\",\"year\":1965}}' && python3 check.py xml-to-json JSON '0=<book><title>Dune</title><year>1965</year></book>'",
+            "expected_signal": "<book><title>Dune</title><year>1965</year></book>",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "markdown-to-html OK: TextareaCopyable found",
+            "observed_excerpt": "-- output: <book><title>Dune</title><year>1965</year></book>",
             "setup": [
               {
-                "command": "cd /home/sbx/work/dist && python3 -m http.server 18080",
+                "command": "cd /home/sbx/work && python3 -m http.server 8080 --directory dist",
                 "background": true,
-                "port": 18080
+                "port": 8080
+              },
+              {
+                "command": "cd /home/sbx/work && cat > check.py <<'EOF'\nimport sys\nfrom playwright.sync_api import sync_playwright\npath, heading = sys.argv[1], sys.argv[2]\nfills = [a.split(\"=\", 1) for a in sys.argv[3:]]\nwith sync_playwright() as p:\n    b = p.chromium.launch(executable_path=\"/usr/bin/chromium\")\n    pg = b.new_page()\n    pg.goto(\"http://127.0.0.1:8080/\")\n    pg.wait_for_timeout(2000)\n    pg.evaluate(\"p=>{history.pushState({},'',p);dispatchEvent(new PopStateEvent('popstate'))}\", \"/\" + path)\n    pg.wait_for_timeout(2500)\n    tas = pg.query_selector_all(\"textarea\")\n    for i, txt in fills:\n        tas[int(i)].fill(txt.encode().decode(\"unicode_escape\"))\n    pg.wait_for_timeout(1500)\n    print(\"== TOOL:\", pg.title())\n    for i, el in enumerate(pg.query_selector_all(\"textarea\")):\n        print(\"-- textarea\", i, \":\", el.input_value())\n    for el in pg.query_selector_all(\"pre\"):\n        print(\"-- output:\", el.inner_text())\n    body = pg.inner_text(\"body\")\n    k = body.find(heading)\n    if k >= 0:\n        print(\"-- section:\", body[k:k + 900])\n    b.close()\nEOF",
+                "background": false,
+                "port": null
               }
             ],
             "offline": true
           },
           {
-            "command": "python3 -c \"import urllib.request; u='http://127.0.0.1:18080/assets/json-to-xml-7d85a465.js'; d=urllib.request.urlopen(u).read().decode('utf-8', 'ignore'); assert 'Converted XML' in d; print('json-to-xml OK: Converted XML found')\"",
-            "expected_signal": "json-to-xml OK: Converted XML found",
+            "command": "cd /home/sbx/work && python3 check.py email-normalizer Normalized '0=John.Doe+news@Gmail.com\\nJane+tag@Example.ORG'",
+            "expected_signal": "johndoe@gmail.com",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "json-to-xml OK: Converted XML found",
+            "observed_excerpt": "-- textarea 1 : johndoe@gmail.com",
             "setup": [
               {
-                "command": "cd /home/sbx/work/dist && python3 -m http.server 18080",
+                "command": "cd /home/sbx/work && python3 -m http.server 8080 --directory dist",
                 "background": true,
-                "port": 18080
-              }
-            ],
-            "offline": true
-          },
-          {
-            "command": "python3 -c \"import urllib.request; u='http://127.0.0.1:18080/assets/email-normalizer-047cbf9f.js'; d=urllib.request.urlopen(u).read().decode('utf-8', 'ignore'); assert 'Normalized emails' in d; print('email-normalizer OK: Normalized emails found')\"",
-            "expected_signal": "email-normalizer OK: Normalized emails found",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "email-normalizer OK: Normalized emails found",
-            "setup": [
+                "port": 8080
+              },
               {
-                "command": "cd /home/sbx/work/dist && python3 -m http.server 18080",
-                "background": true,
-                "port": 18080
+                "command": "cd /home/sbx/work && cat > check.py <<'EOF'\nimport sys\nfrom playwright.sync_api import sync_playwright\npath, heading = sys.argv[1], sys.argv[2]\nfills = [a.split(\"=\", 1) for a in sys.argv[3:]]\nwith sync_playwright() as p:\n    b = p.chromium.launch(executable_path=\"/usr/bin/chromium\")\n    pg = b.new_page()\n    pg.goto(\"http://127.0.0.1:8080/\")\n    pg.wait_for_timeout(2000)\n    pg.evaluate(\"p=>{history.pushState({},'',p);dispatchEvent(new PopStateEvent('popstate'))}\", \"/\" + path)\n    pg.wait_for_timeout(2500)\n    tas = pg.query_selector_all(\"textarea\")\n    for i, txt in fills:\n        tas[int(i)].fill(txt.encode().decode(\"unicode_escape\"))\n    pg.wait_for_timeout(1500)\n    print(\"== TOOL:\", pg.title())\n    for i, el in enumerate(pg.query_selector_all(\"textarea\")):\n        print(\"-- textarea\", i, \":\", el.input_value())\n    for el in pg.query_selector_all(\"pre\"):\n        print(\"-- output:\", el.inner_text())\n    body = pg.inner_text(\"body\")\n    k = body.find(heading)\n    if k >= 0:\n        print(\"-- section:\", body[k:k + 900])\n    b.close()\nEOF",
+                "background": false,
+                "port": null
               }
             ],
             "offline": true
@@ -227,69 +242,89 @@
         ],
         "pitfalls": [
           {
-            "readme_said": "self-host only via docker run corentinth/it-tools",
-            "actually_needed": "download prebuilt release zip from GitHub releases and unzip, then serve dist/ with python3 -m http.server",
-            "kind": "readme_wrong"
+            "readme_said": "Self host with docker run ... -p 8080:80 corentinth/it-tools:latest",
+            "actually_needed": "No Docker here: the release zip's dist/ served by a static server (python3 -m http.server 8080 --directory dist) works, but deep links like /regex-tester return 404 without SPA fallback; navigate from / (client-side routing) or use a server with index.html fallback",
+            "kind": "note"
           },
           {
-            "readme_said": "no version flag documented (web app)",
-            "actually_needed": "no CLI --version/--help; verification is HTTP GET of / returning the SPA index title",
-            "kind": "note"
+            "readme_said": "(nothing; it is a browser app)",
+            "actually_needed": "Exercising tools headlessly needed a browser; Playwright's bundled headless shell lacked libnspr4.so, so the system chromium package was used via executable_path",
+            "kind": "sandbox"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show the IT Tools homepage title and both tool asset checks printing OK.",
-          "model": "muse-spark-1.3"
+          "observed": "All three tools produced the expected results: the regex tester found both matches with captures, markdown rendered to the expected HTML, and JSON/XML conversions succeeded (the DeprecationWarning comes from the harness script, not the tool).",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": null,
+          "trace_path": "runs/verify/verify-it-tools-20261216-060313-3685/report.json",
           "log_path": null,
-          "screenshot_paths": [],
+          "screenshot_paths": [
+            "runs/verify/verify-it-tools-20261216-060313-3685/check-1-cmd10.judged.png",
+            "runs/verify/verify-it-tools-20261216-060313-3685/check-3-cmd12.judged.png"
+          ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.19422,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.268892,
         "features": [
           {
             "feature": "test regex patterns with cheatsheet",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              0
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only confirms the JS bundle contains an error string, not an actual regex test result."
+            "note": null
           },
           {
             "feature": "convert Markdown to HTML",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              1
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only confirms the JS bundle contains TextareaCopyable, not a Markdown-to-HTML conversion."
+            "note": null
           },
           {
             "feature": "convert between JSON and XML",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              2
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only confirms the JS bundle contains Converted XML text, not an actual JSON-to-XML conversion."
+            "note": null
           },
           {
             "feature": "normalize email addresses",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              3
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only confirms the JS bundle contains Normalized emails text, not an actual normalized email."
+            "note": null
+          }
+        ],
+        "grants": [
+          {
+            "kind": "system_package",
+            "name": "chromium",
+            "tier": 2,
+            "requested_by": "agent",
+            "shown_in_guide": true
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-04T21:20:41.703427+08:00",
+    "last_passed_at": "2026-12-16T06:10:30.299435+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-02-02T21:20:41.703427+08:00"
+    "reverify_due_at": "2027-03-16T06:10:30.299435+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -925,11 +960,11 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:10:30+08:00",
     "quality": {
-      "total": 55.5,
-      "raw_total": 55.5,
-      "confidence": 0.59,
+      "total": 65.4,
+      "raw_total": 65.4,
+      "confidence": 0.77,
       "cap": null,
       "cap_reason": null,
       "components": {
@@ -958,7 +993,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -985,8 +1020,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 7.88,
-      "blocked_by": "function_coverage"
+      "value": 9.29
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -1542,5 +1576,5 @@
     }
   ],
   "first_seen_at": "2026-11-04T13:05:09+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:10:30.304124+08:00"
 }

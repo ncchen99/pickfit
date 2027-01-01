@@ -88,20 +88,20 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-callmux-20261101-154322-7221",
+      "run_id": "verify-callmux-20261216-055901-d9d5",
       "method": "npm",
       "steps": [
         {
-          "command": "npm install -g callmux",
-          "purpose": "install callmux globally via npm"
+          "command": "npm install -g callmux @modelcontextprotocol/server-filesystem && mkdir -p /tmp/fsdata && printf 'alpha line\\n' > /tmp/fsdata/a.txt && printf 'beta line\\n' > /tmp/fsdata/b.txt",
+          "purpose": "npm install -g callmux plus @modelcontextprotocol/server-filesystem as a no-account downstream server, and write two sample text files in /tmp/fsdata"
         }
       ],
       "manual_steps": [],
       "check": {
-        "command": "callmux --help",
-        "expected_signal": "callmux_parallel"
+        "command": "bash /tmp/cm/reload.sh",
+        "expected_signal": "tool: extra__read_text_file"
       },
-      "first_task": "callmux instructions --profile codex --mode meta-only"
+      "first_task": "bash /tmp/cm/reload.sh"
     },
     "windows": null
   },
@@ -120,48 +120,30 @@
   "verification": {
     "level": "service",
     "unverified_reason": null,
-    "checked_at": "2026-11-01T15:47:37.700456+08:00",
+    "checked_at": "2026-12-16T06:03:13.695468+08:00",
     "runs": [
       {
-        "id": "verify-callmux-20261101-154322-7221",
+        "id": "verify-callmux-20261216-055901-d9d5",
         "level": "service",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:f56cd5b7aa53",
-        "checked_at": "2026-11-01T15:47:37.700456+08:00",
-        "tool_version": "0.25.0",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:03:13.695468+08:00",
+        "tool_version": "0.29.0",
         "install_method": "npm",
         "replayed": true,
         "steps": [
           {
-            "command": "npm install -g callmux",
-            "purpose": "install callmux globally via npm"
+            "command": "npm install -g callmux @modelcontextprotocol/server-filesystem && mkdir -p /tmp/fsdata && printf 'alpha line\\n' > /tmp/fsdata/a.txt && printf 'beta line\\n' > /tmp/fsdata/b.txt",
+            "purpose": "npm install -g callmux plus @modelcontextprotocol/server-filesystem as a no-account downstream server, and write two sample text files in /tmp/fsdata"
           }
         ],
         "smoke_tests": [
           {
-            "command": "callmux --help",
-            "expected_signal": "callmux_parallel",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "Sugar for callmux_parallel: fan out N tool calls",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "callmux instructions --profile codex --mode meta-only",
-            "expected_signal": "callmux Agent Instructions",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "# callmux Agent Instructions",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "python3 ~/.pickfit/mcp_probe.py -- callmux -- npx -y @modelcontextprotocol/server-filesystem /tmp",
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 -- callmux -- mcp-server-filesystem /tmp/fsdata",
             "expected_signal": "handshake: ok",
             "exit_code": 0,
             "passed": true,
@@ -170,14 +152,32 @@
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call callmux_parallel --args '{\"calls\":[{\"tool\":\"list_directory\",\"arguments\":{\"path\":\"/tmp/callmux_test\"}},{\"tool\":\"get_file_info\",\"arguments\":{\"path\":\"/tmp/callmux_test/a.txt\"}}]}' -- callmux -- npx -y @modelcontextprotocol/server-filesystem /tmp",
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call callmux_parallel --args '{\"calls\":[{\"tool\":\"read_text_file\",\"arguments\":{\"path\":\"/tmp/fsdata/a.txt\"}},{\"tool\":\"read_text_file\",\"arguments\":{\"path\":\"/tmp/fsdata/b.txt\"}}]}' -- callmux -- mcp-server-filesystem /tmp/fsdata",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=callmux_parallel content=text text_chars=1657",
+            "observed_excerpt": "tools/call: ok tool=callmux_parallel content=text text_chars=903",
+            "setup": [],
+            "offline": true
+          },
+          {
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call callmux_batch --args '{\"tool\":\"get_file_info\",\"items\":[{\"path\":\"/tmp/fsdata/a.txt\"},{\"path\":\"/tmp/fsdata/b.txt\"}]}' -- callmux -- mcp-server-filesystem /tmp/fsdata",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=callmux_batch content=text text_chars=2098",
+            "setup": [],
+            "offline": true
+          },
+          {
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call callmux_pipeline --args '{\"steps\":[{\"tool\":\"read_text_file\",\"arguments\":{\"path\":\"/tmp/fsdata/pointer.txt\"}},{\"tool\":\"read_text_file\",\"inputMapping\":{\"path\":\"$text\"}}]}' -- callmux -- mcp-server-filesystem /tmp/fsdata",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=callmux_pipeline content=text text_chars=946",
             "setup": [
               {
-                "command": "mkdir -p /tmp/callmux_test && echo \"hello\" > /tmp/callmux_test/a.txt && echo \"world\" > /tmp/callmux_test/b.txt && ls -l /tmp/callmux_test",
+                "command": "printf '/tmp/fsdata/b.txt' > /tmp/fsdata/pointer.txt",
                 "background": false,
                 "port": null
               }
@@ -185,85 +185,108 @@
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call callmux_batch --args '{\"tool\":\"get_file_info\",\"items\":[{\"path\":\"/tmp/callmux_test/a.txt\"},{\"path\":\"/tmp/callmux_test/b.txt\"}]}' -- callmux -- npx -y @modelcontextprotocol/server-filesystem /tmp",
-            "expected_signal": "tools/call: ok",
+            "command": "bash /tmp/cm/reload.sh",
+            "expected_signal": "tool: extra__read_text_file",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=callmux_batch content=text text_chars=1712",
+            "observed_excerpt": "tool: extra__read_text_file args=path*,tail,head",
             "setup": [
               {
-                "command": "mkdir -p /tmp/callmux_test && echo \"hello\" > /tmp/callmux_test/a.txt && echo \"world\" > /tmp/callmux_test/b.txt && ls -l /tmp/callmux_test",
+                "command": "mkdir -p /tmp/cm && cat > /tmp/cm/one.json <<'EOF'\n{\"servers\":{\"fs\":{\"command\":\"mcp-server-filesystem\",\"args\":[\"/tmp/fsdata\"]}}}\nEOF\ncat > /tmp/cm/two.json <<'EOF'\n{\"servers\":{\"fs\":{\"command\":\"mcp-server-filesystem\",\"args\":[\"/tmp/fsdata\"]},\"extra\":{\"command\":\"mcp-server-filesystem\",\"args\":[\"/tmp/fsdata\"]}}}\nEOF\ncp /tmp/cm/one.json /tmp/cm/config.json && cat > /tmp/cm/reload.sh <<'EOF'\nset -e\nP=\"python3 /home/sbx/.pickfit/mcp_probe.py --timeout 60 --url http://127.0.0.1:4860/mcp\"\necho \"== before reload\"; $P | grep -E 'tools/list|extra__read_text|handshake'\ncp /tmp/cm/two.json /tmp/cm/config.json; sleep 8\necho \"== after editing config (listener not restarted)\"; $P | grep -E 'tools/list|extra__read_text|handshake'\nEOF",
                 "background": false,
                 "port": null
+              },
+              {
+                "command": "CALLMUX_CONFIG=/tmp/cm/config.json callmux --listen 4860",
+                "background": true,
+                "port": 4860
               }
             ],
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call callmux_pipeline --args '{\"steps\":[{\"tool\":\"list_directory\",\"arguments\":{\"path\":\"/tmp/callmux_test\"}},{\"tool\":\"get_file_info\",\"arguments\":{\"path\":\"/tmp/callmux_test/a.txt\"}}]}' -- callmux -- npx -y @modelcontextprotocol/server-filesystem /tmp",
+            "command": "cp /tmp/cm/two.json /tmp/cm/config.json && sleep 8 && python3 ~/.pickfit/mcp_probe.py --timeout 60 --url http://127.0.0.1:4860/mcp --call extra__read_text_file --args '{\"path\":\"/tmp/fsdata/a.txt\"}'",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=callmux_pipeline content=text text_chars=761",
+            "observed_excerpt": "tools/call: ok tool=extra__read_text_file content=text text_chars=11",
             "setup": [
               {
-                "command": "mkdir -p /tmp/callmux_test && echo \"hello\" > /tmp/callmux_test/a.txt && echo \"world\" > /tmp/callmux_test/b.txt && ls -l /tmp/callmux_test",
+                "command": "mkdir -p /tmp/cm && cat > /tmp/cm/one.json <<'EOF'\n{\"servers\":{\"fs\":{\"command\":\"mcp-server-filesystem\",\"args\":[\"/tmp/fsdata\"]}}}\nEOF\ncat > /tmp/cm/two.json <<'EOF'\n{\"servers\":{\"fs\":{\"command\":\"mcp-server-filesystem\",\"args\":[\"/tmp/fsdata\"]},\"extra\":{\"command\":\"mcp-server-filesystem\",\"args\":[\"/tmp/fsdata\"]}}}\nEOF\ncp /tmp/cm/one.json /tmp/cm/config.json && cat > /tmp/cm/reload.sh <<'EOF'\nset -e\nP=\"python3 /home/sbx/.pickfit/mcp_probe.py --timeout 60 --url http://127.0.0.1:4860/mcp\"\necho \"== before reload\"; $P | grep -E 'tools/list|extra__read_text|handshake'\ncp /tmp/cm/two.json /tmp/cm/config.json; sleep 8\necho \"== after editing config (listener not restarted)\"; $P | grep -E 'tools/list|extra__read_text|handshake'\nEOF",
                 "background": false,
                 "port": null
-              }
-            ],
-            "offline": true
-          },
-          {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call callmux_status --args '{}' -- callmux -- npx -y @modelcontextprotocol/server-filesystem /tmp",
-            "expected_signal": "tools/call: ok",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "tools/call: ok tool=callmux_status content=text text_chars=2277",
-            "setup": [
+              },
               {
-                "command": "mkdir -p /tmp/callmux_test && echo \"hello\" > /tmp/callmux_test/a.txt && echo \"world\" > /tmp/callmux_test/b.txt && ls -l /tmp/callmux_test",
-                "background": false,
-                "port": null
+                "command": "CALLMUX_CONFIG=/tmp/cm/config.json callmux --listen 4860",
+                "background": true,
+                "port": 4860
               }
             ],
             "offline": true
           }
         ],
-        "pitfalls": [],
+        "pitfalls": [
+          {
+            "readme_said": "npx -y callmux -- npx -y @modelcontextprotocol/server-github",
+            "actually_needed": "The GitHub example needs a GITHUB_TOKEN. I used @modelcontextprotocol/server-filesystem, which needs no account, as the downstream server (callmux -- mcp-server-filesystem /tmp/fsdata). I installed it globally so the check also runs offline.",
+            "kind": "note"
+          },
+          {
+            "readme_said": "callmux_pipeline: chain tools where each step feeds into the next (mapping syntax not shown in README)",
+            "actually_needed": "Each step takes inputMapping of the form {\"arg\": \"$text\" | \"$json\" | \"$json.field.path\"}. I found this syntax in the package's tool schema, not in the README.",
+            "kind": "note"
+          },
+          {
+            "readme_said": "Shared listeners hot-reload config-file changes",
+            "actually_needed": "The listener reads its config from $CALLMUX_CONFIG or ~/.config/callmux/config.json and watches that file. It logs 'Watching config for hot reload'.",
+            "kind": "note"
+          }
+        ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show Agent Instructions header, successful MCP handshake with 11 tools, and help listing meta-tools including callmux_parallel.",
-          "model": "muse-spark-1.3"
+          "observed": "All three checks exit 0: the MCP handshake lists 25 tools, and the callmux_parallel and callmux_batch calls both return \"status\": \"completed\" with file contents and file info.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-callmux-20261101-154322-7221/report.json",
+          "trace_path": "runs/verify/verify-callmux-20261216-055901-d9d5/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-callmux-20261101-154322-7221/check-1-cmd10.judged.png",
-            "runs/verify/verify-callmux-20261101-154322-7221/check-2-cmd3.judged.png",
-            "runs/verify/verify-callmux-20261101-154322-7221/check-3-cmd9.judged.png"
+            "runs/verify/verify-callmux-20261216-055901-d9d5/check-1-cmd2.judged.png",
+            "runs/verify/verify-callmux-20261216-055901-d9d5/check-2-cmd3.judged.png",
+            "runs/verify/verify-callmux-20261216-055901-d9d5/check-3-cmd4.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "meta-models/muse-spark-open-1026",
-        "cost_usd": 0.088566,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.519873,
         "mcp": {
           "transport": "stdio",
           "launch": [
             "callmux",
             "--",
-            "npx",
-            "-y",
-            "@modelcontextprotocol/server-filesystem",
-            "/tmp"
+            "mcp-server-filesystem",
+            "/tmp/fsdata"
           ],
           "url": null,
           "protocol_version": "2025-11-25",
           "server_name": "callmux",
-          "server_version": "0.25.0",
+          "server_version": "0.29.0",
           "tools": [
+            "read_file",
+            "read_text_file",
+            "read_media_file",
+            "read_multiple_files",
+            "write_file",
+            "edit_file",
+            "create_directory",
+            "list_directory",
+            "list_directory_with_sizes",
+            "directory_tree",
+            "move_file",
+            "search_files",
+            "get_file_info",
+            "list_allowed_directories",
             "callmux_parallel",
             "callmux_batch",
             "callmux_pipeline",
@@ -276,34 +299,46 @@
             "callmux_cache_clear",
             "callmux_status"
           ],
-          "tool_count": 11,
+          "tool_count": 25,
           "called_tool": "callmux_parallel",
-          "offline": true
+          "offline": true,
+          "description_flags": [],
+          "tool_annotations": {
+            "read_only": 10,
+            "destructive": 3,
+            "open_world": 0
+          }
         },
         "features": [
           {
             "feature": "execute tool calls in parallel",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              1
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows status partial with error content, not successful concurrent results."
+            "note": null
           },
           {
             "feature": "batch same tool over many items",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              2
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows status partial with tool_not_found error, not bulk success."
+            "note": null
           },
           {
             "feature": "chain tools into pipelines",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              3
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows status failed at step 0 with tool_not_found error."
+            "note": null
           },
           {
             "feature": "hot-reload MCP servers without restarting agent",
@@ -311,14 +346,14 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows degraded status with connect timed out, not a hot-reload."
+            "note": "its check passed, but the output does not show it: The extra__ tools exist and work after the config swap, but there is no before-state showing they were absent and the server kept running, so the reload itself is not demonstrated."
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-01T15:47:37.700456+08:00",
+    "last_passed_at": "2026-12-16T06:03:13.695468+08:00",
     "reverify_cycle_days": 30,
-    "reverify_due_at": "2026-12-01T15:47:37.700456+08:00"
+    "reverify_due_at": "2027-01-15T06:03:13.695468+08:00"
   },
   "mcp": {
     "transports": [
@@ -408,11 +443,11 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:03:13+08:00",
     "quality": {
-      "total": 84.6,
-      "raw_total": 84.6,
-      "confidence": 0.51,
+      "total": 88.4,
+      "raw_total": 88.4,
+      "confidence": 0.68,
       "cap": null,
       "cap_reason": null,
       "components": {
@@ -441,7 +476,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -469,9 +504,8 @@
       ]
     },
     "treasure": {
-      "is_treasure": false,
-      "value": 46.61,
-      "blocked_by": "function_coverage"
+      "is_treasure": true,
+      "value": 48.71
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -1262,5 +1296,5 @@
     }
   ],
   "first_seen_at": "2026-10-31T00:18:42+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:03:13.699124+08:00"
 }

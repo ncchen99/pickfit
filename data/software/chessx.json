@@ -87,21 +87,26 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-chessx-20261102-004447-0182",
+      "run_id": "verify-chessx-20261216-062852-0251",
       "method": "other",
       "steps": [
         {
           "command": "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
-          "purpose": "Add Flathub remote for user"
+          "purpose": "add flathub remote (user)"
         },
         {
-          "command": "flatpak install --user -y flathub net.sourceforge.Chessx",
-          "purpose": "Install ChessX from Flathub"
+          "command": "dbus-daemon --session --address=unix:path=/tmp/sysbus --fork && DBUS_SYSTEM_BUS_ADDRESS=unix:path=/tmp/sysbus flatpak install --user -y --noninteractive flathub net.sourceforge.Chessx",
+          "purpose": "start a stand-in D-Bus at /tmp/sysbus and install net.sourceforge.Chessx with DBUS_SYSTEM_BUS_ADDRESS pointing to it"
         }
       ],
-      "manual_steps": [],
-      "check": null,
-      "first_task": "flatpak run net.sourceforge.Chessx"
+      "manual_steps": [
+        "sudo apt-get install -y flatpak"
+      ],
+      "check": {
+        "command": "flatpak info --user net.sourceforge.Chessx && QT_QPA_PLATFORM=offscreen timeout 30 flatpak run --env=QT_QPA_PLATFORM=offscreen net.sourceforge.Chessx --help",
+        "expected_signal": "Usage: chessx [options]"
+      },
+      "first_task": "timeout 60 flatpak run --filesystem=/home/sbx/work --env=QT_QPA_PLATFORM=offscreen net.sourceforge.Chessx --ec -i /home/sbx/work/in.pgn -o /home/sbx/work/out.pgn -x && cat /home/sbx/work/out.pgn"
     },
     "windows": null
   },
@@ -116,105 +121,141 @@
   "verification": {
     "level": "install",
     "unverified_reason": null,
-    "checked_at": "2026-11-02T00:47:39.949068+08:00",
+    "checked_at": "2026-12-16T06:34:16.478866+08:00",
     "runs": [
       {
-        "id": "verify-chessx-20261102-004447-0182",
+        "id": "verify-chessx-20261216-062852-0251",
         "level": "install",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx-gui:242bd3411e2e",
-        "checked_at": "2026-11-02T00:47:39.949068+08:00",
-        "tool_version": null,
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:34:16.478866+08:00",
+        "tool_version": "1.6.10",
         "install_method": "other",
         "replayed": true,
         "steps": [
           {
             "command": "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
-            "purpose": "Add Flathub remote for user"
+            "purpose": "add flathub remote (user)"
           },
           {
-            "command": "flatpak install --user -y flathub net.sourceforge.Chessx",
-            "purpose": "Install ChessX from Flathub"
+            "command": "dbus-daemon --session --address=unix:path=/tmp/sysbus --fork && DBUS_SYSTEM_BUS_ADDRESS=unix:path=/tmp/sysbus flatpak install --user -y --noninteractive flathub net.sourceforge.Chessx",
+            "purpose": "start a stand-in D-Bus at /tmp/sysbus and install net.sourceforge.Chessx with DBUS_SYSTEM_BUS_ADDRESS pointing to it"
           }
         ],
         "smoke_tests": [
           {
-            "command": "flatpak run net.sourceforge.Chessx",
-            "expected_signal": "gui tier: window",
+            "command": "flatpak info --user net.sourceforge.Chessx && QT_QPA_PLATFORM=offscreen timeout 30 flatpak run --env=QT_QPA_PLATFORM=offscreen net.sourceforge.Chessx --help",
+            "expected_signal": "Usage: chessx [options]",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "gui tier: window (a window of the app's own process is shown)",
+            "observed_excerpt": "Usage: chessx [options]",
             "setup": [],
+            "offline": true
+          },
+          {
+            "command": "timeout 60 flatpak run --filesystem=/home/sbx/work --env=QT_QPA_PLATFORM=offscreen net.sourceforge.Chessx --ec -i /home/sbx/work/in.pgn -o /home/sbx/work/out.pgn -x && cat /home/sbx/work/out.pgn",
+            "expected_signal": "[ECO \"C78\"]",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "[ECO \"C78\"]",
+            "setup": [
+              {
+                "command": "cat > /home/sbx/work/in.pgn <<'EOF'\n[Event \"Test Match\"]\n[Site \"Sandbox\"]\n[Date \"2024.01.01\"]\n[Round \"1\"]\n[White \"Alpha\"]\n[Black \"Beta\"]\n[Result \"1-0\"]\n\n1. e4 e5 (1... c5 2. Nf3) 2. Nf3 {main line} Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O 1-0\n\nEOF",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           }
         ],
-        "pitfalls": [],
+        "pitfalls": [
+          {
+            "readme_said": "flatpak install flathub net.sourceforge.Chessx",
+            "actually_needed": "flatpak itself had to be installed (pickfit installed the system package), and the flathub remote added with flatpak remote-add --user",
+            "kind": "sandbox"
+          },
+          {
+            "readme_said": "flatpak install flathub net.sourceforge.Chessx",
+            "actually_needed": "The install failed with 'Could not connect: No such file or directory' during the parental-controls check because the box has no system D-Bus. It worked after starting a private dbus-daemon and setting DBUS_SYSTEM_BUS_ADDRESS to it",
+            "kind": "sandbox"
+          },
+          {
+            "readme_said": "flatpak run net.sourceforge.Chessx (GUI)",
+            "actually_needed": "The app also has a headless 'test interface' (-i input -o output -x, plus --ec/--rv/--rc). Running it headless needs --env=QT_QPA_PLATFORM=offscreen and --filesystem access to the PGN directory",
+            "kind": "note"
+          }
+        ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "ChessX main window fully drawn with help pane, starting-position chessboard, and database list.",
-          "model": "muse-spark-1.3"
+          "observed": "Check 1 classified the game and wrote [ECO \"C78\"] to the output PGN, with only a harmless template warning; check 2 showed flatpak info and the usage help.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-chessx-20261102-004447-0182/report.json",
+          "trace_path": "runs/verify/verify-chessx-20261216-062852-0251/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-chessx-20261102-004447-0182/replay-4-1.app.judged.png"
+            "runs/verify/verify-chessx-20261216-062852-0251/check-1-cmd10.judged.png",
+            "runs/verify/verify-chessx-20261216-062852-0251/check-2-cmd8.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.030246,
-        "gui": {
-          "tier": "ui_rendered",
-          "screen": "main_ui",
-          "command": "flatpak run net.sourceforge.Chessx",
-          "window_title": "♖ • ChessX • Clipboard",
-          "display": "Xvfb 1280x800x24, no window manager, no GPU"
-        },
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.17783,
         "features": [
           {
             "feature": "load and save PGN files",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "other",
+            "status": "checked",
+            "smoke_tests": [
+              1
+            ],
+            "reason": null,
             "failure": null,
-            "note": "install-only run"
+            "note": null
           },
           {
             "feature": "browse chess games including variations",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "other",
+            "reason": "needs_display",
             "failure": null,
-            "note": "install-only run"
+            "note": "Browsing games and variations happens in the Qt GUI; the request for a display was refused"
           },
           {
             "feature": "analyze positions using UCI engines",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "other",
+            "reason": "needs_display",
             "failure": null,
-            "note": "install-only run"
+            "note": "Engine analysis runs from the GUI (and would also need a UCI engine); the request for a display was refused"
           },
           {
             "feature": "search databases for text or positions",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "other",
+            "reason": "needs_display",
             "failure": null,
-            "note": "install-only run"
+            "note": "Text and position search are GUI dialogs; the request for a display was refused"
+          }
+        ],
+        "grants": [
+          {
+            "kind": "system_package",
+            "name": "flatpak",
+            "tier": 2,
+            "requested_by": "agent",
+            "shown_in_guide": true
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-02T00:47:39.949068+08:00",
+    "last_passed_at": "2026-12-16T06:34:16.478866+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-01-31T00:47:39.949068+08:00"
+    "reverify_due_at": "2027-03-16T06:34:16.478866+08:00"
   },
   "visual_check": {
     "version": "comfort.v1",
@@ -440,12 +481,12 @@
     }
   },
   "scores": {
-    "formula_version": "b3.v8+visual.v1",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "formula_version": "b3.v8",
+    "computed_at": "2026-12-16T06:34:16+08:00",
     "quality": {
-      "total": 56.3,
-      "raw_total": 59.3,
-      "confidence": 0.51,
+      "total": 69.5,
+      "raw_total": 69.5,
+      "confidence": 0.68,
       "cap": null,
       "cap_reason": null,
       "components": {
@@ -474,7 +515,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -483,11 +524,6 @@
         "basis": "assessment",
         "effect": "none",
         "deduction": 0.0
-      },
-      "visual": {
-        "factor": 0.95,
-        "before": 59.3,
-        "defects": 4
       }
     },
     "popularity": {
@@ -506,8 +542,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 21.9,
-      "blocked_by": "function_coverage"
+      "value": 27.04
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -579,6 +614,13 @@
       }
     },
     "history": [
+      {
+        "formula_version": "b3.v8+visual.v1",
+        "computed_at": "2026-11-22T23:02:15+08:00",
+        "quality": 56.3,
+        "popularity": 61.1,
+        "is_treasure": false
+      },
       {
         "formula_version": "b3.v7+visual.v1",
         "computed_at": "2026-11-22T19:53:21+08:00",
@@ -827,5 +869,5 @@
     }
   ],
   "first_seen_at": "2026-11-01T16:42:45+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:34:16.483141+08:00"
 }

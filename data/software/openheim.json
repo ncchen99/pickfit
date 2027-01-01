@@ -218,24 +218,24 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-openheim-20261031-023830-93bf",
+      "run_id": "verify-openheim-20261216-102452-c796",
       "method": "binary",
       "steps": [
         {
           "command": "curl -fSL https://github.com/weirdstuff-dev/openheim/releases/download/v0.17.1/openheim-v0.17.1-x86_64-unknown-linux-gnu.tar.gz -o /tmp/openheim.tar.gz",
-          "purpose": "Download prebuilt Linux binary tarball"
+          "purpose": "download v0.17.1 release tarball"
         },
         {
-          "command": "mkdir -p /tmp/openheim-ex && tar -xzf /tmp/openheim.tar.gz -C /tmp/openheim-ex && mkdir -p ~/.local/bin && cp /tmp/openheim-ex/openheim ~/.local/bin/openheim && chmod +x ~/.local/bin/openheim",
-          "purpose": "Extract tarball and install binary to PATH"
+          "command": "mkdir -p /tmp/openheim-ex && tar -xzf /tmp/openheim.tar.gz -C /tmp/openheim-ex && mkdir -p ~/.local/bin && cp /tmp/openheim-ex/openheim ~/.local/bin/openheim && chmod +x ~/.local/bin/openheim && npm install -g @modelcontextprotocol/server-filesystem",
+          "purpose": "extract binary to ~/.local/bin and npm-install the MCP filesystem server used for the F4 check"
         }
       ],
       "manual_steps": [],
       "check": {
-        "command": "openheim --help",
-        "expected_signal": "Usage: openheim"
+        "command": "openheim --help && openheim init",
+        "expected_signal": "Config file created at /home/sbx/.openheim/config.toml"
       },
-      "first_task": "openheim init"
+      "first_task": "curl -sf http://127.0.0.1:1217/api/models"
     },
     "windows": null
   },
@@ -252,126 +252,174 @@
     "url": "https://github.com/weirdstuff-dev/openheim/releases/tag/v0.19.0"
   },
   "verification": {
-    "level": "function",
+    "level": "service",
     "unverified_reason": null,
-    "checked_at": "2026-10-31T02:39:39.497760+08:00",
+    "checked_at": "2026-12-16T10:26:36.358048+08:00",
     "runs": [
       {
-        "id": "verify-openheim-20261031-023830-93bf",
-        "level": "function",
+        "id": "verify-openheim-20261216-102452-c796",
+        "level": "service",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T02:39:39.497760+08:00",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T10:26:36.358048+08:00",
         "tool_version": null,
         "install_method": "binary",
         "replayed": true,
         "steps": [
           {
             "command": "curl -fSL https://github.com/weirdstuff-dev/openheim/releases/download/v0.17.1/openheim-v0.17.1-x86_64-unknown-linux-gnu.tar.gz -o /tmp/openheim.tar.gz",
-            "purpose": "Download prebuilt Linux binary tarball"
+            "purpose": "download v0.17.1 release tarball"
           },
           {
-            "command": "mkdir -p /tmp/openheim-ex && tar -xzf /tmp/openheim.tar.gz -C /tmp/openheim-ex && mkdir -p ~/.local/bin && cp /tmp/openheim-ex/openheim ~/.local/bin/openheim && chmod +x ~/.local/bin/openheim",
-            "purpose": "Extract tarball and install binary to PATH"
+            "command": "mkdir -p /tmp/openheim-ex && tar -xzf /tmp/openheim.tar.gz -C /tmp/openheim-ex && mkdir -p ~/.local/bin && cp /tmp/openheim-ex/openheim ~/.local/bin/openheim && chmod +x ~/.local/bin/openheim && npm install -g @modelcontextprotocol/server-filesystem",
+            "purpose": "extract binary to ~/.local/bin and npm-install the MCP filesystem server used for the F4 check"
           }
         ],
         "smoke_tests": [
           {
-            "command": "openheim --help",
-            "expected_signal": "Usage: openheim",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "Usage: openheim [OPTIONS] [COMMAND]",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "openheim init",
-            "expected_signal": "Config file created at",
+            "command": "openheim --help && openheim init",
+            "expected_signal": "Config file created at /home/sbx/.openheim/config.toml",
             "exit_code": 0,
             "passed": true,
             "observed_excerpt": "Config file created at /home/sbx/.openheim/config.toml",
             "setup": [],
             "offline": true
+          },
+          {
+            "command": "curl -sf http://127.0.0.1:1217/api/models",
+            "expected_signal": "\"providers\":{\"anthropic\"",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "{\"default_provider\":\"ollama\",\"providers\":{\"anthropic\":{\"default_model\":\"claude-sonnet-4-6\",\"models\":[\"claude-sonnet-4-6\"]},\"ollama\":{\"default_model\":\"llama3\",\"models\":[\"llama3\",\"mistral\"]},\"openai\":{\"default_model\":\"gpt-4o\",\"models\":[\"gpt-4o\",\"gpt-4-turbo\"]}}}",
+            "setup": [
+              {
+                "command": "mkdir -p /tmp/mcpdata /home/sbx/work/agent && echo \"hello from mcp\" > /tmp/mcpdata/note.txt && cat > /home/sbx/work/agent/config.toml <<'EOF'\ndefault_provider = \"ollama\"\nmax_iterations = 5\n\n[providers.openai]\napi_base = \"https://api.openai.com/v1\"\ndefault_model = \"gpt-4o\"\nmodels = [\"gpt-4o\", \"gpt-4-turbo\"]\nenv_var = \"OPENAI_API_KEY\"\n\n[providers.anthropic]\napi_base = \"https://api.anthropic.com/v1\"\ndefault_model = \"claude-sonnet-4-6\"\nmodels = [\"claude-sonnet-4-6\"]\nenv_var = \"ANTHROPIC_API_KEY\"\n\n[providers.ollama]\napi_base = \"http://localhost:11434/v1\"\ndefault_model = \"llama3\"\nmodels = [\"llama3\", \"mistral\"]\n\n[mcp_servers.filesystem]\ncommand = \"/home/sbx/.local/bin/mcp-server-filesystem\"\nargs = [\"/tmp/mcpdata\"]\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd /home/sbx/work && openheim --config ./agent/config.toml serve --host 127.0.0.1 --port 1217",
+                "background": true,
+                "port": 1217
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "curl -sf http://127.0.0.1:1217/api/mcp-servers && curl -sf http://127.0.0.1:1217/api/tools -o /tmp/tools.json && grep -o '\"filesystem__[a-z_]*\"' /tmp/tools.json",
+            "expected_signal": "\"filesystem__read_text_file\"",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "\"filesystem__read_text_file\"",
+            "setup": [
+              {
+                "command": "mkdir -p /tmp/mcpdata /home/sbx/work/agent && echo \"hello from mcp\" > /tmp/mcpdata/note.txt && cat > /home/sbx/work/agent/config.toml <<'EOF'\ndefault_provider = \"ollama\"\nmax_iterations = 5\n\n[providers.openai]\napi_base = \"https://api.openai.com/v1\"\ndefault_model = \"gpt-4o\"\nmodels = [\"gpt-4o\", \"gpt-4-turbo\"]\nenv_var = \"OPENAI_API_KEY\"\n\n[providers.anthropic]\napi_base = \"https://api.anthropic.com/v1\"\ndefault_model = \"claude-sonnet-4-6\"\nmodels = [\"claude-sonnet-4-6\"]\nenv_var = \"ANTHROPIC_API_KEY\"\n\n[providers.ollama]\napi_base = \"http://localhost:11434/v1\"\ndefault_model = \"llama3\"\nmodels = [\"llama3\", \"mistral\"]\n\n[mcp_servers.filesystem]\ncommand = \"/home/sbx/.local/bin/mcp-server-filesystem\"\nargs = [\"/tmp/mcpdata\"]\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd /home/sbx/work && openheim --config ./agent/config.toml serve --host 127.0.0.1 --port 1217",
+                "background": true,
+                "port": 1217
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "cd /home/sbx/work && echo '{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":1,\"clientCapabilities\":{}}}' | timeout 10 openheim --config ./agent/config.toml acp",
+            "expected_signal": "\"name\":\"write_file\"",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "{\"jsonrpc\":\"2.0\",\"id\":0,\"result\":{\"protocolVersion\":1,\"agentCapabilities\":{\"loadSession\":true,\"promptCapabilities\":{\"image\":true,\"audio\":false,\"embeddedContext\":false},\"mcpCapabilities\":{\"http\":false,\"sse\":false},\"sessionCapabilities\":{\"list\":{}},\"auth\":{}},\"authMethods\":[],\"agentInfo\":{\"name\":\"ope…",
+            "setup": [
+              {
+                "command": "mkdir -p /tmp/mcpdata /home/sbx/work/agent && echo \"hello from mcp\" > /tmp/mcpdata/note.txt && cat > /home/sbx/work/agent/config.toml <<'EOF'\ndefault_provider = \"ollama\"\nmax_iterations = 5\n\n[providers.openai]\napi_base = \"https://api.openai.com/v1\"\ndefault_model = \"gpt-4o\"\nmodels = [\"gpt-4o\", \"gpt-4-turbo\"]\nenv_var = \"OPENAI_API_KEY\"\n\n[providers.anthropic]\napi_base = \"https://api.anthropic.com/v1\"\ndefault_model = \"claude-sonnet-4-6\"\nmodels = [\"claude-sonnet-4-6\"]\nenv_var = \"ANTHROPIC_API_KEY\"\n\n[providers.ollama]\napi_base = \"http://localhost:11434/v1\"\ndefault_model = \"llama3\"\nmodels = [\"llama3\", \"mistral\"]\n\n[mcp_servers.filesystem]\ncommand = \"/home/sbx/.local/bin/mcp-server-filesystem\"\nargs = [\"/tmp/mcpdata\"]\nEOF",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "cargo install openheim",
-            "actually_needed": "download prebuilt openheim-v0.17.1-x86_64-unknown-linux-gnu.tar.gz from GitHub releases and copy openheim binary to ~/.local/bin",
-            "kind": "sandbox"
-          },
-          {
-            "readme_said": "--version or --help works (assumed --version exists)",
-            "actually_needed": "use openheim --help; openheim --version exits 2 with unexpected argument error",
+            "readme_said": "cargo install openheim (Rust 1.91+)",
+            "actually_needed": "The prebuilt release tarball from GitHub releases works without Rust",
             "kind": "note"
           },
           {
-            "readme_said": "cargo build from source is auditable Rust code",
-            "actually_needed": "installed file is a precompiled binary tarball whose contents cannot be read/audited",
+            "readme_said": "(no version command documented)",
+            "actually_needed": "openheim has no --version flag; it exits 2 with 'unexpected argument'. Use --help",
             "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Both screenshots show successful init config creation and help usage output with no errors.",
-          "model": "muse-spark-1.3"
+          "observed": "Help printed and config created, the models API returned providers including anthropic, and the filesystem MCP server is connected with 14 tools including read_text_file.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-openheim-20261031-023830-93bf/report.json",
+          "trace_path": "runs/verify/verify-openheim-20261216-102452-c796/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-openheim-20261031-023830-93bf/check-1-cmd7.judged.png",
-            "runs/verify/verify-openheim-20261031-023830-93bf/check-2-cmd6.judged.png"
+            "runs/verify/verify-openheim-20261216-102452-c796/check-1-cmd4.judged.png",
+            "runs/verify/verify-openheim-20261216-102452-c796/check-2-cmd7.judged.png",
+            "runs/verify/verify-openheim-20261216-102452-c796/check-3-cmd8.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.087122,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.191995,
         "features": [
           {
             "feature": "run iterative agent loop with tool execution",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "needs_account",
+            "reason": "needs_service",
             "failure": null,
-            "note": "needs LLM API key to run agent loop"
+            "note": "Needs an LLM: no API key here, and the Ollama local service request was refused"
           },
           {
             "feature": "use multiple LLM providers",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "other",
+            "reason": "not_shown",
             "failure": null,
-            "note": "its check passed in the agent's box but is too long for the record"
+            "note": "its check passed, but the output does not show it: The output only lists the configured providers and models; no request is shown going to any provider."
           },
           {
             "feature": "run as TUI, CLI, ACP agent or server",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "other",
+            "status": "checked",
+            "smoke_tests": [
+              0,
+              1,
+              3
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed in the agent's box but is too long for the record"
+            "note": null
           },
           {
             "feature": "connect external MCP servers and expose tools",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "needs_service",
+            "status": "checked",
+            "smoke_tests": [
+              2
+            ],
+            "reason": null,
             "failure": null,
-            "note": "no MCP server configured; connecting one needs outside server"
+            "note": null
           }
         ]
       }
     ],
-    "last_passed_at": "2026-10-31T02:39:39.497760+08:00",
+    "last_passed_at": "2026-12-16T10:26:36.358048+08:00",
     "reverify_cycle_days": 30,
-    "reverify_due_at": "2026-11-30T02:39:39.497760+08:00"
+    "reverify_due_at": "2027-01-15T10:26:36.358048+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -468,16 +516,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T10:26:36+08:00",
     "quality": {
-      "total": 79.6,
-      "raw_total": 79.6,
-      "confidence": 0.59,
+      "total": 80.8,
+      "raw_total": 80.8,
+      "confidence": 0.77,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": 0.85,
+          "score": 0.7,
           "weight": 20.0
         },
         "install_docs": {
@@ -501,7 +549,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -529,9 +577,8 @@
       ]
     },
     "treasure": {
-      "is_treasure": false,
-      "value": 44.26,
-      "blocked_by": "function_coverage"
+      "is_treasure": true,
+      "value": 44.92
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -1151,5 +1198,5 @@
     }
   ],
   "first_seen_at": "2026-10-29T02:29:31+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T10:26:36.363964+08:00"
 }

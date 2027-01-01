@@ -216,24 +216,26 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-shuvarie-20261101-114211-7238",
+      "run_id": "verify-shuvarie-20261216-101916-cc25",
       "method": "binary",
       "steps": [
         {
           "command": "curl -fL -o /tmp/shuvarie2.tar.gz https://github.com/shuvarie/shuvarie/releases/download/v0.5.6/shuvarie-0.5.6-x86_64-unknown-linux-gnu.tar.gz",
-          "purpose": "download prebuilt binary tarball from GitHub releases"
+          "purpose": "download v0.5.6 release tarball"
         },
         {
           "command": "mkdir -p ~/.local/bin && tar xzf /tmp/shuvarie2.tar.gz -C /tmp && cp /tmp/shuvarie-0.5.6/shuvarie ~/.local/bin/shuvarie && chmod +x ~/.local/bin/shuvarie",
-          "purpose": "extract and install shuvarie binary to ~/.local/bin"
+          "purpose": "extract and copy binary to ~/.local/bin"
         }
       ],
-      "manual_steps": [],
+      "manual_steps": [
+        "Needs your own API key for the model provider (openai)"
+      ],
       "check": {
-        "command": "shuvarie --version 2>&1",
-        "expected_signal": "shuvarie 0.5.6"
+        "command": "shuvarie --help",
+        "expected_signal": "Run a prompt without launching the TUI"
       },
-      "first_task": null
+      "first_task": "cd /tmp/quest && shuvarie run 'Edit greet.py so the greeting says \"Hail, \" instead of \"Hello, \". Then run the shell command `python3 greet.py` and report its exact output.' && cat greet.py"
     },
     "windows": null
   },
@@ -250,121 +252,181 @@
     "url": "https://github.com/shuvarie/shuvarie/releases/tag/v0.6.6"
   },
   "verification": {
-    "level": "install",
+    "level": "function",
     "unverified_reason": null,
-    "checked_at": "2026-11-01T11:43:40.678984+08:00",
+    "checked_at": "2026-12-16T10:24:32.142637+08:00",
     "runs": [
       {
-        "id": "verify-shuvarie-20261101-114211-7238",
-        "level": "install",
+        "id": "verify-shuvarie-20261216-101916-cc25",
+        "level": "function",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:f56cd5b7aa53",
-        "checked_at": "2026-11-01T11:43:40.678984+08:00",
-        "tool_version": "0.5.6",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T10:24:32.142637+08:00",
+        "tool_version": null,
         "install_method": "binary",
         "replayed": true,
         "steps": [
           {
             "command": "curl -fL -o /tmp/shuvarie2.tar.gz https://github.com/shuvarie/shuvarie/releases/download/v0.5.6/shuvarie-0.5.6-x86_64-unknown-linux-gnu.tar.gz",
-            "purpose": "download prebuilt binary tarball from GitHub releases"
+            "purpose": "download v0.5.6 release tarball"
           },
           {
             "command": "mkdir -p ~/.local/bin && tar xzf /tmp/shuvarie2.tar.gz -C /tmp && cp /tmp/shuvarie-0.5.6/shuvarie ~/.local/bin/shuvarie && chmod +x ~/.local/bin/shuvarie",
-            "purpose": "extract and install shuvarie binary to ~/.local/bin"
+            "purpose": "extract and copy binary to ~/.local/bin"
           }
         ],
         "smoke_tests": [
           {
-            "command": "shuvarie --version 2>&1",
-            "expected_signal": "shuvarie 0.5.6",
+            "command": "shuvarie --help",
+            "expected_signal": "Run a prompt without launching the TUI",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "shuvarie 0.5.6",
+            "observed_excerpt": "run Run a prompt without launching the TUI",
             "setup": [],
             "offline": true
           },
           {
-            "command": "shuvarie --help 2>&1",
-            "expected_signal": "Blazingly fast AI coding TUI",
+            "command": "cd /tmp/quest && shuvarie run 'Edit greet.py so the greeting says \"Hail, \" instead of \"Hello, \". Then run the shell command `python3 greet.py` and report its exact output.' && cat greet.py",
+            "expected_signal": "return \"Hail, \" + name",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "Blazingly fast AI coding TUI for chivalrous people",
-            "setup": [],
-            "offline": true
+            "observed_excerpt": "return \"Hail, \" + name",
+            "setup": [
+              {
+                "command": "set -a && . $HOME/.pickfit/llm.env && set +a && mkdir -p ~/.config/shuvarie /tmp/quest && cat > ~/.config/shuvarie/connections.kdl <<EOF\nactive {\n    provider \"anthropic\"\n    model \"claude-haiku-4-5\"\n}\nproviders {\n    provider id=\"anthropic\" name=\"Anthropic\" {\n        kind \"anthropic\"\n        base-url \"$ANTHROPIC_BASE_URL\"\n        api-key \"$ANTHROPIC_API_KEY\"\n    }\n}\nEOF\ncat > /tmp/quest/greet.py <<'EOF'\ndef greet(name):\n    return \"Hello, \" + name\n\nprint(greet(\"World\"))\nEOF\nprintf 'name,quest\\nAlaric,dragon of Zyx-4471\\n' > /tmp/quest/roster.csv",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": false
+          },
+          {
+            "command": "cd /tmp/quest && shuvarie run '@roster.csv What quest is Alaric on, according to the attached file? Answer in one line.'",
+            "expected_signal": "dragon of Zyx-4471",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "Alaric is on the \"dragon of Zyx-4471\" quest.",
+            "setup": [
+              {
+                "command": "set -a && . $HOME/.pickfit/llm.env && set +a && mkdir -p ~/.config/shuvarie /tmp/quest && cat > ~/.config/shuvarie/connections.kdl <<EOF\nactive {\n    provider \"anthropic\"\n    model \"claude-haiku-4-5\"\n}\nproviders {\n    provider id=\"anthropic\" name=\"Anthropic\" {\n        kind \"anthropic\"\n        base-url \"$ANTHROPIC_BASE_URL\"\n        api-key \"$ANTHROPIC_API_KEY\"\n    }\n}\nEOF\ncat > /tmp/quest/greet.py <<'EOF'\ndef greet(name):\n    return \"Hello, \" + name\n\nprint(greet(\"World\"))\nEOF\nprintf 'name,quest\\nAlaric,dragon of Zyx-4471\\n' > /tmp/quest/roster.csv",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": false
+          },
+          {
+            "command": "cd /tmp/quest && shuvarie run 'Use your subagent/worker delegation tool to delegate this subtask to a subagent worker: count the lines in greet.py. Then report the worker result in one line, saying it came from the worker.'",
+            "expected_signal": "explore_workspace (worker",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "▸ explore_workspace (worker)",
+            "setup": [
+              {
+                "command": "set -a && . $HOME/.pickfit/llm.env && set +a && mkdir -p ~/.config/shuvarie /tmp/quest && cat > ~/.config/shuvarie/connections.kdl <<EOF\nactive {\n    provider \"anthropic\"\n    model \"claude-haiku-4-5\"\n}\nproviders {\n    provider id=\"anthropic\" name=\"Anthropic\" {\n        kind \"anthropic\"\n        base-url \"$ANTHROPIC_BASE_URL\"\n        api-key \"$ANTHROPIC_API_KEY\"\n    }\n}\nEOF\ncat > /tmp/quest/greet.py <<'EOF'\ndef greet(name):\n    return \"Hello, \" + name\n\nprint(greet(\"World\"))\nEOF\nprintf 'name,quest\\nAlaric,dragon of Zyx-4471\\n' > /tmp/quest/roster.csv",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": false
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "cargo install --path . or nix run . from a checkout",
-            "actually_needed": "work dir contains only README.md, not source; need to clone or download binary release; cargo/rustc and nix not installed and toolchain installation is prohibited",
-            "kind": "sandbox"
+            "readme_said": "Install with Nix or `cargo install --path .`",
+            "actually_needed": "A prebuilt release tarball from GitHub Releases (shuvarie-0.5.6-x86_64-unknown-linux-gnu.tar.gz) works without a Rust toolchain; the README does not mention it",
+            "kind": "note"
           },
           {
-            "readme_said": "install via cargo or nix",
-            "actually_needed": "download x86_64-unknown-linux-gnu.tar.gz from GitHub releases v0.5.6 and copy binary to ~/.local/bin",
+            "readme_said": "Launch `shuvarie` and pick provider/model in the TUI",
+            "actually_needed": "A headless `shuvarie run '<prompt>'` subcommand exists and is not in the README; it fails with 'no active provider' until connections.kdl has an `active` block",
+            "kind": "note"
+          },
+          {
+            "readme_said": "connections.kdl example shows only kind and api-key",
+            "actually_needed": "To use a custom endpoint I set a `base-url` key inside the provider block. I found that key name in the binary's strings, not in the README",
             "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show shuvarie 0.5.6 version output and help output with Blazingly fast AI coding TUI tagline.",
-          "model": "muse-spark-1.3"
+          "observed": "All three checks succeeded: the agent edited greet.py to say \"Hail, \", it read the roster file and reported Alaric's quest, and the help text listed the run subcommand.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-shuvarie-20261101-114211-7238/report.json",
+          "trace_path": "runs/verify/verify-shuvarie-20261216-101916-cc25/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-shuvarie-20261101-114211-7238/check-1-cmd11.judged.png",
-            "runs/verify/verify-shuvarie-20261101-114211-7238/check-2-cmd12.judged.png"
+            "runs/verify/verify-shuvarie-20261216-101916-cc25/check-1-cmd8.judged.png",
+            "runs/verify/verify-shuvarie-20261216-101916-cc25/check-2-cmd9.judged.png",
+            "runs/verify/verify-shuvarie-20261216-101916-cc25/check-3-cmd3.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "meta-models/muse-spark-open-1026",
-        "cost_usd": 0.072565,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.187052,
         "features": [
           {
             "feature": "edit files and run shell commands",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "needs_account",
+            "status": "checked",
+            "smoke_tests": [
+              1
+            ],
+            "reason": null,
             "failure": null,
-            "note": "edit files/run commands gated behind LLM provider, shuvarie run reports no active provider"
+            "note": null,
+            "fidelity": "compatible"
           },
           {
             "feature": "use OpenAI, Anthropic, Gemini, Ollama models",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "needs_account",
+            "reason": "not_shown",
             "failure": null,
-            "note": "OpenAI/Anthropic/Gemini/Ollama require connections.kdl with API key"
+            "note": "its check passed, but the output does not show it: The outputs show model answers but never identify which provider was used, so support for OpenAI, Anthropic, Gemini and Ollama is not shown."
           },
           {
             "feature": "delegate subtasks to subagent workers",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "needs_account",
+            "status": "checked",
+            "smoke_tests": [
+              3
+            ],
+            "reason": null,
             "failure": null,
-            "note": "subagent workers require orchestrator scene and LLM provider"
+            "note": null,
+            "fidelity": "compatible"
           },
           {
             "feature": "attach documents and images to prompts",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "needs_account",
+            "status": "checked",
+            "smoke_tests": [
+              2
+            ],
+            "reason": null,
             "failure": null,
-            "note": "attach documents/images requires model to process via read_file tool"
+            "note": null,
+            "fidelity": "compatible"
+          }
+        ],
+        "grants": [
+          {
+            "kind": "model_endpoint",
+            "name": "openai",
+            "tier": 3,
+            "requested_by": "agent",
+            "shown_in_guide": true
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-01T11:43:40.678984+08:00",
+    "last_passed_at": "2026-12-16T10:24:32.142637+08:00",
     "reverify_cycle_days": 30,
-    "reverify_due_at": "2026-12-01T11:43:40.678984+08:00"
+    "reverify_due_at": "2027-01-15T10:24:32.142637+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -430,11 +492,11 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T10:24:32+08:00",
     "quality": {
-      "total": 74.2,
-      "raw_total": 74.2,
-      "confidence": 0.51,
+      "total": 80.6,
+      "raw_total": 80.6,
+      "confidence": 0.68,
       "cap": null,
       "cap_reason": null,
       "components": {
@@ -463,7 +525,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -491,9 +553,8 @@
       ]
     },
     "treasure": {
-      "is_treasure": false,
-      "value": 41.4,
-      "blocked_by": "function_coverage"
+      "is_treasure": true,
+      "value": 44.97
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -1575,5 +1636,5 @@
     }
   ],
   "first_seen_at": "2026-10-28T19:03:07+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T10:24:32.148040+08:00"
 }

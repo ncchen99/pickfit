@@ -230,20 +230,20 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-hazzel-20261101-161959-b27d",
+      "run_id": "verify-hazzel-20261216-101916-8dbb",
       "method": "uv",
       "steps": [
         {
           "command": "uv tool install hazzel && hazzel --help",
-          "purpose": "install hazzel via uv tool install (ranked candidate 2)"
+          "purpose": "uv tool install hazzel && hazzel --help"
         }
       ],
       "manual_steps": [],
       "check": {
-        "command": "hazzel --version",
-        "expected_signal": "Hazzel 1.6.2"
+        "command": "uv tool install hazzel && hazzel --help",
+        "expected_signal": "Hazzel — a small terminal coding agent"
       },
-      "first_task": "printf \"/status\\n/exit\\n\" | hazzel 2>&1"
+      "first_task": "cd /tmp/repo && printf '/status\\n/diff --staged\\n/exit\\n' | HAZZEL_NO_UPDATE_CHECK=1 NO_COLOR=1 hazzel"
     },
     "windows": null
   },
@@ -262,46 +262,91 @@
   "verification": {
     "level": "function",
     "unverified_reason": null,
-    "checked_at": "2026-11-01T16:21:32.983114+08:00",
+    "checked_at": "2026-12-16T10:20:45.205618+08:00",
     "runs": [
       {
-        "id": "verify-hazzel-20261101-161959-b27d",
+        "id": "verify-hazzel-20261216-101916-8dbb",
         "level": "function",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:f56cd5b7aa53",
-        "checked_at": "2026-11-01T16:21:32.983114+08:00",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T10:20:45.205618+08:00",
         "tool_version": "1.6.2",
         "install_method": "uv",
         "replayed": true,
         "steps": [
           {
             "command": "uv tool install hazzel && hazzel --help",
-            "purpose": "install hazzel via uv tool install (ranked candidate 2)"
+            "purpose": "uv tool install hazzel && hazzel --help"
           }
         ],
         "smoke_tests": [
           {
-            "command": "hazzel --version",
-            "expected_signal": "Hazzel 1.6.2",
+            "command": "uv tool install hazzel && hazzel --help",
+            "expected_signal": "Hazzel — a small terminal coding agent",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "Hazzel 1.6.2",
+            "observed_excerpt": "Hazzel — a small terminal coding agent. Run with no arguments for the interactive REPL.",
             "setup": [],
             "offline": true
           },
           {
-            "command": "printf \"/status\\n/exit\\n\" | hazzel 2>&1",
-            "expected_signal": "Git status",
+            "command": "cd /tmp/repo && printf '/status\\n/diff --staged\\n/exit\\n' | HAZZEL_NO_UPDATE_CHECK=1 NO_COLOR=1 hazzel",
+            "expected_signal": "+ return a + b",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "Git status · master",
+            "observed_excerpt": "+ return a + b",
             "setup": [
               {
-                "command": "rm -rf .git demo.txt && git init -q && git config user.email \"t@t.com\" && git config user.name \"t\" && echo \"hello\" > demo.txt && git add demo.txt && git commit -qm init && echo \"more\" >> demo.txt && git status --short",
+                "command": "mkdir -p /tmp/repo && cd /tmp/repo && git init -q && git config user.email a@b.c && git config user.name t && printf 'def add(a, b):\\n    return a - b\\n' > calc.py && git add calc.py && git commit -qm init && printf 'def add(a, b):\\n    return a + b\\n' > calc.py && git add calc.py",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "cd /tmp/repo && printf '/commit\\ny\\n/log\\n/exit\\n' | HAZZEL_NO_UPDATE_CHECK=1 NO_COLOR=1 hazzel",
+            "expected_signal": "chore(calc): update calc.py",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "❯ chore(calc): update calc.py",
+            "setup": [
+              {
+                "command": "mkdir -p /tmp/repo && cd /tmp/repo && git init -q && git config user.email a@b.c && git config user.name t && printf 'def add(a, b):\\n    return a - b\\n' > calc.py && git add calc.py && git commit -qm init && printf 'def add(a, b):\\n    return a + b\\n' > calc.py && git add calc.py",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd /tmp/repo && printf '# note\\n' >> calc.py && printf '/commit\\nn\\n/exit\\n' | HAZZEL_NO_UPDATE_CHECK=1 NO_COLOR=1 hazzel",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "cd /tmp/repo && printf '!echo hello-from-shell && cat calc.py\\ny\\n!git reset --hard\\ny\\n/exit\\n' | HAZZEL_NO_UPDATE_CHECK=1 NO_COLOR=1 hazzel",
+            "expected_signal": "Destructive git (reset --hard, clean) is",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "Blocked: use git_commit instead of raw git writes. Destructive git (reset --hard, clean) is",
+            "setup": [
+              {
+                "command": "mkdir -p /tmp/repo && cd /tmp/repo && git init -q && git config user.email a@b.c && git config user.name t && printf 'def add(a, b):\\n    return a - b\\n' > calc.py && git add calc.py && git commit -qm init && printf 'def add(a, b):\\n    return a + b\\n' > calc.py && git add calc.py",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd /tmp/repo && printf '# note\\n' >> calc.py && printf '/commit\\nn\\n/exit\\n' | HAZZEL_NO_UPDATE_CHECK=1 NO_COLOR=1 hazzel",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd /tmp/repo && printf '/commit\\ny\\n/log\\n/exit\\n' | HAZZEL_NO_UPDATE_CHECK=1 NO_COLOR=1 hazzel",
                 "background": false,
                 "port": null
               }
@@ -311,50 +356,57 @@
         ],
         "pitfalls": [
           {
-            "readme_said": "hazzel --list-models prints the built-in model catalog and exits — no key, config, or network needed",
-            "actually_needed": "hazzel 1.6.2 has no --list-models flag: \"error: unrecognized arguments: --list-models\" (command 5 exit 2)",
-            "kind": "readme_wrong"
+            "readme_said": "/commit (auto-drafted Conventional message)",
+            "actually_needed": "With only a staged change in the tree, /commit said 'Nothing to commit — working tree clean.' (command 4). It offered an offline draft message only once the tree also had an unstaged change.",
+            "kind": "note"
+          },
+          {
+            "readme_said": "export GROQ_API_KEY or pick a provider with /model",
+            "actually_needed": "The git slash commands and !cmd shell run without any key. The agent's edit and undo features need a provider key or Ollama.",
+            "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show /status displaying Git status on master with changes and --version printing Hazzel 1.6.2.",
-          "model": "muse-spark-1.3"
+          "observed": "All three checks produced their expected signals: the staged diff shows '+ return a + b', the commit was made with 'chore(calc): update calc.py', and --help printed the description.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-hazzel-20261101-161959-b27d/report.json",
+          "trace_path": "runs/verify/verify-hazzel-20261216-101916-8dbb/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-hazzel-20261101-161959-b27d/check-1-cmd13.judged.png",
-            "runs/verify/verify-hazzel-20261101-161959-b27d/check-2-cmd3.judged.png"
+            "runs/verify/verify-hazzel-20261216-101916-8dbb/check-1-cmd3.judged.png",
+            "runs/verify/verify-hazzel-20261216-101916-8dbb/check-2-cmd6.judged.png",
+            "runs/verify/verify-hazzel-20261216-101916-8dbb/check-3-cmd1.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "meta-models/muse-spark-open-1026",
-        "cost_usd": 0.068486,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.188393,
         "features": [
           {
             "feature": "Edit files with diff approval",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "needs_account",
+            "reason": "needs_service",
             "failure": null,
-            "note": "Edit with diff approval requires LLM provider key (GROQ_API_KEY etc.)"
+            "note": "Agent file edits need an LLM: the Ollama service was refused and there are no provider API keys"
           },
           {
             "feature": "Undo agent edits selectively",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "needs_account",
+            "reason": "needs_service",
             "failure": null,
-            "note": "Selective /undo /redo requires prior agent edits which need LLM key"
+            "note": "/undo reverts agent edits, which need an LLM (Ollama refused, no keys)"
           },
           {
             "feature": "Review and commit git changes",
             "status": "checked",
             "smoke_tests": [
-              1
+              1,
+              2
             ],
             "reason": null,
             "failure": null,
@@ -362,18 +414,20 @@
           },
           {
             "feature": "Run sandboxed shell commands",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "needs_account",
+            "status": "checked",
+            "smoke_tests": [
+              3
+            ],
+            "reason": null,
             "failure": null,
-            "note": "Sandboxed shell commands are dispatched via LLM; cannot trigger without API key"
+            "note": null
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-01T16:21:32.983114+08:00",
+    "last_passed_at": "2026-12-16T10:20:45.205618+08:00",
     "reverify_cycle_days": 30,
-    "reverify_due_at": "2026-12-01T16:21:32.983114+08:00"
+    "reverify_due_at": "2027-01-15T10:20:45.205618+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -436,16 +490,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T10:20:45+08:00",
     "quality": {
-      "total": 80.9,
-      "raw_total": 80.9,
+      "total": 84.2,
+      "raw_total": 84.2,
       "confidence": 0.77,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": 0.85,
+          "score": 1.0,
           "weight": 20.0
         },
         "install_docs": {
@@ -498,7 +552,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 14.48
+      "value": 15.07
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -1274,5 +1328,5 @@
     }
   ],
   "first_seen_at": "2026-10-28T19:03:31+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T10:20:45.211520+08:00"
 }

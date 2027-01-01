@@ -72,16 +72,16 @@
     },
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-llmman-20261102-174231-7765",
+      "run_id": "verify-llmman-20261216-060528-c450",
       "method": "script",
       "steps": [
         {
           "command": "curl -fsSL https://llmmanorg.github.io/install.sh -o /tmp/install.sh",
-          "purpose": "download install script to /tmp/install.sh"
+          "purpose": "download install.sh (read before running)"
         },
         {
-          "command": "rm -f ~/.local/bin/llmman_placeholder\nLLMMAN_VERSION=v0.1.546 sh /tmp/install.sh",
-          "purpose": "install llmman v0.1.546 via LLMMAN_VERSION=v0.1.546 sh /tmp/install.sh"
+          "command": "rm -f ~/.local/bin/llmman_placeholder && LLMMAN_VERSION=v0.1.546 sh /tmp/install.sh",
+          "purpose": "run install.sh pinned to v0.1.546 into ~/.local/bin"
         }
       ],
       "manual_steps": [],
@@ -89,7 +89,7 @@
         "command": "llmman --version",
         "expected_signal": "llmman 0.1.546"
       },
-      "first_task": "llmman launch 2>&1"
+      "first_task": "curl -sS -f http://127.0.0.1:17434/v1/chat/completions -H 'Content-Type: application/json' -d '{\"model\":\"bartowski/SmolLM2-135M-Instruct-GGUF:Q4_K_M\",\"messages\":[{\"role\":\"user\",\"content\":\"Say hello\"}],\"max_tokens\":20}'"
     },
     "windows": null
   },
@@ -106,31 +106,31 @@
     "url": "https://github.com/llmmanorg/llmman/releases/tag/v0.1.691"
   },
   "verification": {
-    "level": "function",
+    "level": "inference",
     "unverified_reason": null,
-    "checked_at": "2026-11-02T17:43:55.950283+08:00",
+    "checked_at": "2026-12-16T06:15:41.985945+08:00",
     "runs": [
       {
-        "id": "verify-llmman-20261102-174231-7765",
-        "level": "function",
+        "id": "verify-llmman-20261216-060528-c450",
+        "level": "inference",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:12c0a02edc50",
-        "checked_at": "2026-11-02T17:43:55.950283+08:00",
-        "tool_version": "0.1.546 (fa27394)",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:15:41.985945+08:00",
+        "tool_version": "llmman 0.1.546 (fa27394)",
         "install_method": "script",
         "replayed": true,
         "steps": [
           {
             "command": "curl -fsSL https://llmmanorg.github.io/install.sh -o /tmp/install.sh",
-            "purpose": "download install script to /tmp/install.sh"
+            "purpose": "download install.sh (read before running)"
           },
           {
-            "command": "rm -f ~/.local/bin/llmman_placeholder\nLLMMAN_VERSION=v0.1.546 sh /tmp/install.sh",
-            "purpose": "install llmman v0.1.546 via LLMMAN_VERSION=v0.1.546 sh /tmp/install.sh"
+            "command": "rm -f ~/.local/bin/llmman_placeholder && LLMMAN_VERSION=v0.1.546 sh /tmp/install.sh",
+            "purpose": "run install.sh pinned to v0.1.546 into ~/.local/bin"
           }
         ],
         "smoke_tests": [
@@ -144,117 +144,198 @@
             "offline": true
           },
           {
-            "command": "llmman launch 2>&1",
-            "expected_signal": "Available integrations:",
+            "command": "curl -sS -f http://127.0.0.1:17434/v1/chat/completions -H 'Content-Type: application/json' -d '{\"model\":\"bartowski/SmolLM2-135M-Instruct-GGUF:Q4_K_M\",\"messages\":[{\"role\":\"user\",\"content\":\"Say hello\"}],\"max_tokens\":20}'",
+            "expected_signal": "\"object\":\"chat.completion\"",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "Available integrations:",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "curl -s http://127.0.0.1:17434/v1/models | head -c 2000\necho \"---O--\"\ncurl -s http://127.0.0.1:17434/api/tags",
-            "expected_signal": "\"object\":\"list\"",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "{\"data\":[],\"object\":\"list\"}---O--",
+            "observed_excerpt": "{\"choices\":[{\"finish_reason\":\"length\",\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"Hello, I'm your friendly AI assistant! I'm ready to help you with your inquiries. How\"}}],\"created\":1797372781,\"model\":\"/home/sbx/.local/share/llmman/store/blobs/sha256/2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca…",
             "setup": [
               {
-                "command": "llmman serve",
+                "command": "llmman serve --runtime bin",
                 "background": true,
                 "port": 17434
+              },
+              {
+                "command": "llmman pull bartowski/SmolLM2-135M-Instruct-GGUF:Q4_K_M",
+                "background": false,
+                "port": null
               }
             ],
             "offline": true
           },
           {
-            "command": "llmman transfer --help 2>&1",
-            "expected_signal": "Transfer an image directly",
+            "command": "curl -sS -f http://127.0.0.1:17434/v1/messages -H 'Content-Type: application/json' -H 'anthropic-version: 2023-06-01' -d '{\"model\":\"bartowski/SmolLM2-135M-Instruct-GGUF:Q4_K_M\",\"max_tokens\":20,\"messages\":[{\"role\":\"user\",\"content\":\"Say hello\"}]}' && curl -sS -f http://127.0.0.1:17434/api/chat -d '{\"model\":\"bartowski/SmolLM2-135M-Instruct-GGUF:Q4_K_M\",\"stream\":false,\"messages\":[{\"role\":\"user\",\"content\":\"Say hello\"}],\"options\":{\"num_predict\":20}}'",
+            "expected_signal": "\"type\":\"message\"",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "Transfer an image directly from one location to another (e.g. HuggingFace to an OCI registry)",
-            "setup": [],
+            "observed_excerpt": "{\"content\":[{\"text\":\"Hello. How can I help you today?\",\"type\":\"text\"}],\"id\":\"msg_000000000000000018f18d05a77af932\",\"model\":\"bartowski/SmolLM2-135M-Instruct-GGUF:Q4_K_M\",\"role\":\"assistant\",\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"type\":\"message\",\"usage\":{\"cache_creation_input_tokens\":0,\"cache_…",
+            "setup": [
+              {
+                "command": "llmman serve --runtime bin",
+                "background": true,
+                "port": 17434
+              },
+              {
+                "command": "llmman pull bartowski/SmolLM2-135M-Instruct-GGUF:Q4_K_M",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           },
           {
-            "command": "llmman config get aggregation.peers 2>&1; echo --; llmman config set aggregation.peers localhost:17435 2>&1; llmman config get aggregation.peers 2>&1",
-            "expected_signal": "localhost:17435",
+            "command": "llmman transfer hf.co/bartowski/SmolLM2-135M-Instruct-GGUF:Q4_K_M 127.0.0.1:5000/team/smol:v1 && /tmp/crane/crane manifest --insecure 127.0.0.1:5000/team/smol:v1",
+            "expected_signal": "Transferred hf.co/bartowski/SmolLM2-135M-Instruct-GGUF:Q4_K_M to 127.0.0.1:5000/team/smol:v1",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "localhost:17435",
-            "setup": [],
-            "offline": true
+            "observed_excerpt": "Transferred hf.co/bartowski/SmolLM2-135M-Instruct-GGUF:Q4_K_M to 127.0.0.1:5000/team/smol:v1",
+            "setup": [
+              {
+                "command": "mkdir -p /tmp/crane && curl -fsSL https://github.com/google/go-containerregistry/releases/download/v0.20.2/go-containerregistry_Linux_x86_64.tar.gz -o /tmp/crane/gcr.tgz && tar -xzf /tmp/crane/gcr.tgz -C /tmp/crane crane",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "/tmp/crane/crane registry serve --address 127.0.0.1:5000",
+                "background": true,
+                "port": 5000
+              }
+            ],
+            "offline": false
+          },
+          {
+            "command": "llmman transfer hf.co/bartowski/SmolLM2-135M-Instruct-GGUF:Q4_K_M 127.0.0.1:5000/team/smol:signed --sign-key /tmp/signing.key && llmman verify 127.0.0.1:5000/team/smol:signed --key /tmp/signing.pub",
+            "expected_signal": "Verified: yes",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "Verified: yes",
+            "setup": [
+              {
+                "command": "mkdir -p /tmp/crane && curl -fsSL https://github.com/google/go-containerregistry/releases/download/v0.20.2/go-containerregistry_Linux_x86_64.tar.gz -o /tmp/crane/gcr.tgz && tar -xzf /tmp/crane/gcr.tgz -C /tmp/crane crane",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "/tmp/crane/crane registry serve --address 127.0.0.1:5000",
+                "background": true,
+                "port": 5000
+              },
+              {
+                "command": "cd /tmp && openssl ecparam -name prime256v1 -genkey -noout -out /tmp/signing.key && openssl ec -in /tmp/signing.key -pubout -out /tmp/signing.pub",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": false
+          },
+          {
+            "command": "llmman launch opencode --model bartowski/SmolLM2-135M-Instruct-GGUF:Q4_K_M -- run \"Reply with the word hello\"",
+            "expected_signal": "",
+            "exit_code": 137,
+            "passed": false,
+            "observed_excerpt": null,
+            "setup": [
+              {
+                "command": "llmman serve --runtime bin",
+                "background": true,
+                "port": 17434
+              },
+              {
+                "command": "llmman pull bartowski/SmolLM2-135M-Instruct-GGUF:Q4_K_M",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "npm install -g opencode-ai@latest",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": null
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "curl -fsSL https://llmmanorg.github.io/install.sh | sh installs latest",
-            "actually_needed": "script defaults to brew if ~/.local/bin/llmman absent; without LLMMAN_VERSION it fails with 'brew: not found'; with LLMMAN_VERSION=latest the URL https://github.com/.../latest/download/... returns 404, need pinned version e.g. LLMMAN_VERSION=v0.1.546",
+            "readme_said": "llmman hub serve is a self-hosted model registry",
+            "actually_needed": "v0.1.546 has no 'hub' subcommand (error: unrecognized subcommand 'hub'); I used crane registry serve as the local OCI registry instead",
             "kind": "readme_wrong"
           },
           {
-            "readme_said": "llmman install via install.sh uses latest release URL",
-            "actually_needed": "Latest release asset exists as v0.1.546 but /latest/download redirect failed (404) in this environment; pinning version works",
+            "readme_said": "llama.cpp is fetched as a container on Linux",
+            "actually_needed": "This box has no Docker, so I ran 'llmman serve --runtime bin', which downloaded the prebuilt CPU llama-server (the binary was not read; a note)",
             "kind": "sandbox"
+          },
+          {
+            "readme_said": "push/verify with signing.key / signing.pub",
+            "actually_needed": "A plain openssl P-256 PEM keypair worked with transfer --sign-key and verify --key",
+            "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "All three checks show expected outputs: integrations list, empty models list JSON, and version 0.1.546.",
-          "model": "muse-spark-1.3"
+          "observed": "All three checks succeeded: OpenAI-style chat completion, Anthropic messages and Ollama chat endpoints returned generated text, and the version printed as llmman 0.1.546.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-llmman-20261102-174231-7765/report.json",
+          "trace_path": "runs/verify/verify-llmman-20261216-060528-c450/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-llmman-20261102-174231-7765/check-1-cmd8.judged.png",
-            "runs/verify/verify-llmman-20261102-174231-7765/check-2-cmd12.judged.png",
-            "runs/verify/verify-llmman-20261102-174231-7765/check-3-cmd7.judged.png"
+            "runs/verify/verify-llmman-20261216-060528-c450/check-1-cmd6.judged.png",
+            "runs/verify/verify-llmman-20261216-060528-c450/check-2-cmd7.judged.png",
+            "runs/verify/verify-llmman-20261216-060528-c450/check-3-cmd3.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "meta-models/muse-spark-open-1026",
-        "cost_usd": 0.074855,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.45078,
         "features": [
           {
             "feature": "launch any agent on any local or hosted model in one command",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
-            "failure": null,
-            "note": "its check passed, but the output does not show it: Output only lists integrations and usage, no agent was launched."
+            "status": "test_failed",
+            "smoke_tests": [
+              5
+            ],
+            "reason": null,
+            "failure": "sandbox",
+            "note": "launch opencode with a 135M local model printed nothing and was killed at 300s; it may have waited for input or been too slow on 1 CPU thread"
           },
           {
             "feature": "serve models via Ollama, OpenAI and Anthropic compatible APIs",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              1,
+              2
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Both APIs returned empty lists with no models served."
+            "note": null
           },
           {
             "feature": "transfer and sign OCI-native models between any registry without local copy",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              3,
+              4
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output is only --help usage text, no transfer was done."
+            "note": null
           },
           {
             "feature": "pool multiple machines into one aggregated inference endpoint",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "not_shown",
+            "reason": "not_attempted",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only shows config set/get, no aggregated endpoint was shown."
+            "note": "command budget ran out before a second daemon and aggregation peers could be set up"
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-02T17:43:55.950283+08:00",
+    "last_passed_at": "2026-12-16T06:15:41.985945+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-01-31T17:43:55.950283+08:00"
+    "reverify_due_at": "2027-03-16T06:15:41.985945+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -889,11 +970,11 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:15:41+08:00",
     "quality": {
       "total": 79.0,
-      "raw_total": 83.1,
-      "confidence": 0.59,
+      "raw_total": 86.9,
+      "confidence": 0.77,
       "cap": 79,
       "cap_reason": "known_vulnerability",
       "components": {
@@ -922,7 +1003,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -951,8 +1032,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 9.64,
-      "blocked_by": "function_coverage"
+      "value": 9.64
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -1460,5 +1540,5 @@
     }
   ],
   "first_seen_at": "2026-11-02T17:27:57+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:15:41.990153+08:00"
 }

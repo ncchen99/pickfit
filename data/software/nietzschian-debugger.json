@@ -68,20 +68,28 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-nietzschian-debugger-20261102-174619-d46e",
+      "run_id": "verify-nietzschian-debugger-20261216-100448-bcdb",
       "method": "uv",
       "steps": [
         {
-          "command": "uv tool install nietzschian-debugger 2>&1",
-          "purpose": "install via uv tool install nietzschian-debugger"
+          "command": "uv tool install \"nietzschian-debugger[providers]\" 2>&1",
+          "purpose": "uv tool install nietzschian-debugger[providers] (openai client for local models)"
+        },
+        {
+          "command": "uv venv ~/llamaenv --python 3.12 && uv pip install --python ~/llamaenv/bin/python \"llama-cpp-python[server]\" --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu 2>&1 && mkdir -p ~/models && curl -fL -o ~/models/SmolLM2-135M-Instruct-Q8_0.gguf https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q8_0.gguf 2>&1",
+          "purpose": "venv with llama-cpp-python[server] (prebuilt CPU wheel) and download SmolLM2-135M-Instruct GGUF as a local OpenAI-compatible backend"
+        },
+        {
+          "command": "curl -fL -o ~/models/qwen2.5-coder-0.5b-q4.gguf https://huggingface.co/bartowski/Qwen2.5-Coder-0.5B-Instruct-GGUF/resolve/main/Qwen2.5-Coder-0.5B-Instruct-Q4_K_M.gguf 2>&1",
+          "purpose": "download Qwen2.5-Coder-0.5B-Instruct Q4_K_M GGUF for predict"
         }
       ],
       "manual_steps": [],
       "check": {
-        "command": "nietzschian --version 2>&1",
-        "expected_signal": "nietzschian, version 0.5.2"
+        "command": "nietzschian --version",
+        "expected_signal": "nietzschian, version 0.5.3"
       },
-      "first_task": "nietzschian demo 2>&1"
+      "first_task": "nietzschian roast ./messy.py --model lmstudio:local-model"
     },
     "windows": null
   },
@@ -100,88 +108,146 @@
   "verification": {
     "level": "function",
     "unverified_reason": null,
-    "checked_at": "2026-11-02T17:47:41.128407+08:00",
+    "checked_at": "2026-12-16T10:13:24.062714+08:00",
     "runs": [
       {
-        "id": "verify-nietzschian-debugger-20261102-174619-d46e",
+        "id": "verify-nietzschian-debugger-20261216-100448-bcdb",
         "level": "function",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:12c0a02edc50",
-        "checked_at": "2026-11-02T17:47:41.128407+08:00",
-        "tool_version": "0.5.2",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T10:13:24.062714+08:00",
+        "tool_version": "0.5.3",
         "install_method": "uv",
         "replayed": true,
         "steps": [
           {
-            "command": "uv tool install nietzschian-debugger 2>&1",
-            "purpose": "install via uv tool install nietzschian-debugger"
+            "command": "uv tool install \"nietzschian-debugger[providers]\" 2>&1",
+            "purpose": "uv tool install nietzschian-debugger[providers] (openai client for local models)"
+          },
+          {
+            "command": "uv venv ~/llamaenv --python 3.12 && uv pip install --python ~/llamaenv/bin/python \"llama-cpp-python[server]\" --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu 2>&1 && mkdir -p ~/models && curl -fL -o ~/models/SmolLM2-135M-Instruct-Q8_0.gguf https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q8_0.gguf 2>&1",
+            "purpose": "venv with llama-cpp-python[server] (prebuilt CPU wheel) and download SmolLM2-135M-Instruct GGUF as a local OpenAI-compatible backend"
+          },
+          {
+            "command": "curl -fL -o ~/models/qwen2.5-coder-0.5b-q4.gguf https://huggingface.co/bartowski/Qwen2.5-Coder-0.5B-Instruct-GGUF/resolve/main/Qwen2.5-Coder-0.5B-Instruct-Q4_K_M.gguf 2>&1",
+            "purpose": "download Qwen2.5-Coder-0.5B-Instruct Q4_K_M GGUF for predict"
           }
         ],
         "smoke_tests": [
           {
-            "command": "nietzschian --version 2>&1",
-            "expected_signal": "nietzschian, version 0.5.2",
+            "command": "nietzschian --version",
+            "expected_signal": "nietzschian, version 0.5.3",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "nietzschian, version 0.5.2",
+            "observed_excerpt": "nietzschian, version 0.5.3",
             "setup": [],
             "offline": true
           },
           {
-            "command": "nietzschian demo 2>&1",
-            "expected_signal": "Session Complete -- 4 questions to root cause",
+            "command": "nietzschian roast ./messy.py --model lmstudio:local-model",
+            "expected_signal": "🔥 Nietzschian Roast",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "Session Complete -- 4 questions to root cause (Solved)",
-            "setup": [],
+            "observed_excerpt": "🔥 Nietzschian Roast",
+            "setup": [
+              {
+                "command": "~/llamaenv/bin/python -m llama_cpp.server --model ~/models/SmolLM2-135M-Instruct-Q8_0.gguf --host 127.0.0.1 --port 1234 --n_ctx 8192 --model_alias local-model",
+                "background": true,
+                "port": 1234
+              },
+              {
+                "command": "cat > messy.py <<'EOF'\ndef helper(x, length=0):\n    try:\n        if not length:\n            return x\n        return x[:length]\n    except:\n        pass\n\ndef shipping_tier(weight):\n    if weight > 100:\n        return \"freight\"\n    return \"parcel\"\n\ndef dedupe(items):\n    seen = []\n    for i in items:\n        if i not in seen:\n            seen.append(i)\n    return seen\nEOF",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "printf 'freight\\n' | NIETZSCHIAN_BASE_URL=http://127.0.0.1:1235/v1 NIETZSCHIAN_API_KEY=local nietzschian predict ./messy.py -n 1 --model custom:coder",
+            "expected_signal": "The truth, once run",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "The truth, once run — it raised TypeError: dedupe() takes 1 positional argument but 2 were given.",
+            "setup": [
+              {
+                "command": "~/llamaenv/bin/python -m llama_cpp.server --model ~/models/qwen2.5-coder-0.5b-q4.gguf --host 127.0.0.1 --port 1235 --n_ctx 8192 --model_alias coder",
+                "background": true,
+                "port": 1235
+              },
+              {
+                "command": "cat > messy.py <<'EOF'\ndef helper(x, length=0):\n    try:\n        if not length:\n            return x\n        return x[:length]\n    except:\n        pass\n\ndef shipping_tier(weight):\n    if weight > 100:\n        return \"freight\"\n    return \"parcel\"\n\ndef dedupe(items):\n    seen = []\n    for i in items:\n        if i not in seen:\n            seen.append(i)\n    return seen\nEOF",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           }
         ],
-        "pitfalls": [],
+        "pitfalls": [
+          {
+            "readme_said": "Local models with Ollama: --model ollama:llama3.1",
+            "actually_needed": "Ollama wasn't available here. A llama-cpp-python server worked as the backend instead, reached through --model lmstudio:<model> on port 1234, or custom:<model> with NIETZSCHIAN_BASE_URL and NIETZSCHIAN_API_KEY set (any value works for the key)",
+            "kind": "sandbox"
+          },
+          {
+            "readme_said": "custom:<model> with NIETZSCHIAN_BASE_URL for any other OpenAI-compatible endpoint",
+            "actually_needed": "The custom provider also needs NIETZSCHIAN_API_KEY set (the code raises an error when it is missing), which the README does not mention",
+            "kind": "readme_wrong"
+          },
+          {
+            "readme_said": "predict: best local model is a coding model like qwen2.5-coder",
+            "actually_needed": "With SmolLM2-135M, predict quietly stopped after the round header and exited 0, because the model never produced a valid CALL line. With Qwen2.5-Coder-0.5B (379 MB, a bit over the size guideline) it finished a round, but the dare text came out blank and the model's call passed the wrong number of a…",
+            "kind": "note"
+          }
+        ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show version 0.5.2 printed and demo session completing with 4 questions to root cause.",
-          "model": "muse-spark-1.3"
+          "observed": "All three checks produced their expected signals: a roast was printed, predict ran a round and reported the actual result (a TypeError raised by the test code is the intended 'truth' output), and the version printed.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-nietzschian-debugger-20261102-174619-d46e/report.json",
+          "trace_path": "runs/verify/verify-nietzschian-debugger-20261216-100448-bcdb/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-nietzschian-debugger-20261102-174619-d46e/check-1-cmd8.judged.png",
-            "runs/verify/verify-nietzschian-debugger-20261102-174619-d46e/check-2-cmd5.judged.png"
+            "runs/verify/verify-nietzschian-debugger-20261216-100448-bcdb/check-1-cmd8.judged.png",
+            "runs/verify/verify-nietzschian-debugger-20261216-100448-bcdb/check-2-cmd14.judged.png",
+            "runs/verify/verify-nietzschian-debugger-20261216-100448-bcdb/check-3-cmd7.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "meta-models/muse-spark-open-1026",
-        "cost_usd": 0.038447,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.436079,
         "features": [
           {
             "feature": "Predict mode that dares you to predict outputs then runs code to reveal truth",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "needs_account",
+            "status": "checked",
+            "smoke_tests": [
+              2
+            ],
+            "reason": null,
             "failure": null,
-            "note": "predict requires ANTHROPIC_API_KEY or --model (Ollama/local) to generate dares; no key or local model in box"
+            "note": null
           },
           {
             "feature": "Roast mode that humorously critiques your worst files",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "needs_account",
+            "reason": "not_shown",
             "failure": null,
-            "note": "roast requires ANTHROPIC_API_KEY or --model to generate critique; no key in box"
+            "note": "its check passed, but the output does not show it: The output is a bland, inaccurate description of a function rather than a humorous critique, so the roast promise isn't demonstrated."
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-02T17:47:41.128407+08:00",
+    "last_passed_at": "2026-12-16T10:13:24.062714+08:00",
     "reverify_cycle_days": 30,
-    "reverify_due_at": "2026-12-02T17:47:41.128407+08:00"
+    "reverify_due_at": "2027-01-15T10:13:24.062714+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -244,16 +310,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T10:13:24+08:00",
     "quality": {
-      "total": 76.2,
-      "raw_total": 76.2,
-      "confidence": 0.59,
+      "total": 75.3,
+      "raw_total": 75.3,
+      "confidence": 0.77,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": 1.0,
+          "score": 0.7225,
           "weight": 20.0
         },
         "install_docs": {
@@ -277,7 +343,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -306,8 +372,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 7.01,
-      "blocked_by": "function_coverage"
+      "value": 6.93
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -733,5 +798,5 @@
     }
   ],
   "first_seen_at": "2026-11-02T17:27:57+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T10:13:24.065177+08:00"
 }

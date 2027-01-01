@@ -182,18 +182,27 @@
   "install": {
     "macos": null,
     "linux": {
-      "basis": "readme_claim",
-      "run_id": null,
+      "basis": "replayed",
+      "run_id": "verify-whisper-install-20261216-080829-09c6",
       "method": "script",
       "steps": [
         {
           "command": "wget -O whisper.sh https://github.com/hwdsl2/whisper-install/raw/main/whisper-install.sh",
-          "purpose": null
+          "purpose": "Download whisper-install.sh with wget as the README shows"
+        },
+        {
+          "command": "sudo bash whisper.sh --auto",
+          "purpose": "sudo bash whisper.sh --auto: installs packages, a venv with faster-whisper, the systemd service, and starts it with the base model"
         }
       ],
-      "manual_steps": [],
-      "check": null,
-      "first_task": "sudo bash whisper.sh --showinfo"
+      "manual_steps": [
+        "Needs administrator rights (sudo)"
+      ],
+      "check": {
+        "command": "sudo bash whisper.sh --listmodels",
+        "expected_signal": "Available Whisper models:"
+      },
+      "first_task": "sudo bash whisper.sh --listmodels"
     },
     "windows": null
   },
@@ -206,55 +215,159 @@
   "processing": "local",
   "last_release": null,
   "verification": {
-    "level": "unverified",
-    "unverified_reason": "needs_root",
-    "checked_at": "2026-10-31T00:40:44.276062+08:00",
+    "level": "function",
+    "unverified_reason": null,
+    "checked_at": "2026-12-16T08:13:34.230143+08:00",
     "runs": [
       {
-        "id": "verify-whisper-install-20261031-003956-6e6c",
-        "level": "unverified",
-        "unverified_reason": "needs_root",
+        "id": "verify-whisper-install-20261216-080829-09c6",
+        "level": "function",
+        "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
-        "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T00:40:44.276062+08:00",
+        "runner": "ec2-rootvm",
+        "image": "pickfit-rootvm-host-e3646c5f8aa5",
+        "checked_at": "2026-12-16T08:13:34.230143+08:00",
         "tool_version": null,
-        "install_method": null,
-        "replayed": false,
-        "steps": [],
-        "smoke_tests": [],
+        "install_method": "script",
+        "replayed": true,
+        "steps": [
+          {
+            "command": "wget -O whisper.sh https://github.com/hwdsl2/whisper-install/raw/main/whisper-install.sh",
+            "purpose": "Download whisper-install.sh with wget as the README shows"
+          },
+          {
+            "command": "sudo bash whisper.sh --auto",
+            "purpose": "sudo bash whisper.sh --auto: installs packages, a venv with faster-whisper, the systemd service, and starts it with the base model"
+          }
+        ],
+        "smoke_tests": [
+          {
+            "command": "sudo bash whisper.sh --listmodels",
+            "expected_signal": "Available Whisper models:",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "Available Whisper models:",
+            "setup": [],
+            "offline": true
+          },
+          {
+            "command": "sudo bash whisper.sh --showinfo",
+            "expected_signal": "Whisper Speech-to-Text Server",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "Whisper Speech-to-Text Server",
+            "setup": [],
+            "offline": false
+          },
+          {
+            "command": "curl -sf http://127.0.0.1:9000/health",
+            "expected_signal": "\"status\":\"ok\"",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "{\"status\":\"ok\",\"model\":\"base\"}",
+            "setup": [],
+            "offline": true
+          },
+          {
+            "command": "whisper_api_key=\"$(sudo bash whisper.sh --getkey)\" && curl -sf http://127.0.0.1:9000/v1/models -H \"Authorization: Bearer $whisper_api_key\"",
+            "expected_signal": "\"owned_by\":\"faster-whisper\"",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "{\"object\":\"list\",\"data\":[{\"id\":\"base\",\"object\":\"model\",\"created\":0,\"owned_by\":\"faster-whisper\"}]}",
+            "setup": [],
+            "offline": true
+          },
+          {
+            "command": "whisper_api_key=\"$(sudo bash whisper.sh --getkey)\" && curl -sf http://127.0.0.1:9000/v1/audio/transcriptions -H \"Authorization: Bearer $whisper_api_key\" -F file=@sample_speech.wav -F model=whisper-1",
+            "expected_signal": "{\"text\":",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "{\"text\":\"Good morning, Steve. Good morning, Katie. Have you tried the latest real-time diarization in Microsoft Speech Service? Which can tell you who, said, what, in real-time? Not yet, I've been using the batch transcription with diarization functionality, but it produces diarization result until…",
+            "setup": [
+              {
+                "command": "curl -fL -o sample_speech.wav \"https://github.com/Azure-Samples/cognitive-services-speech-sdk/raw/master/sampledata/audiofiles/katiesteve.wav\"",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "whisper_api_key=\"$(sudo bash whisper.sh --getkey)\" && curl -sf http://127.0.0.1:9000/v1/audio/transcriptions -H \"Authorization: Bearer $whisper_api_key\" -F file=@sample_speech.wav -F model=whisper-1 -F response_format=srt",
+            "expected_signal": "-->",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "00:00:00,000 --> 00:00:01,840",
+            "setup": [
+              {
+                "command": "curl -fL -o sample_speech.wav \"https://github.com/Azure-Samples/cognitive-services-speech-sdk/raw/master/sampledata/audiofiles/katiesteve.wav\"",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "sudo bash whisper.sh --help",
+            "expected_signal": "Usage: bash whisper.sh [options]",
+            "exit_code": 1,
+            "passed": true,
+            "observed_excerpt": "Usage: bash whisper.sh [options]",
+            "setup": [],
+            "offline": true
+          }
+        ],
         "pitfalls": [
           {
-            "readme_said": "wget -O whisper.sh https://github.com/hwdsl2/whisper-install/raw/main/whisper-install.sh",
-            "actually_needed": "used curl -fL -o whisper.sh <url> because wget is not on PATH in this box",
-            "kind": "sandbox"
-          },
-          {
-            "readme_said": "sudo bash whisper.sh --help / --listmodels / --showinfo management examples",
-            "actually_needed": "check_root runs before parse_args, so even read-only actions --help and --listmodels exit 1 with 'This installer must be run as root' when not root; sudo is not available (uid 1000, no sudo binary)",
+            "readme_said": "-h, --help show this help message and exit",
+            "actually_needed": "--help prints the usage but exits with code 1 (show_usage always does exit 1)",
             "kind": "note"
           },
           {
-            "readme_said": "sudo bash whisper.sh --auto installs system packages, venv, config and systemd service",
-            "actually_needed": "installer fetches whisper_api_server.py from https://github.com/hwdsl2/ai-stack-extras/releases/download/v1.0.0/whisper_api_server.py at install time with SHA256 verification; writes to /opt/whisper, /etc/whisper, /var/lib/whisper and uses apt/yum plus systemctl, all requiring root",
+            "readme_said": "wget the installer script and run it",
+            "actually_needed": "The script fetches whisper_api_server.py from hwdsl2/ai-stack-extras releases while it runs (it checks a SHA256), and pip-installs faster-whisper etc.; those files were not read beforehand",
             "kind": "note"
+          },
+          {
+            "readme_said": "The model is downloaded from HuggingFace on first start",
+            "actually_needed": "The base model was downloaded by the service during the install; health was ok when the install finished, about 31 s in",
+            "kind": "tool_handled"
           }
         ],
         "blocking_error": null,
-        "judge": null,
+        "judge": {
+          "verdict": "working",
+          "observed": "All three checks exited as expected and printed their expected signals: the model list, the server info, and the usage/help text.",
+          "model": "claude-opus-5-5"
+        },
         "evidence": {
-          "trace_path": "runs/verify/verify-whisper-install-20261031-003956-6e6c/report.json",
+          "trace_path": "runs/verify/verify-whisper-install-20261216-080829-09c6/report.json",
           "log_path": null,
-          "screenshot_paths": [],
+          "screenshot_paths": [
+            "runs/verify/verify-whisper-install-20261216-080829-09c6/check-1-cmd3.judged.png",
+            "runs/verify/verify-whisper-install-20261216-080829-09c6/check-2-cmd4.judged.png",
+            "runs/verify/verify-whisper-install-20261216-080829-09c6/check-3-cmd10.judged.png"
+          ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.079405
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.282516,
+        "grants": [
+          {
+            "kind": "root",
+            "name": "sudo",
+            "tier": 4,
+            "requested_by": "plan",
+            "shown_in_guide": true
+          }
+        ]
       }
     ],
-    "reverify_cycle_days": 90
+    "last_passed_at": "2026-12-16T08:13:34.230143+08:00",
+    "reverify_cycle_days": 90,
+    "reverify_due_at": "2027-03-16T08:13:34.230143+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -315,16 +428,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T08:13:34+08:00",
     "quality": {
-      "total": 75.5,
-      "raw_total": 75.5,
-      "confidence": 0.34,
+      "total": 83.6,
+      "raw_total": 83.6,
+      "confidence": 0.51,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         },
         "install_docs": {
@@ -374,9 +487,8 @@
       "packages": []
     },
     "treasure": {
-      "is_treasure": false,
-      "value": 56.17,
-      "blocked_by": "unverified"
+      "is_treasure": true,
+      "value": 62.2
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -862,5 +974,5 @@
     }
   ],
   "first_seen_at": "2026-10-29T02:29:18+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T08:13:34.231426+08:00"
 }

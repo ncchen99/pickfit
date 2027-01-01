@@ -111,24 +111,30 @@
     },
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-vhs-20261116-024650-e1e7",
+      "run_id": "verify-vhs-20261216-055437-430c",
       "method": "binary",
       "steps": [
         {
-          "command": "cd /tmp && V=$(curl -fsSL https://api.github.com/repos/charmbracelet/vhs/releases/latest | python3 -c 'import sys,json;print(json.load(sys.stdin)[\"tag_name\"].lstrip(\"v\"))') && curl -fsSLO https://github.com/charmbracelet/vhs/releases/download/v$V/vhs_${V}_Linux_x86_64.tar.gz && tar xzf vhs_${V}_Linux_x86_64.tar.gz && mkdir -p ~/.local/bin && cp vhs_${V}_Linux_x86_64/vhs ~/.local/bin/",
-          "purpose": "Download the vhs v0.12.1 Linux x86_64 release binary into ~/.local/bin"
+          "command": "cd /tmp && V=$(curl -fsSL https://api.github.com/repos/charmbracelet/vhs/releases/latest | python3 -c 'import sys,json;print(json.load(sys.stdin)[\"tag_name\"].lstrip(\"v\"))') && curl -fsSLO https://github.com/charmbracelet/vhs/releases/download/v$V/vhs_${V}_Linux_x86_64.tar.gz && tar xzf vhs_${V}_Linux_x86_64.tar.gz && cp vhs_${V}_Linux_x86_64/vhs ~/.local/bin/ && vhs --version",
+          "purpose": "download vhs release binary into ~/.local/bin"
         },
         {
           "command": "cd /tmp && curl -fsSL -o ~/.local/bin/ttyd https://github.com/tsl0922/ttyd/releases/latest/download/ttyd.x86_64 && chmod +x ~/.local/bin/ttyd && curl -fsSLO https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz && tar xJf ffmpeg-master-latest-linux64-gpl.tar.xz && cp ffmpeg-master-latest-linux64-gpl/bin/ffmpeg ~/.local/bin/ && ffmpeg -version",
-          "purpose": "Install the ttyd and ffmpeg static binaries (README prerequisites) into ~/.local/bin"
+          "purpose": "install ttyd and static ffmpeg into ~/.local/bin"
+        },
+        {
+          "command": "mkdir -p ~/.local/share/fonts && cd /tmp && curl -fsSLO https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip && unzip -o -q JetBrainsMono-2.304.zip 'fonts/ttf/*' -d jbm && cp jbm/fonts/ttf/*.ttf ~/.local/share/fonts/",
+          "purpose": "install JetBrains Mono fonts into ~/.local/share/fonts (vhs needs a system font dir)"
         }
       ],
-      "manual_steps": [],
+      "manual_steps": [
+        "sudo apt-get install -y openssh-client"
+      ],
       "check": {
-        "command": "vhs --version",
-        "expected_signal": "vhs version v0.12.1"
+        "command": "vhs demo.tape && file demo.gif",
+        "expected_signal": "demo.gif: GIF image data, version 89a, 1200 x 600"
       },
-      "first_task": "(sleep 2; printf 'echo hello\\r'; sleep 1; printf 'exit\\r'; sleep 2) | timeout 30 script -qec \"vhs record --shell bash\" /dev/null"
+      "first_task": "vhs demo.tape && file demo.gif"
     },
     "windows": {
       "basis": "readme_claim",
@@ -158,128 +164,155 @@
     "url": "https://github.com/charmbracelet/vhs/releases/tag/v0.12.1"
   },
   "verification": {
-    "level": "function",
+    "level": "service",
     "unverified_reason": null,
-    "checked_at": "2026-11-16T02:48:52.313120+08:00",
+    "checked_at": "2026-12-16T05:57:54.429649+08:00",
     "runs": [
       {
-        "id": "verify-vhs-20261116-024650-e1e7",
-        "level": "function",
+        "id": "verify-vhs-20261216-055437-430c",
+        "level": "service",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:12c0a02edc50",
-        "checked_at": "2026-11-16T02:48:52.313120+08:00",
-        "tool_version": "v0.12.1 (24fa225)",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T05:57:54.429649+08:00",
+        "tool_version": "v2.0.0 (dda4e9d)",
         "install_method": "binary",
         "replayed": true,
         "steps": [
           {
-            "command": "cd /tmp && V=$(curl -fsSL https://api.github.com/repos/charmbracelet/vhs/releases/latest | python3 -c 'import sys,json;print(json.load(sys.stdin)[\"tag_name\"].lstrip(\"v\"))') && curl -fsSLO https://github.com/charmbracelet/vhs/releases/download/v$V/vhs_${V}_Linux_x86_64.tar.gz && tar xzf vhs_${V}_Linux_x86_64.tar.gz && mkdir -p ~/.local/bin && cp vhs_${V}_Linux_x86_64/vhs ~/.local/bin/",
-            "purpose": "Download the vhs v0.12.1 Linux x86_64 release binary into ~/.local/bin"
+            "command": "cd /tmp && V=$(curl -fsSL https://api.github.com/repos/charmbracelet/vhs/releases/latest | python3 -c 'import sys,json;print(json.load(sys.stdin)[\"tag_name\"].lstrip(\"v\"))') && curl -fsSLO https://github.com/charmbracelet/vhs/releases/download/v$V/vhs_${V}_Linux_x86_64.tar.gz && tar xzf vhs_${V}_Linux_x86_64.tar.gz && cp vhs_${V}_Linux_x86_64/vhs ~/.local/bin/ && vhs --version",
+            "purpose": "download vhs release binary into ~/.local/bin"
           },
           {
             "command": "cd /tmp && curl -fsSL -o ~/.local/bin/ttyd https://github.com/tsl0922/ttyd/releases/latest/download/ttyd.x86_64 && chmod +x ~/.local/bin/ttyd && curl -fsSLO https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz && tar xJf ffmpeg-master-latest-linux64-gpl.tar.xz && cp ffmpeg-master-latest-linux64-gpl/bin/ffmpeg ~/.local/bin/ && ffmpeg -version",
-            "purpose": "Install the ttyd and ffmpeg static binaries (README prerequisites) into ~/.local/bin"
+            "purpose": "install ttyd and static ffmpeg into ~/.local/bin"
+          },
+          {
+            "command": "mkdir -p ~/.local/share/fonts && cd /tmp && curl -fsSLO https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip && unzip -o -q JetBrainsMono-2.304.zip 'fonts/ttf/*' -d jbm && cp jbm/fonts/ttf/*.ttf ~/.local/share/fonts/",
+            "purpose": "install JetBrains Mono fonts into ~/.local/share/fonts (vhs needs a system font dir)"
           }
         ],
         "smoke_tests": [
           {
-            "command": "vhs --version",
-            "expected_signal": "vhs version v0.12.1",
+            "command": "vhs demo.tape && file demo.gif",
+            "expected_signal": "demo.gif: GIF image data, version 89a, 1200 x 600",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "vhs version v0.12.1 (24fa225)",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "(sleep 2; printf 'echo hello\\r'; sleep 1; printf 'exit\\r'; sleep 2) | timeout 30 script -qec \"vhs record --shell bash\" /dev/null",
-            "expected_signal": "Type \"echo hello\"",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "Type \"echo hello\"",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "vhs serve",
-            "expected_signal": "Starting SSH server on localhost:1976",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "Starting SSH server on localhost:1976",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "vhs demo.tape && ls -la demo.gif",
-            "expected_signal": "",
-            "exit_code": 1,
-            "passed": false,
-            "observed_excerpt": "File: demo.tape could not start browser: browser exited unexpectedly before its debugging endpoint was ready recording failed",
+            "observed_excerpt": "demo.gif: GIF image data, version 89a, 1200 x 600",
             "setup": [
               {
-                "command": "cat > demo.tape <<'EOF'\nOutput demo.gif\nSet FontSize 46\nSet Width 1200\nSet Height 600\nType \"echo 'Welcome to VHS!'\"\nSleep 500ms\nEnter\nSleep 5s\nEOF",
+                "command": "cat > demo.tape <<'EOF'\n# Where should we write the GIF?\nOutput demo.gif\n\n# Set up a 1200x600 terminal with 46px font.\nSet FontSize 46\nSet Width 1200\nSet Height 600\n\n# Type a command in the terminal.\nType \"echo 'Welcome to VHS!'\"\n\n# Pause for dramatic effect...\nSleep 500ms\n\n# Run the command by pressing enter.\nEnter\n\n# Admire the output for a bit.\nSleep 5s\nEOF",
                 "background": false,
                 "port": null
               }
             ],
-            "offline": null
+            "offline": true
+          },
+          {
+            "command": "vhs -q text.tape && file text.gif && cat text.txt",
+            "expected_signal": "Welcome to VHS!",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "> echo 'Welcome to VHS!'",
+            "setup": [
+              {
+                "command": "cat > text.tape <<'EOF'\nOutput text.gif\nOutput text.txt\nSet Width 800\nSet Height 300\nType \"echo 'Welcome to VHS!'\"\nEnter\nSleep 1s\nEOF",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "printf 'echo recorded-hello\\nexit\\n' | SHELL=/bin/bash script -qec 'vhs record' /dev/null",
+            "expected_signal": "Type \"echo recorded-hello\"",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "Type \"echo recorded-hello\"",
+            "setup": [],
+            "offline": true
+          },
+          {
+            "command": "ssh -p 1976 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes localhost < demo.tape > served.gif && file served.gif",
+            "expected_signal": "served.gif: GIF image data, version 89a, 1200 x 600",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "served.gif: GIF image data, version 89a, 1200 x 600",
+            "setup": [
+              {
+                "command": "cat > demo.tape <<'EOF'\n# Where should we write the GIF?\nOutput demo.gif\n\n# Set up a 1200x600 terminal with 46px font.\nSet FontSize 46\nSet Width 1200\nSet Height 600\n\n# Type a command in the terminal.\nType \"echo 'Welcome to VHS!'\"\n\n# Pause for dramatic effect...\nSleep 500ms\n\n# Run the command by pressing enter.\nEnter\n\n# Admire the output for a bit.\nSleep 5s\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "mkdir -p ~/.ssh && VHS_UID=$(id -u) VHS_GID=$(id -g) VHS_KEY_PATH=$HOME/.ssh/vhs_ed25519 vhs serve",
+                "background": true,
+                "port": 1976
+              },
+              {
+                "command": "mkdir -p ~/.ssh && ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519 <<< y",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "Install with go install, pacman, nix, xbps, brew or apt (all need a toolchain, root or another distro)",
-            "actually_needed": "The release tarball vhs_0.12.1_Linux_x86_64.tar.gz from GitHub releases, copied to ~/.local/bin, plus static ttyd (tsl0922 releases) and ffmpeg (BtbN builds)",
-            "kind": "sandbox"
-          },
-          {
-            "readme_said": "VHS requires ttyd and ffmpeg",
-            "actually_needed": "VHS also downloads Chromium at runtime (go-rod, to ~/.cache/rod) on the first render, which needs network and system libraries (libnss3, libatk, libX11, libgbm, libcairo, libasound and more). Without them rendering fails with 'could not start browser'.",
+            "readme_said": "VHS requires ffmpeg on PATH (and installs via package manager)",
+            "actually_needed": "Release binary also needs ttyd and ffmpeg on PATH plus at least one font in a font directory; with no fonts vhs fails with 'could not load system fonts: searching font directories: no font directory found'. Copying a TTF font into ~/.local/share/fonts fixed it.",
             "kind": "readme_wrong"
           },
           {
             "readme_said": "vhs record > cassette.tape",
-            "actually_needed": "It needs a real TTY: with no terminal it fails with 'inappropriate ioctl for device'. Running it under `script` worked.",
+            "actually_needed": "With SHELL unset vhs record fails with 'exec: \".\": executable file not found in $PATH'; set SHELL=/bin/bash. Non-interactive run needed a pty (script -qec). Recorded tape held the Type line, but no Enter showed in its output.",
+            "kind": "note"
+          },
+          {
+            "readme_said": "vhs serve, then ssh vhs.example.com < demo.tape > demo.gif",
+            "actually_needed": "Ran vhs serve as a normal user with VHS_UID/VHS_GID set to the current user; the ssh client needs a key pair (ssh-keygen) and openssh-client installed.",
             "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "vhs record emitted tape commands including Type \"echo hello\", vhs serve started an SSH server on localhost:1976, and vhs --version printed v0.12.1, all exiting 0.",
+          "observed": "All three checks exit 0 and show their expected signals: demo.gif is a 1200x600 GIF, text.txt contains 'Welcome to VHS!', and vhs record emitted 'Type \"echo recorded-hello\"'.",
           "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-vhs-20261116-024650-e1e7/report.json",
+          "trace_path": "runs/verify/verify-vhs-20261216-055437-430c/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-vhs-20261116-024650-e1e7/check-1-cmd10.judged.png",
-            "runs/verify/verify-vhs-20261116-024650-e1e7/check-2-cmd8.judged.png",
-            "runs/verify/verify-vhs-20261116-024650-e1e7/check-3-cmd3.judged.png"
+            "runs/verify/verify-vhs-20261216-055437-430c/check-1-cmd6.judged.png",
+            "runs/verify/verify-vhs-20261216-055437-430c/check-2-cmd14.judged.png",
+            "runs/verify/verify-vhs-20261216-055437-430c/check-3-cmd9.judged.png"
           ],
           "evidence_url": null
         },
         "actor_model": "claude-opus-5-5",
-        "cost_usd": 0.235829,
+        "cost_usd": 0.239677,
         "features": [
           {
             "feature": "render scripted tape files to terminal GIFs",
-            "status": "test_failed",
+            "status": "checked",
             "smoke_tests": [
-              3
+              0,
+              1
             ],
             "reason": null,
-            "failure": "sandbox",
-            "note": "The Chromium that VHS downloaded could not start: ldd showed libnss3, libX11, libgbm and others missing. apt needs root here."
+            "failure": null,
+            "note": null
           },
           {
             "feature": "record terminal actions into a tape file",
             "status": "checked",
             "smoke_tests": [
-              1
+              2
             ],
             "reason": null,
             "failure": null,
@@ -291,22 +324,33 @@
             "smoke_tests": [],
             "reason": "needs_service",
             "failure": null,
-            "note": "publish uploads to vhs.charm.sh, and there was no GIF to upload."
+            "note": "publish uploads to vhs.charm.sh, an outside service; smoke tests run offline"
           },
           {
             "feature": "run a built-in SSH rendering server",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "needs_root",
+            "status": "checked",
+            "smoke_tests": [
+              3
+            ],
+            "reason": null,
             "failure": null,
-            "note": "The SSH server started and the port opened, but rendering over SSH needs Chromium, whose system libraries need root."
+            "note": null
+          }
+        ],
+        "grants": [
+          {
+            "kind": "system_package",
+            "name": "openssh-client",
+            "tier": 2,
+            "requested_by": "agent",
+            "shown_in_guide": true
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-16T02:48:52.313120+08:00",
+    "last_passed_at": "2026-12-16T05:57:54.429649+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-02-14T02:48:52.313120+08:00"
+    "reverify_due_at": "2027-03-16T05:57:54.429649+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -1020,5 +1064,5 @@
     }
   ],
   "first_seen_at": "2026-11-16T00:58:08+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T05:57:54.434031+08:00"
 }

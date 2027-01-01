@@ -196,17 +196,30 @@
   "install": {
     "macos": null,
     "linux": {
-      "basis": "readme_claim",
-      "run_id": null,
+      "basis": "replayed",
+      "run_id": "verify-hal0-20261216-060308-c4b5",
       "method": "script",
       "steps": [
         {
-          "command": "curl -fsSL https://hal0.dev/install.sh | sudo bash",
-          "purpose": null
+          "command": "curl -fsSL -o install.sh https://hal0.dev/install.sh",
+          "purpose": "Download hal0 bootstrap installer (install.sh)"
+        },
+        {
+          "command": "sudo HAL0_NONINTERACTIVE=1 HAL0_SKIP_BRAIN_MODEL=1 HAL0_SKIP_HINDSIGHT=1 HAL0_SKIP_OPENWEBUI=1 HAL0_SKIP_HERMES=1 HAL0_IMAGE_MODELS=none bash install.sh",
+          "purpose": "Run installer non-interactively, skipping brain model, Hindsight, OpenWebUI, Hermes and image models"
+        },
+        {
+          "command": "sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q podman",
+          "purpose": "Install podman, which slots need and the installer did not install because Docker was present"
         }
       ],
-      "manual_steps": [],
-      "check": null,
+      "manual_steps": [
+        "Needs administrator rights (sudo)"
+      ],
+      "check": {
+        "command": "hal0 status",
+        "expected_signal": "Slots"
+      },
       "first_task": "hal0 status"
     },
     "windows": null
@@ -224,50 +237,200 @@
     "url": "https://github.com/Hal0ai/hal0/releases/tag/v1.8.0"
   },
   "verification": {
-    "level": "unverified",
-    "unverified_reason": "needs_root",
-    "checked_at": "2026-10-31T00:23:16.339564+08:00",
+    "level": "function",
+    "unverified_reason": null,
+    "checked_at": "2026-12-16T06:13:56.285944+08:00",
     "runs": [
       {
-        "id": "verify-hal0-20261031-002228-7b5b",
-        "level": "unverified",
-        "unverified_reason": "needs_root",
+        "id": "verify-hal0-20261216-060308-c4b5",
+        "level": "function",
+        "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
-        "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T00:23:16.339564+08:00",
-        "tool_version": null,
+        "runner": "ec2-rootvm",
+        "image": "pickfit-rootvm-host-e3646c5f8aa5",
+        "checked_at": "2026-12-16T06:13:56.285944+08:00",
+        "tool_version": "1.9.0",
         "install_method": "script",
-        "replayed": false,
+        "replayed": true,
         "steps": [
           {
-            "command": "curl -fsSL https://hal0.dev/install.sh -o /tmp/hal0-install.sh && ls -l /tmp/hal0-install.sh && wc -c /tmp/hal0-install.sh",
-            "purpose": "Download installer script"
+            "command": "curl -fsSL -o install.sh https://hal0.dev/install.sh",
+            "purpose": "Download hal0 bootstrap installer (install.sh)"
+          },
+          {
+            "command": "sudo HAL0_NONINTERACTIVE=1 HAL0_SKIP_BRAIN_MODEL=1 HAL0_SKIP_HINDSIGHT=1 HAL0_SKIP_OPENWEBUI=1 HAL0_SKIP_HERMES=1 HAL0_IMAGE_MODELS=none bash install.sh",
+            "purpose": "Run installer non-interactively, skipping brain model, Hindsight, OpenWebUI, Hermes and image models"
+          },
+          {
+            "command": "sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q podman",
+            "purpose": "Install podman, which slots need and the installer did not install because Docker was present"
           }
         ],
-        "smoke_tests": [],
+        "smoke_tests": [
+          {
+            "command": "hal0 status",
+            "expected_signal": "Slots",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "│ hal0 v1.9.0 · slots=11 · upstreams=0 │",
+            "setup": [],
+            "offline": true
+          },
+          {
+            "command": "./pull.sh",
+            "expected_signal": "smollm2-135m",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "{\"id\":\"5b81db58e3a9724b\",\"model_id\":\"smollm2-135m\",\"state\":\"queued\",\"hf_repo\":\"bartowski/SmolLM2-135M-Instruct-GGUF\",\"hf_file\":\"SmolLM2-135M-Instruct-Q8_0.gguf\"}",
+            "setup": [
+              {
+                "command": "cat > pull.sh <<'EOF'\n#!/bin/bash\nset -e\ncurl -sS -f -X POST http://127.0.0.1:8080/api/models/smollm2-135m/pull -H 'content-type: application/json' -d '{\"hf_repo\":\"bartowski/SmolLM2-135M-Instruct-GGUF\",\"hf_filename\":\"SmolLM2-135M-Instruct-Q8_0.gguf\",\"labels\":[\"chat\"]}'\necho\nfor i in $(seq 1 60); do\n  sleep 5\n  if hal0 model list 2>/dev/null | grep -q smollm2-135m; then break; fi\ndone\nsleep 5\nhal0 model list\nEOF\nchmod +x pull.sh",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "hal0 slot load agent --model smollm2-135m",
+            "expected_signal": "Loaded agent → state=ready model=smollm2-135m",
+            "exit_code": 137,
+            "passed": false,
+            "observed_excerpt": "Killed",
+            "setup": [
+              {
+                "command": "cat > pull.sh <<'EOF'\n#!/bin/bash\nset -e\ncurl -sS -f -X POST http://127.0.0.1:8080/api/models/smollm2-135m/pull -H 'content-type: application/json' -d '{\"hf_repo\":\"bartowski/SmolLM2-135M-Instruct-GGUF\",\"hf_filename\":\"SmolLM2-135M-Instruct-Q8_0.gguf\",\"labels\":[\"chat\"]}'\necho\nfor i in $(seq 1 60); do\n  sleep 5\n  if hal0 model list 2>/dev/null | grep -q smollm2-135m; then break; fi\ndone\nsleep 5\nhal0 model list\nEOF\nchmod +x pull.sh",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "./pull.sh",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": null
+          },
+          {
+            "command": "curl -sf http://127.0.0.1:8080/ | grep -o -i '<title>[^<]*</title>' && curl -sf http://127.0.0.1:8080/v1/chat/completions -H 'Content-Type: application/json' -d '{\"model\":\"smollm2-135m\",\"messages\":[{\"role\":\"user\",\"content\":\"hello\"}],\"temperature\":0,\"max_tokens\":16}'",
+            "expected_signal": "\"object\":\"chat.completion\"",
+            "exit_code": 137,
+            "passed": false,
+            "observed_excerpt": "Killed",
+            "setup": [
+              {
+                "command": "cat > pull.sh <<'EOF'\n#!/bin/bash\nset -e\ncurl -sS -f -X POST http://127.0.0.1:8080/api/models/smollm2-135m/pull -H 'content-type: application/json' -d '{\"hf_repo\":\"bartowski/SmolLM2-135M-Instruct-GGUF\",\"hf_filename\":\"SmolLM2-135M-Instruct-Q8_0.gguf\",\"labels\":[\"chat\"]}'\necho\nfor i in $(seq 1 60); do\n  sleep 5\n  if hal0 model list 2>/dev/null | grep -q smollm2-135m; then break; fi\ndone\nsleep 5\nhal0 model list\nEOF\nchmod +x pull.sh",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "./pull.sh",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "hal0 slot load agent --model smollm2-135m",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": null
+          }
+        ],
         "pitfalls": [
           {
+            "readme_said": "Pre-flight checks for a container runtime (podman preferred, auto-installed); every slot runs as a podman container",
+            "actually_needed": "On a box that already had Docker, the installer accepted Docker and did not install podman. The first `hal0 slot load` then failed with 'hal0-slot@agent.service no longer exists' because the quadlet unit was never generated. I had to run `sudo apt-get install -y podman` by hand.",
+            "kind": "readme_wrong"
+          },
+          {
+            "readme_said": "hal0 model pull <hf-repo>/<file.gguf>",
+            "actually_needed": "That form returned HTTP 405. The bundled docs say pull takes a curated alias or a registry id; arbitrary HF files need POST /api/models/<id>/pull with hf_repo and hf_filename",
+            "kind": "readme_wrong"
+          },
+          {
             "readme_said": "curl -fsSL https://hal0.dev/install.sh | sudo bash",
-            "actually_needed": "bootstrap fetches a digest-pinned cosign binary plus a signed release tarball (containing installer/install.sh) at runtime; the binary cannot be pre-read as text and the tarball was never reached in this box",
+            "actually_needed": "bootstrap.sh downloads a signed tarball and execs its installer/install.sh, which I could not read before it ran",
+            "kind": "note"
+          },
+          {
+            "readme_said": "Installer pulls ~2.87 GB brain model plus companion services",
+            "actually_needed": "I skipped them with HAL0_SKIP_BRAIN_MODEL=1, HAL0_SKIP_HINDSIGHT=1, HAL0_SKIP_OPENWEBUI=1, HAL0_SKIP_HERMES=1 and HAL0_IMAGE_MODELS=none to stay within this box's limits",
+            "kind": "sandbox"
+          },
+          {
+            "readme_said": "README calls v1.7.1 the current stable release",
+            "actually_needed": "The stable channel installed v1.9.0",
             "kind": "note"
           }
         ],
         "blocking_error": null,
-        "judge": null,
+        "judge": {
+          "verdict": "working",
+          "observed": "Status printed a Slots table with 11 slots, and the pull script queued smollm2-135m, which then appears in the models list.",
+          "model": "claude-opus-5-5"
+        },
         "evidence": {
-          "trace_path": "runs/verify/verify-hal0-20261031-002228-7b5b/report.json",
+          "trace_path": "runs/verify/verify-hal0-20261216-060308-c4b5/report.json",
           "log_path": null,
-          "screenshot_paths": [],
+          "screenshot_paths": [
+            "runs/verify/verify-hal0-20261216-060308-c4b5/check-1-cmd4.judged.png",
+            "runs/verify/verify-hal0-20261216-060308-c4b5/check-2-cmd8.judged.png"
+          ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.057681
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.534528,
+        "features": [
+          {
+            "feature": "OpenAI-compatible API for chat, embeddings, speech, images",
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "other",
+            "failure": null,
+            "note": "its check passed in the agent's box but did not pass again in a fresh box; the fresh box showed: Killed"
+          },
+          {
+            "feature": "per-capability slots in podman containers",
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "other",
+            "failure": null,
+            "note": "its check passed in the agent's box but did not pass again in a fresh box; the fresh box showed: Killed"
+          },
+          {
+            "feature": "web dashboard for slot and model management",
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "other",
+            "failure": null,
+            "note": "its check passed in the agent's box but did not pass again in a fresh box; the fresh box showed: Killed"
+          },
+          {
+            "feature": "pull models from Hugging Face",
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "not_shown",
+            "failure": null,
+            "note": "its check passed, but the output does not show it: The pull job is only shown as queued, and the smollm2-135m entry has no size, so no completed download is shown."
+          }
+        ],
+        "grants": [
+          {
+            "kind": "root",
+            "name": "sudo",
+            "tier": 4,
+            "requested_by": "plan",
+            "shown_in_guide": true
+          }
+        ]
       }
     ],
-    "reverify_cycle_days": 90
+    "last_passed_at": "2026-12-16T06:13:56.285944+08:00",
+    "reverify_cycle_days": 90,
+    "reverify_due_at": "2027-03-16T06:13:56.285944+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -330,16 +493,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:13:56+08:00",
     "quality": {
-      "total": 87.5,
-      "raw_total": 87.5,
-      "confidence": 0.42,
+      "total": 83.1,
+      "raw_total": 83.1,
+      "confidence": 0.59,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": null,
+          "score": 0.7225,
           "weight": 20.0
         },
         "install_docs": {
@@ -392,8 +555,8 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 21.35,
-      "blocked_by": "unverified"
+      "value": 20.28,
+      "blocked_by": "function_coverage"
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -1251,5 +1414,5 @@
     }
   ],
   "first_seen_at": "2026-10-28T19:03:38+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:13:56.290512+08:00"
 }

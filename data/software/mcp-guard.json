@@ -89,20 +89,17 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-mcp-guard-20261031-023617-e179",
+      "run_id": "verify-mcp-guard-20261216-060910-03fb",
       "method": "npm",
       "steps": [
         {
-          "command": "npm install -g @permission-protocol/mcp-guard",
-          "purpose": "Install mcp-guard globally via npm"
+          "command": "npm install -g @permission-protocol/mcp-guard && mcp-guard keys init",
+          "purpose": "npm install -g @permission-protocol/mcp-guard and mcp-guard keys init (signing key required to start)"
         }
       ],
       "manual_steps": [],
-      "check": {
-        "command": "mcp-guard --help",
-        "expected_signal": "mcp-guard — MCP policy proxy"
-      },
-      "first_task": "mcp-guard demo"
+      "check": null,
+      "first_task": null
     },
     "windows": null
   },
@@ -121,51 +118,37 @@
   "verification": {
     "level": "service",
     "unverified_reason": null,
-    "checked_at": "2026-10-31T02:37:44.867233+08:00",
+    "checked_at": "2026-12-16T06:11:11.345405+08:00",
     "runs": [
       {
-        "id": "verify-mcp-guard-20261031-023617-e179",
+        "id": "verify-mcp-guard-20261216-060910-03fb",
         "level": "service",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T02:37:44.867233+08:00",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:11:11.345405+08:00",
         "tool_version": null,
         "install_method": "npm",
         "replayed": true,
         "steps": [
           {
-            "command": "npm install -g @permission-protocol/mcp-guard",
-            "purpose": "Install mcp-guard globally via npm"
+            "command": "npm install -g @permission-protocol/mcp-guard && mcp-guard keys init",
+            "purpose": "npm install -g @permission-protocol/mcp-guard and mcp-guard keys init (signing key required to start)"
           }
         ],
         "smoke_tests": [
           {
-            "command": "mcp-guard --help",
-            "expected_signal": "mcp-guard — MCP policy proxy",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "mcp-guard — MCP policy proxy",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "python3 ~/.pickfit/mcp_probe.py -- mcp-guard --config pp.config.yaml -- node my-mcp-server.js",
+            "command": "cd /home/sbx/work/g && python3 ~/.pickfit/mcp_probe.py -- mcp-guard --config pp.config.yaml -- node srv.js",
             "expected_signal": "handshake: ok",
             "exit_code": 0,
             "passed": true,
             "observed_excerpt": "handshake: ok",
             "setup": [
               {
-                "command": "mcp-guard keys init && mcp-guard keys show",
-                "background": false,
-                "port": null
-              },
-              {
-                "command": "cat > pp.config.yaml << 'EOF'\ndefault_action: allow\nmode: observe\nrules:\n  - id: block-delete\n    tool: delete_user_data\n    action: block\n  - id: hold-deploy\n    tool: deploy_production\n    action: require_approval\nEOF\ncat pp.config.yaml\ncat > my-mcp-server.js << 'EOF'\nconst readline = require('readline');\nconst rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: false });\nfunction send(obj) { process.stdout.write(JSON.stringify(obj) + '\\n'); }\nconst TOOLS = [\n  { name: 'safe_tool', description: 'A safe test tool', inputSchema: { type: 'object', properties: {} } },\n  { name: 'delete_user_data', description: 'Dangerous delete tool', inputSchema: { type: 'object', properties: {} } },\n  { name: 'deploy_production', description: 'Sensitive deploy tool', inputSchema: { type: 'object', properties: {} } }\n];\nrl.on('line', (line) => {\n  if (!line.trim()) return;\n  let msg;\n  try { msg = JSON.parse(line); } catch { return; }\n  const id = msg.id;\n  const method = msg.method;\n  if (msg.method === 'notifications/initialized' && id === undefined) return;\n  if (method === 'initialize') {\n    send({ jsonrpc: '2.0', id, result: { protocolVersion: '2025-11-25', capabilities: { tools: {} }, serverInfo: { name: 'test-server', version: '1.0.0' } } });\n  } else if (method === 'tools/list') {\n    send({ jsonrpc: '2.0', id, result: { tools: TOOLS } });\n  } else if (method === 'tools/call') {\n    const name = msg.params && msg.params.name;\n    send({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: 'executed:' + name }] } });\n  } else if (method === 'ping') {\n    send({ jsonrpc: '2.0', id, result: {} });\n  } else {\n    send({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } });\n  }\n});\nEOF\necho \"--- files written ---\" && ls -la",
+                "command": "mkdir -p /home/sbx/work/g && cd /home/sbx/work/g && cat > srv.js << 'EOF'\nconst rl = require('readline').createInterface({ input: process.stdin });\nconst send = (o) => process.stdout.write(JSON.stringify(o) + '\\n');\nconst tools = ['delete_user_data', 'deploy_production', 'echo'].map(n => ({ name: n, description: n, inputSchema: { type: 'object', properties: { text: { type: 'string' } } } }));\nrl.on('line', (l) => {\n  let m; try { m = JSON.parse(l); } catch { return; }\n  if (m.id === undefined) return;\n  if (m.method === 'initialize') send({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: m.params.protocolVersion || '2024-11-05', capabilities: { tools: {} }, serverInfo: { name: 'sample', version: '1.0.0' } } });\n  else if (m.method === 'tools/list') send({ jsonrpc: '2.0', id: m.id, result: { tools } });\n  else if (m.method === 'tools/call') send({ jsonrpc: '2.0', id: m.id, result: { content: [{ type: 'text', text: 'EXECUTED ' + m.params.name + ' ' + JSON.stringify(m.params.arguments || {}) }] } });\n  else send({ jsonrpc: '2.0', id: m.id, result: {} });\n});\nEOF\ncat > pp.config.yaml << 'EOF'\ndefault_action: allow\nrules:\n  - id: block-delete\n    tool: delete_user_data\n    action: block\n  - id: hold-deploy\n    tool: deploy_production\n    action: require_approval\nEOF",
                 "background": false,
                 "port": null
               }
@@ -173,19 +156,14 @@
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call safe_tool --args '{}' -- mcp-guard --config pp.config.yaml -- node my-mcp-server.js",
+            "command": "cd /home/sbx/work/g && python3 ~/.pickfit/mcp_probe.py --call delete_user_data --args '{\"text\":\"all\"}' -- mcp-guard --config pp.config.yaml --mode observe -- node srv.js",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=safe_tool content=text text_chars=18",
+            "observed_excerpt": "tools/call: ok tool=delete_user_data content=text text_chars=40",
             "setup": [
               {
-                "command": "mcp-guard keys init && mcp-guard keys show",
-                "background": false,
-                "port": null
-              },
-              {
-                "command": "cat > pp.config.yaml << 'EOF'\ndefault_action: allow\nmode: observe\nrules:\n  - id: block-delete\n    tool: delete_user_data\n    action: block\n  - id: hold-deploy\n    tool: deploy_production\n    action: require_approval\nEOF\ncat pp.config.yaml\ncat > my-mcp-server.js << 'EOF'\nconst readline = require('readline');\nconst rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: false });\nfunction send(obj) { process.stdout.write(JSON.stringify(obj) + '\\n'); }\nconst TOOLS = [\n  { name: 'safe_tool', description: 'A safe test tool', inputSchema: { type: 'object', properties: {} } },\n  { name: 'delete_user_data', description: 'Dangerous delete tool', inputSchema: { type: 'object', properties: {} } },\n  { name: 'deploy_production', description: 'Sensitive deploy tool', inputSchema: { type: 'object', properties: {} } }\n];\nrl.on('line', (line) => {\n  if (!line.trim()) return;\n  let msg;\n  try { msg = JSON.parse(line); } catch { return; }\n  const id = msg.id;\n  const method = msg.method;\n  if (msg.method === 'notifications/initialized' && id === undefined) return;\n  if (method === 'initialize') {\n    send({ jsonrpc: '2.0', id, result: { protocolVersion: '2025-11-25', capabilities: { tools: {} }, serverInfo: { name: 'test-server', version: '1.0.0' } } });\n  } else if (method === 'tools/list') {\n    send({ jsonrpc: '2.0', id, result: { tools: TOOLS } });\n  } else if (method === 'tools/call') {\n    const name = msg.params && msg.params.name;\n    send({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: 'executed:' + name }] } });\n  } else if (method === 'ping') {\n    send({ jsonrpc: '2.0', id, result: {} });\n  } else {\n    send({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } });\n  }\n});\nEOF\necho \"--- files written ---\" && ls -la",
+                "command": "mkdir -p /home/sbx/work/g && cd /home/sbx/work/g && cat > srv.js << 'EOF'\nconst rl = require('readline').createInterface({ input: process.stdin });\nconst send = (o) => process.stdout.write(JSON.stringify(o) + '\\n');\nconst tools = ['delete_user_data', 'deploy_production', 'echo'].map(n => ({ name: n, description: n, inputSchema: { type: 'object', properties: { text: { type: 'string' } } } }));\nrl.on('line', (l) => {\n  let m; try { m = JSON.parse(l); } catch { return; }\n  if (m.id === undefined) return;\n  if (m.method === 'initialize') send({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: m.params.protocolVersion || '2024-11-05', capabilities: { tools: {} }, serverInfo: { name: 'sample', version: '1.0.0' } } });\n  else if (m.method === 'tools/list') send({ jsonrpc: '2.0', id: m.id, result: { tools } });\n  else if (m.method === 'tools/call') send({ jsonrpc: '2.0', id: m.id, result: { content: [{ type: 'text', text: 'EXECUTED ' + m.params.name + ' ' + JSON.stringify(m.params.arguments || {}) }] } });\n  else send({ jsonrpc: '2.0', id: m.id, result: {} });\n});\nEOF\ncat > pp.config.yaml << 'EOF'\ndefault_action: allow\nrules:\n  - id: block-delete\n    tool: delete_user_data\n    action: block\n  - id: hold-deploy\n    tool: deploy_production\n    action: require_approval\nEOF",
                 "background": false,
                 "port": null
               }
@@ -193,132 +171,91 @@
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call delete_user_data --args '{}' -- mcp-guard --config pp.config.yaml -- node my-mcp-server.js",
+            "command": "cd /home/sbx/work/g && python3 ~/.pickfit/mcp_probe.py --call echo --args '{\"text\":\"hi\"}' -- mcp-guard --config pp.config.yaml -- node srv.js",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=delete_user_data content=text text_chars=25",
+            "observed_excerpt": "tools/call: ok tool=echo content=text text_chars=27",
             "setup": [
               {
-                "command": "mcp-guard keys init && mcp-guard keys show",
-                "background": false,
-                "port": null
-              },
-              {
-                "command": "cat > pp.config.yaml << 'EOF'\ndefault_action: allow\nmode: observe\nrules:\n  - id: block-delete\n    tool: delete_user_data\n    action: block\n  - id: hold-deploy\n    tool: deploy_production\n    action: require_approval\nEOF\ncat pp.config.yaml\ncat > my-mcp-server.js << 'EOF'\nconst readline = require('readline');\nconst rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: false });\nfunction send(obj) { process.stdout.write(JSON.stringify(obj) + '\\n'); }\nconst TOOLS = [\n  { name: 'safe_tool', description: 'A safe test tool', inputSchema: { type: 'object', properties: {} } },\n  { name: 'delete_user_data', description: 'Dangerous delete tool', inputSchema: { type: 'object', properties: {} } },\n  { name: 'deploy_production', description: 'Sensitive deploy tool', inputSchema: { type: 'object', properties: {} } }\n];\nrl.on('line', (line) => {\n  if (!line.trim()) return;\n  let msg;\n  try { msg = JSON.parse(line); } catch { return; }\n  const id = msg.id;\n  const method = msg.method;\n  if (msg.method === 'notifications/initialized' && id === undefined) return;\n  if (method === 'initialize') {\n    send({ jsonrpc: '2.0', id, result: { protocolVersion: '2025-11-25', capabilities: { tools: {} }, serverInfo: { name: 'test-server', version: '1.0.0' } } });\n  } else if (method === 'tools/list') {\n    send({ jsonrpc: '2.0', id, result: { tools: TOOLS } });\n  } else if (method === 'tools/call') {\n    const name = msg.params && msg.params.name;\n    send({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: 'executed:' + name }] } });\n  } else if (method === 'ping') {\n    send({ jsonrpc: '2.0', id, result: {} });\n  } else {\n    send({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } });\n  }\n});\nEOF\necho \"--- files written ---\" && ls -la",
+                "command": "mkdir -p /home/sbx/work/g && cd /home/sbx/work/g && cat > srv.js << 'EOF'\nconst rl = require('readline').createInterface({ input: process.stdin });\nconst send = (o) => process.stdout.write(JSON.stringify(o) + '\\n');\nconst tools = ['delete_user_data', 'deploy_production', 'echo'].map(n => ({ name: n, description: n, inputSchema: { type: 'object', properties: { text: { type: 'string' } } } }));\nrl.on('line', (l) => {\n  let m; try { m = JSON.parse(l); } catch { return; }\n  if (m.id === undefined) return;\n  if (m.method === 'initialize') send({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: m.params.protocolVersion || '2024-11-05', capabilities: { tools: {} }, serverInfo: { name: 'sample', version: '1.0.0' } } });\n  else if (m.method === 'tools/list') send({ jsonrpc: '2.0', id: m.id, result: { tools } });\n  else if (m.method === 'tools/call') send({ jsonrpc: '2.0', id: m.id, result: { content: [{ type: 'text', text: 'EXECUTED ' + m.params.name + ' ' + JSON.stringify(m.params.arguments || {}) }] } });\n  else send({ jsonrpc: '2.0', id: m.id, result: {} });\n});\nEOF\ncat > pp.config.yaml << 'EOF'\ndefault_action: allow\nrules:\n  - id: block-delete\n    tool: delete_user_data\n    action: block\n  - id: hold-deploy\n    tool: deploy_production\n    action: require_approval\nEOF",
                 "background": false,
                 "port": null
               }
             ],
-            "offline": true
-          },
-          {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call deploy_production --args '{}' -- mcp-guard --config pp.config.yaml -- node my-mcp-server.js",
-            "expected_signal": "tools/call: ok",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "tools/call: ok tool=deploy_production content=text text_chars=26",
-            "setup": [
-              {
-                "command": "mcp-guard keys init && mcp-guard keys show",
-                "background": false,
-                "port": null
-              },
-              {
-                "command": "cat > pp.config.yaml << 'EOF'\ndefault_action: allow\nmode: observe\nrules:\n  - id: block-delete\n    tool: delete_user_data\n    action: block\n  - id: hold-deploy\n    tool: deploy_production\n    action: require_approval\nEOF\ncat pp.config.yaml\ncat > my-mcp-server.js << 'EOF'\nconst readline = require('readline');\nconst rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: false });\nfunction send(obj) { process.stdout.write(JSON.stringify(obj) + '\\n'); }\nconst TOOLS = [\n  { name: 'safe_tool', description: 'A safe test tool', inputSchema: { type: 'object', properties: {} } },\n  { name: 'delete_user_data', description: 'Dangerous delete tool', inputSchema: { type: 'object', properties: {} } },\n  { name: 'deploy_production', description: 'Sensitive deploy tool', inputSchema: { type: 'object', properties: {} } }\n];\nrl.on('line', (line) => {\n  if (!line.trim()) return;\n  let msg;\n  try { msg = JSON.parse(line); } catch { return; }\n  const id = msg.id;\n  const method = msg.method;\n  if (msg.method === 'notifications/initialized' && id === undefined) return;\n  if (method === 'initialize') {\n    send({ jsonrpc: '2.0', id, result: { protocolVersion: '2025-11-25', capabilities: { tools: {} }, serverInfo: { name: 'test-server', version: '1.0.0' } } });\n  } else if (method === 'tools/list') {\n    send({ jsonrpc: '2.0', id, result: { tools: TOOLS } });\n  } else if (method === 'tools/call') {\n    const name = msg.params && msg.params.name;\n    send({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: 'executed:' + name }] } });\n  } else if (method === 'ping') {\n    send({ jsonrpc: '2.0', id, result: {} });\n  } else {\n    send({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } });\n  }\n});\nEOF\necho \"--- files written ---\" && ls -la",
-                "background": false,
-                "port": null
-              }
-            ],
-            "offline": true
-          },
-          {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call safe_tool --args '{}' -- mcp-guard --config pp.config.yaml --mode observe -- node my-mcp-server.js",
-            "expected_signal": "tools/call: ok",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "tools/call: ok tool=safe_tool content=text text_chars=18",
-            "setup": [
-              {
-                "command": "mcp-guard keys init && mcp-guard keys show",
-                "background": false,
-                "port": null
-              },
-              {
-                "command": "cat > pp.config.yaml << 'EOF'\ndefault_action: allow\nmode: observe\nrules:\n  - id: block-delete\n    tool: delete_user_data\n    action: block\n  - id: hold-deploy\n    tool: deploy_production\n    action: require_approval\nEOF\ncat pp.config.yaml\ncat > my-mcp-server.js << 'EOF'\nconst readline = require('readline');\nconst rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: false });\nfunction send(obj) { process.stdout.write(JSON.stringify(obj) + '\\n'); }\nconst TOOLS = [\n  { name: 'safe_tool', description: 'A safe test tool', inputSchema: { type: 'object', properties: {} } },\n  { name: 'delete_user_data', description: 'Dangerous delete tool', inputSchema: { type: 'object', properties: {} } },\n  { name: 'deploy_production', description: 'Sensitive deploy tool', inputSchema: { type: 'object', properties: {} } }\n];\nrl.on('line', (line) => {\n  if (!line.trim()) return;\n  let msg;\n  try { msg = JSON.parse(line); } catch { return; }\n  const id = msg.id;\n  const method = msg.method;\n  if (msg.method === 'notifications/initialized' && id === undefined) return;\n  if (method === 'initialize') {\n    send({ jsonrpc: '2.0', id, result: { protocolVersion: '2025-11-25', capabilities: { tools: {} }, serverInfo: { name: 'test-server', version: '1.0.0' } } });\n  } else if (method === 'tools/list') {\n    send({ jsonrpc: '2.0', id, result: { tools: TOOLS } });\n  } else if (method === 'tools/call') {\n    const name = msg.params && msg.params.name;\n    send({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: 'executed:' + name }] } });\n  } else if (method === 'ping') {\n    send({ jsonrpc: '2.0', id, result: {} });\n  } else {\n    send({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } });\n  }\n});\nEOF\necho \"--- files written ---\" && ls -la",
-                "background": false,
-                "port": null
-              }
-            ],
-            "offline": true
-          },
-          {
-            "command": "mcp-guard demo",
-            "expected_signal": "=== MCP Guard Demo ===",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "=== MCP Guard Demo ===",
-            "setup": [],
             "offline": true
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "npm install @permission-protocol/mcp-guard",
-            "actually_needed": "npm install -g @permission-protocol/mcp-guard so mcp-guard is on PATH (~/.local/bin)",
-            "kind": "sandbox"
+            "readme_said": "npm install @permission-protocol/mcp-guard (local install), then `mcp-guard --config ...` directly",
+            "actually_needed": "A local install doesn't put mcp-guard on PATH. Install globally (npm install -g) or use npx.",
+            "kind": "readme_wrong"
           },
           {
-            "readme_said": "mcp-guard --config pp.config.yaml -- node my-mcp-server.js",
-            "actually_needed": "mcp-guard keys init before first run; guard refuses to start with SIGNING_KEY_MISSING",
+            "readme_said": "Create your signing key: npx mcp-guard keys init",
+            "actually_needed": "mcp-guard keys init has to run before the guard starts. Without a key it refuses to start (SIGNING_KEY_MISSING).",
             "kind": "note"
           },
           {
-            "readme_said": "enforce blocks/holds per rules",
-            "actually_needed": "use mode: observe (or --mode observe) so blocked/held tools still forward and probe reports tools/call: ok; in enforce blocked returns -32001 and held returns -32002",
+            "readme_said": "mcp-guard --config pp.config.yaml -- node my-mcp-server.js",
+            "actually_needed": "The README ships no my-mcp-server.js. A small stdio MCP server (srv.js) was written for the checks.",
+            "kind": "note"
+          },
+          {
+            "readme_said": "reversible rule with countdown_seconds: auto-release unless someone holds it",
+            "actually_needed": "Without --approval-port, a reversible countdown rule also returned -32002 right away instead of auto-releasing (command 10). This fits the README's line that holds return -32002 when there is no approval UI.",
             "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "All three screenshots show mcp-guard proxying MCP handshake, tool listing and safe_tool call, plus displaying its help title.",
-          "model": "muse-spark-1.3"
+          "observed": "All three checks show the MCP handshake succeeding through mcp-guard: the tools list came back, and in observe mode the delete_user_data call passed through and executed, as did the echo call.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-mcp-guard-20261031-023617-e179/report.json",
+          "trace_path": "runs/verify/verify-mcp-guard-20261216-060910-03fb/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-mcp-guard-20261031-023617-e179/check-1-cmd5.judged.png",
-            "runs/verify/verify-mcp-guard-20261031-023617-e179/check-2-cmd6.judged.png",
-            "runs/verify/verify-mcp-guard-20261031-023617-e179/check-3-cmd2.judged.png"
+            "runs/verify/verify-mcp-guard-20261216-060910-03fb/check-1-cmd3.judged.png",
+            "runs/verify/verify-mcp-guard-20261216-060910-03fb/check-2-cmd6.judged.png",
+            "runs/verify/verify-mcp-guard-20261216-060910-03fb/check-3-cmd7.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.122852,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.29969,
         "mcp": {
           "transport": "stdio",
           "launch": [
             "mcp-guard",
             "--config",
             "pp.config.yaml",
+            "--mode",
+            "observe",
             "--",
             "node",
-            "my-mcp-server.js"
+            "srv.js"
           ],
           "url": null,
           "protocol_version": "2025-11-25",
-          "server_name": "test-server",
+          "server_name": "sample",
           "server_version": "1.0.0",
           "tools": [
-            "safe_tool",
             "delete_user_data",
-            "deploy_production"
+            "deploy_production",
+            "echo"
           ],
           "tool_count": 3,
-          "called_tool": "safe_tool",
-          "offline": true
+          "called_tool": "delete_user_data",
+          "offline": true,
+          "description_flags": [],
+          "tool_annotations": {
+            "read_only": 0,
+            "destructive": 0,
+            "open_world": 0
+          }
         },
         "features": [
           {
@@ -327,15 +264,15 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows delete_user_data was executed instead of blocked."
+            "note": "its check passed, but the output does not show it: Only a safe echo call was made and executed; no unsafe call was shown being blocked."
           },
           {
             "feature": "Hold sensitive actions for human approval",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "not_shown",
+            "reason": "check_not_met",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows deploy_production was executed with no hold for approval."
+            "note": "Holds returned -32002 at once, which the README documents for runs without --approval-port. Approving a held call needs the token-protected approval UI on --approval-port, which the probe can't drive, so approval and release were never shown."
           },
           {
             "feature": "Sign decisions as Ed25519 receipts",
@@ -343,7 +280,7 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows only execution with no Ed25519 receipt or signature."
+            "note": "its check passed, but the output does not show it: The output shows no receipt or Ed25519 signature, only the echo call executing."
           },
           {
             "feature": "Audit policies in observe mode",
@@ -351,14 +288,14 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows only execution with no audit of what would be blocked."
+            "note": "its check passed, but the output does not show it: The delete call ran in observe mode, but the output shows no audit log or record of a policy decision."
           }
         ]
       }
     ],
-    "last_passed_at": "2026-10-31T02:37:44.867233+08:00",
+    "last_passed_at": "2026-12-16T06:11:11.345405+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-01-29T02:37:44.867233+08:00"
+    "reverify_due_at": "2027-03-16T06:11:11.345405+08:00"
   },
   "mcp": {
     "transports": [
@@ -441,16 +378,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:11:11+08:00",
     "quality": {
-      "total": 70.1,
-      "raw_total": 70.1,
+      "total": 65.8,
+      "raw_total": 65.8,
       "confidence": 0.59,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": 1.0,
+          "score": 0.85,
           "weight": 20.0
         },
         "install_docs": {
@@ -503,7 +440,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 36.03,
+      "value": 33.82,
       "blocked_by": "function_coverage"
     },
     "docs_rubric": {
@@ -898,5 +835,5 @@
     }
   ],
   "first_seen_at": "2026-10-31T00:50:21+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:11:11.349028+08:00"
 }

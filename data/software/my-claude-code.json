@@ -112,20 +112,20 @@
     },
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-my-claude-code-20261031-031858-fd01",
+      "run_id": "verify-my-claude-code-20261216-061009-4af8",
       "method": "uv",
       "steps": [
         {
           "command": "uv tool install my-claude-code",
-          "purpose": "Install via uv tool install my-claude-code"
+          "purpose": "uv tool install my-claude-code (uv provisioned Python itself)"
         }
       ],
       "manual_steps": [],
       "check": {
         "command": "mcc-server --version",
-        "expected_signal": "my-claude-code 7.121.0"
+        "expected_signal": "my-claude-code 8.87.2"
       },
-      "first_task": "grep -n \"^MODEL\" /home/sbx/.mcc/.env"
+      "first_task": "curl -sS -f http://127.0.0.1:8082/v1/chat/completions -H 'Authorization: Bearer sbxlocaltoken7Qz' -H 'content-type: application/json' -d '{\"model\":\"gpt-5\",\"messages\":[{\"role\":\"user\",\"content\":\"say hi\"}]}'"
     },
     "windows": {
       "basis": "readme_claim",
@@ -159,46 +159,56 @@
   "verification": {
     "level": "service",
     "unverified_reason": null,
-    "checked_at": "2026-10-31T03:20:50.062146+08:00",
+    "checked_at": "2026-12-16T06:13:03.567933+08:00",
     "runs": [
       {
-        "id": "verify-my-claude-code-20261031-031858-fd01",
+        "id": "verify-my-claude-code-20261216-061009-4af8",
         "level": "service",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T03:20:50.062146+08:00",
-        "tool_version": "7.121.0",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:13:03.567933+08:00",
+        "tool_version": "my-claude-code 8.87.2",
         "install_method": "uv",
         "replayed": true,
         "steps": [
           {
             "command": "uv tool install my-claude-code",
-            "purpose": "Install via uv tool install my-claude-code"
+            "purpose": "uv tool install my-claude-code (uv provisioned Python itself)"
           }
         ],
         "smoke_tests": [
           {
             "command": "mcc-server --version",
-            "expected_signal": "my-claude-code 7.121.0",
+            "expected_signal": "my-claude-code 8.87.2",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "my-claude-code 7.121.0",
+            "observed_excerpt": "my-claude-code 8.87.2",
             "setup": [],
             "offline": true
           },
           {
-            "command": "curl -s -i http://127.0.0.1:8082/health",
-            "expected_signal": "{\"status\":\"healthy\"}",
+            "command": "curl -sS -f http://127.0.0.1:8082/v1/messages -H 'x-api-key: sbxlocaltoken7Qz' -H 'anthropic-version: 2023-06-01' -H 'content-type: application/json' -d '{\"model\":\"claude-sonnet-4-5\",\"max_tokens\":64,\"messages\":[{\"role\":\"user\",\"content\":\"say hi\"}]}'",
+            "expected_signal": "MOCK-GOOD-ANSWER from good-model",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "{\"status\":\"healthy\"}",
+            "observed_excerpt": "{\"id\":\"msg_09ed16b5-dd40-4083-b226-8db65f6bd21e\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"MOCK-GOOD-ANSWER from good-model\"}],\"model\":\"claude-sonnet-4-5\",\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"usage\":{\"input_tokens\":12,\"output_tokens\":7}}",
             "setup": [
               {
-                "command": "mcc-server",
+                "command": "mkdir -p /tmp/mcc && cat > /tmp/mock.py <<'EOF'\nimport json\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nfrom urllib.parse import urlparse, parse_qs\n\nclass H(BaseHTTPRequestHandler):\n    def _send(self, code, obj):\n        b = json.dumps(obj).encode()\n        self.send_response(code)\n        self.send_header(\"Content-Type\", \"application/json\")\n        self.send_header(\"Content-Length\", str(len(b)))\n        self.end_headers()\n        self.wfile.write(b)\n    def do_GET(self):\n        u = urlparse(self.path)\n        if u.path.endswith(\"/models\"):\n            return self._send(200, {\"object\": \"list\", \"data\": [{\"id\": \"broken-model\", \"object\": \"model\"}, {\"id\": \"good-model\", \"object\": \"model\"}]})\n        if u.path.startswith(\"/search\"):\n            q = parse_qs(u.query).get(\"q\", [\"\"])[0]\n            return self._send(200, {\"query\": q, \"results\": [\n                {\"title\": \"MOCK-SEARXNG-RESULT one for \" + q, \"url\": \"https://example.org/one\", \"content\": \"first mock snippet\"},\n                {\"title\": \"MOCK-SEARXNG-RESULT two\", \"url\": \"https://example.org/two\", \"content\": \"second mock snippet\"}]})\n        return self._send(200, {\"status\": \"ok\"})\n    def do_POST(self):\n        n = int(self.headers.get(\"Content-Length\", 0))\n        body = json.loads(self.rfile.read(n) or b\"{}\")\n        model = body.get(\"model\", \"\")\n        print(\"MOCK got model\", model, flush=True)\n        if \"broken\" in model:\n            return self._send(500, {\"error\": {\"message\": \"mock upstream failure\", \"type\": \"server_error\"}})\n        text = \"MOCK-GOOD-ANSWER from good-model\"\n        usage = {\"prompt_tokens\": 12, \"completion_tokens\": 7, \"total_tokens\": 19}\n        if body.get(\"stream\"):\n            self.send_response(200)\n            self.send_header(\"Content-Type\", \"text/event-stream\")\n            self.end_headers()\n            chunks = [\n                {\"id\": \"c1\", \"object\": \"chat.completion.chunk\", \"model\": model, \"choices\": [{\"index\": 0, \"delta\": {\"role\": \"assistant\", \"content\": text}, \"finish_reason\": None}]},\n                {\"id\": \"c1\", \"object\": \"chat.completion.chunk\", \"model\": model, \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": \"stop\"}], \"usage\": usage},\n            ]\n            for c in chunks:\n                self.wfile.write((\"data: \" + json.dumps(c) + \"\\n\\n\").encode())\n            self.wfile.write(b\"data: [DONE]\\n\\n\")\n            self.wfile.flush()\n            return\n        return self._send(200, {\"id\": \"c1\", \"object\": \"chat.completion\", \"model\": model, \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": text}, \"finish_reason\": \"stop\"}], \"usage\": usage})\n\nThreadingHTTPServer((\"127.0.0.1\", 9099), H).serve_forever()\nEOF\ncat > /tmp/mcc/.env <<'EOF'\nANTHROPIC_AUTH_TOKEN=sbxlocaltoken7Qz\nLLAMACPP_BASE_URL=http://127.0.0.1:9099/v1\nMODEL=llamacpp/broken-model\nMODEL_FALLBACKS=\"llamacpp/good-model\"\nMODEL_MYTHOS=\nMODEL_FABLE=\nMODEL_OPUS=\nMODEL_SONNET=\nMODEL_HAIKU=\nSEARXNG_BASE_URL=http://127.0.0.1:9099\nWEB_SEARCH_CHAIN=\"searxng\"\nREQUEST_LOG_ENABLED=true\nMCC_OPEN_BROWSER=false\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "python3 /tmp/mock.py",
+                "background": true,
+                "port": 9099
+              },
+              {
+                "command": "MCC_CONFIG_DIR=/tmp/mcc mcc-server",
                 "background": true,
                 "port": 8082
               }
@@ -206,14 +216,24 @@
             "offline": false
           },
           {
-            "command": "grep -n \"^MODEL\" /home/sbx/.mcc/.env",
-            "expected_signal": "MODEL_MYTHOS=\"opencode/muse-spark-1.3-contributor-free\"",
+            "command": "curl -sS -f http://127.0.0.1:8082/v1/chat/completions -H 'Authorization: Bearer sbxlocaltoken7Qz' -H 'content-type: application/json' -d '{\"model\":\"gpt-5\",\"messages\":[{\"role\":\"user\",\"content\":\"say hi\"}]}'",
+            "expected_signal": "MOCK-GOOD-ANSWER from good-model",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "410:MODEL_MYTHOS=\"opencode/muse-spark-1.3-contributor-free\"",
+            "observed_excerpt": "{\"id\":\"chatcmpl-b42cc98300ca428bbbfebff868115026\",\"object\":\"chat.completion\",\"created\":1797372762,\"model\":\"gpt-5\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"MOCK-GOOD-ANSWER from good-model\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":12,\"completion_tokens…",
             "setup": [
               {
-                "command": "mcc-server",
+                "command": "mkdir -p /tmp/mcc && cat > /tmp/mock.py <<'EOF'\nimport json\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nfrom urllib.parse import urlparse, parse_qs\n\nclass H(BaseHTTPRequestHandler):\n    def _send(self, code, obj):\n        b = json.dumps(obj).encode()\n        self.send_response(code)\n        self.send_header(\"Content-Type\", \"application/json\")\n        self.send_header(\"Content-Length\", str(len(b)))\n        self.end_headers()\n        self.wfile.write(b)\n    def do_GET(self):\n        u = urlparse(self.path)\n        if u.path.endswith(\"/models\"):\n            return self._send(200, {\"object\": \"list\", \"data\": [{\"id\": \"broken-model\", \"object\": \"model\"}, {\"id\": \"good-model\", \"object\": \"model\"}]})\n        if u.path.startswith(\"/search\"):\n            q = parse_qs(u.query).get(\"q\", [\"\"])[0]\n            return self._send(200, {\"query\": q, \"results\": [\n                {\"title\": \"MOCK-SEARXNG-RESULT one for \" + q, \"url\": \"https://example.org/one\", \"content\": \"first mock snippet\"},\n                {\"title\": \"MOCK-SEARXNG-RESULT two\", \"url\": \"https://example.org/two\", \"content\": \"second mock snippet\"}]})\n        return self._send(200, {\"status\": \"ok\"})\n    def do_POST(self):\n        n = int(self.headers.get(\"Content-Length\", 0))\n        body = json.loads(self.rfile.read(n) or b\"{}\")\n        model = body.get(\"model\", \"\")\n        print(\"MOCK got model\", model, flush=True)\n        if \"broken\" in model:\n            return self._send(500, {\"error\": {\"message\": \"mock upstream failure\", \"type\": \"server_error\"}})\n        text = \"MOCK-GOOD-ANSWER from good-model\"\n        usage = {\"prompt_tokens\": 12, \"completion_tokens\": 7, \"total_tokens\": 19}\n        if body.get(\"stream\"):\n            self.send_response(200)\n            self.send_header(\"Content-Type\", \"text/event-stream\")\n            self.end_headers()\n            chunks = [\n                {\"id\": \"c1\", \"object\": \"chat.completion.chunk\", \"model\": model, \"choices\": [{\"index\": 0, \"delta\": {\"role\": \"assistant\", \"content\": text}, \"finish_reason\": None}]},\n                {\"id\": \"c1\", \"object\": \"chat.completion.chunk\", \"model\": model, \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": \"stop\"}], \"usage\": usage},\n            ]\n            for c in chunks:\n                self.wfile.write((\"data: \" + json.dumps(c) + \"\\n\\n\").encode())\n            self.wfile.write(b\"data: [DONE]\\n\\n\")\n            self.wfile.flush()\n            return\n        return self._send(200, {\"id\": \"c1\", \"object\": \"chat.completion\", \"model\": model, \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": text}, \"finish_reason\": \"stop\"}], \"usage\": usage})\n\nThreadingHTTPServer((\"127.0.0.1\", 9099), H).serve_forever()\nEOF\ncat > /tmp/mcc/.env <<'EOF'\nANTHROPIC_AUTH_TOKEN=sbxlocaltoken7Qz\nLLAMACPP_BASE_URL=http://127.0.0.1:9099/v1\nMODEL=llamacpp/broken-model\nMODEL_FALLBACKS=\"llamacpp/good-model\"\nMODEL_MYTHOS=\nMODEL_FABLE=\nMODEL_OPUS=\nMODEL_SONNET=\nMODEL_HAIKU=\nSEARXNG_BASE_URL=http://127.0.0.1:9099\nWEB_SEARCH_CHAIN=\"searxng\"\nREQUEST_LOG_ENABLED=true\nMCC_OPEN_BROWSER=false\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "python3 /tmp/mock.py",
+                "background": true,
+                "port": 9099
+              },
+              {
+                "command": "MCC_CONFIG_DIR=/tmp/mcc mcc-server",
                 "background": true,
                 "port": 8082
               }
@@ -221,85 +241,181 @@
             "offline": true
           },
           {
-            "command": "curl -s http://127.0.0.1:8082/v1/models -H \"Authorization: Bearer R3qgL6oQWi4gkJk9tfEsWnHGKrIwYL21_cT1X2Upql0\"",
-            "expected_signal": "\"anthropic_family_tier\":\"mythos\"",
+            "command": "curl -sS -f -X POST http://127.0.0.1:8082/admin/api/websearch/providers/searxng/test",
+            "expected_signal": "\"provider_id\":\"searxng\",\"ok\":true",
             "exit_code": 0,
-            "passed": false,
-            "observed_excerpt": "{\"detail\":\"Invalid proxy authentication token\"}",
+            "passed": true,
+            "observed_excerpt": "{\"provider_id\":\"searxng\",\"ok\":true,\"latency_ms\":27.296,\"result_count\":2,\"titles\":[\"MOCK-SEARXNG-RESULT one for web search\",\"MOCK-SEARXNG-RESULT two\"]}",
             "setup": [
               {
-                "command": "mcc-server",
+                "command": "mkdir -p /tmp/mcc && cat > /tmp/mock.py <<'EOF'\nimport json\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nfrom urllib.parse import urlparse, parse_qs\n\nclass H(BaseHTTPRequestHandler):\n    def _send(self, code, obj):\n        b = json.dumps(obj).encode()\n        self.send_response(code)\n        self.send_header(\"Content-Type\", \"application/json\")\n        self.send_header(\"Content-Length\", str(len(b)))\n        self.end_headers()\n        self.wfile.write(b)\n    def do_GET(self):\n        u = urlparse(self.path)\n        if u.path.endswith(\"/models\"):\n            return self._send(200, {\"object\": \"list\", \"data\": [{\"id\": \"broken-model\", \"object\": \"model\"}, {\"id\": \"good-model\", \"object\": \"model\"}]})\n        if u.path.startswith(\"/search\"):\n            q = parse_qs(u.query).get(\"q\", [\"\"])[0]\n            return self._send(200, {\"query\": q, \"results\": [\n                {\"title\": \"MOCK-SEARXNG-RESULT one for \" + q, \"url\": \"https://example.org/one\", \"content\": \"first mock snippet\"},\n                {\"title\": \"MOCK-SEARXNG-RESULT two\", \"url\": \"https://example.org/two\", \"content\": \"second mock snippet\"}]})\n        return self._send(200, {\"status\": \"ok\"})\n    def do_POST(self):\n        n = int(self.headers.get(\"Content-Length\", 0))\n        body = json.loads(self.rfile.read(n) or b\"{}\")\n        model = body.get(\"model\", \"\")\n        print(\"MOCK got model\", model, flush=True)\n        if \"broken\" in model:\n            return self._send(500, {\"error\": {\"message\": \"mock upstream failure\", \"type\": \"server_error\"}})\n        text = \"MOCK-GOOD-ANSWER from good-model\"\n        usage = {\"prompt_tokens\": 12, \"completion_tokens\": 7, \"total_tokens\": 19}\n        if body.get(\"stream\"):\n            self.send_response(200)\n            self.send_header(\"Content-Type\", \"text/event-stream\")\n            self.end_headers()\n            chunks = [\n                {\"id\": \"c1\", \"object\": \"chat.completion.chunk\", \"model\": model, \"choices\": [{\"index\": 0, \"delta\": {\"role\": \"assistant\", \"content\": text}, \"finish_reason\": None}]},\n                {\"id\": \"c1\", \"object\": \"chat.completion.chunk\", \"model\": model, \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": \"stop\"}], \"usage\": usage},\n            ]\n            for c in chunks:\n                self.wfile.write((\"data: \" + json.dumps(c) + \"\\n\\n\").encode())\n            self.wfile.write(b\"data: [DONE]\\n\\n\")\n            self.wfile.flush()\n            return\n        return self._send(200, {\"id\": \"c1\", \"object\": \"chat.completion\", \"model\": model, \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": text}, \"finish_reason\": \"stop\"}], \"usage\": usage})\n\nThreadingHTTPServer((\"127.0.0.1\", 9099), H).serve_forever()\nEOF\ncat > /tmp/mcc/.env <<'EOF'\nANTHROPIC_AUTH_TOKEN=sbxlocaltoken7Qz\nLLAMACPP_BASE_URL=http://127.0.0.1:9099/v1\nMODEL=llamacpp/broken-model\nMODEL_FALLBACKS=\"llamacpp/good-model\"\nMODEL_MYTHOS=\nMODEL_FABLE=\nMODEL_OPUS=\nMODEL_SONNET=\nMODEL_HAIKU=\nSEARXNG_BASE_URL=http://127.0.0.1:9099\nWEB_SEARCH_CHAIN=\"searxng\"\nREQUEST_LOG_ENABLED=true\nMCC_OPEN_BROWSER=false\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "python3 /tmp/mock.py",
+                "background": true,
+                "port": 9099
+              },
+              {
+                "command": "MCC_CONFIG_DIR=/tmp/mcc mcc-server",
                 "background": true,
                 "port": 8082
               }
             ],
-            "offline": null
+            "offline": true
+          },
+          {
+            "command": "curl -sS -f 'http://127.0.0.1:8082/admin/api/requests/stats'",
+            "expected_signal": "\"fallback_routes\":[{\"primary\":\"llamacpp/broken-model\",\"served_by\":\"llamacpp/good-model\"",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "{\"window\":{\"since\":null,\"until\":null,\"snapped_since\":null,\"snapped_until\":null},\"total\":1,\"success\":1,\"error\":0,\"cancelled\":0,\"error_rate\":0.0,\"tokens_in\":12,\"tokens_out\":7,\"cache_read_tokens\":0,\"cache_write_tokens\":0,\"cache_reported\":0,\"tool_calls\":0,\"turns_with_tools\":0,\"turns_with_reasoning\":0,\"…",
+            "setup": [
+              {
+                "command": "mkdir -p /tmp/mcc && cat > /tmp/mock.py <<'EOF'\nimport json\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nfrom urllib.parse import urlparse, parse_qs\n\nclass H(BaseHTTPRequestHandler):\n    def _send(self, code, obj):\n        b = json.dumps(obj).encode()\n        self.send_response(code)\n        self.send_header(\"Content-Type\", \"application/json\")\n        self.send_header(\"Content-Length\", str(len(b)))\n        self.end_headers()\n        self.wfile.write(b)\n    def do_GET(self):\n        u = urlparse(self.path)\n        if u.path.endswith(\"/models\"):\n            return self._send(200, {\"object\": \"list\", \"data\": [{\"id\": \"broken-model\", \"object\": \"model\"}, {\"id\": \"good-model\", \"object\": \"model\"}]})\n        if u.path.startswith(\"/search\"):\n            q = parse_qs(u.query).get(\"q\", [\"\"])[0]\n            return self._send(200, {\"query\": q, \"results\": [\n                {\"title\": \"MOCK-SEARXNG-RESULT one for \" + q, \"url\": \"https://example.org/one\", \"content\": \"first mock snippet\"},\n                {\"title\": \"MOCK-SEARXNG-RESULT two\", \"url\": \"https://example.org/two\", \"content\": \"second mock snippet\"}]})\n        return self._send(200, {\"status\": \"ok\"})\n    def do_POST(self):\n        n = int(self.headers.get(\"Content-Length\", 0))\n        body = json.loads(self.rfile.read(n) or b\"{}\")\n        model = body.get(\"model\", \"\")\n        print(\"MOCK got model\", model, flush=True)\n        if \"broken\" in model:\n            return self._send(500, {\"error\": {\"message\": \"mock upstream failure\", \"type\": \"server_error\"}})\n        text = \"MOCK-GOOD-ANSWER from good-model\"\n        usage = {\"prompt_tokens\": 12, \"completion_tokens\": 7, \"total_tokens\": 19}\n        if body.get(\"stream\"):\n            self.send_response(200)\n            self.send_header(\"Content-Type\", \"text/event-stream\")\n            self.end_headers()\n            chunks = [\n                {\"id\": \"c1\", \"object\": \"chat.completion.chunk\", \"model\": model, \"choices\": [{\"index\": 0, \"delta\": {\"role\": \"assistant\", \"content\": text}, \"finish_reason\": None}]},\n                {\"id\": \"c1\", \"object\": \"chat.completion.chunk\", \"model\": model, \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": \"stop\"}], \"usage\": usage},\n            ]\n            for c in chunks:\n                self.wfile.write((\"data: \" + json.dumps(c) + \"\\n\\n\").encode())\n            self.wfile.write(b\"data: [DONE]\\n\\n\")\n            self.wfile.flush()\n            return\n        return self._send(200, {\"id\": \"c1\", \"object\": \"chat.completion\", \"model\": model, \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": text}, \"finish_reason\": \"stop\"}], \"usage\": usage})\n\nThreadingHTTPServer((\"127.0.0.1\", 9099), H).serve_forever()\nEOF\ncat > /tmp/mcc/.env <<'EOF'\nANTHROPIC_AUTH_TOKEN=sbxlocaltoken7Qz\nLLAMACPP_BASE_URL=http://127.0.0.1:9099/v1\nMODEL=llamacpp/broken-model\nMODEL_FALLBACKS=\"llamacpp/good-model\"\nMODEL_MYTHOS=\nMODEL_FABLE=\nMODEL_OPUS=\nMODEL_SONNET=\nMODEL_HAIKU=\nSEARXNG_BASE_URL=http://127.0.0.1:9099\nWEB_SEARCH_CHAIN=\"searxng\"\nREQUEST_LOG_ENABLED=true\nMCC_OPEN_BROWSER=false\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "python3 /tmp/mock.py",
+                "background": true,
+                "port": 9099
+              },
+              {
+                "command": "MCC_CONFIG_DIR=/tmp/mcc mcc-server",
+                "background": true,
+                "port": 8082
+              },
+              {
+                "command": "curl -sS -f http://127.0.0.1:8082/v1/messages -H 'x-api-key: sbxlocaltoken7Qz' -H 'anthropic-version: 2023-06-01' -H 'content-type: application/json' -d '{\"model\":\"claude-sonnet-4-5\",\"max_tokens\":64,\"messages\":[{\"role\":\"user\",\"content\":\"say hi\"}]}'",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "curl -sS -f http://127.0.0.1:8082/v1/chat/completions -H 'Authorization: Bearer sbxlocaltoken7Qz' -H 'content-type: application/json' -d '{\"model\":\"gpt-5\",\"messages\":[{\"role\":\"user\",\"content\":\"say hi\"}]}'",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "curl -sS -f 'http://127.0.0.1:8082/admin/api/requests/cost'",
+            "expected_signal": "\"cost_estimation_enabled\":true",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "{\"totals\":{\"reported_usd\":null,\"estimated_usd\":null,\"total_usd\":null,\"priced\":0,\"requests\":1},\"by_source\":[],\"by_provider\":[{\"reported_usd\":null,\"estimated_usd\":null,\"total_usd\":null,\"priced\":0,\"requests\":1,\"key\":\"llamacpp\"}],\"by_model\":[{\"reported_usd\":null,\"estimated_usd\":null,\"total_usd\":null,\"p…",
+            "setup": [
+              {
+                "command": "mkdir -p /tmp/mcc && cat > /tmp/mock.py <<'EOF'\nimport json\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nfrom urllib.parse import urlparse, parse_qs\n\nclass H(BaseHTTPRequestHandler):\n    def _send(self, code, obj):\n        b = json.dumps(obj).encode()\n        self.send_response(code)\n        self.send_header(\"Content-Type\", \"application/json\")\n        self.send_header(\"Content-Length\", str(len(b)))\n        self.end_headers()\n        self.wfile.write(b)\n    def do_GET(self):\n        u = urlparse(self.path)\n        if u.path.endswith(\"/models\"):\n            return self._send(200, {\"object\": \"list\", \"data\": [{\"id\": \"broken-model\", \"object\": \"model\"}, {\"id\": \"good-model\", \"object\": \"model\"}]})\n        if u.path.startswith(\"/search\"):\n            q = parse_qs(u.query).get(\"q\", [\"\"])[0]\n            return self._send(200, {\"query\": q, \"results\": [\n                {\"title\": \"MOCK-SEARXNG-RESULT one for \" + q, \"url\": \"https://example.org/one\", \"content\": \"first mock snippet\"},\n                {\"title\": \"MOCK-SEARXNG-RESULT two\", \"url\": \"https://example.org/two\", \"content\": \"second mock snippet\"}]})\n        return self._send(200, {\"status\": \"ok\"})\n    def do_POST(self):\n        n = int(self.headers.get(\"Content-Length\", 0))\n        body = json.loads(self.rfile.read(n) or b\"{}\")\n        model = body.get(\"model\", \"\")\n        print(\"MOCK got model\", model, flush=True)\n        if \"broken\" in model:\n            return self._send(500, {\"error\": {\"message\": \"mock upstream failure\", \"type\": \"server_error\"}})\n        text = \"MOCK-GOOD-ANSWER from good-model\"\n        usage = {\"prompt_tokens\": 12, \"completion_tokens\": 7, \"total_tokens\": 19}\n        if body.get(\"stream\"):\n            self.send_response(200)\n            self.send_header(\"Content-Type\", \"text/event-stream\")\n            self.end_headers()\n            chunks = [\n                {\"id\": \"c1\", \"object\": \"chat.completion.chunk\", \"model\": model, \"choices\": [{\"index\": 0, \"delta\": {\"role\": \"assistant\", \"content\": text}, \"finish_reason\": None}]},\n                {\"id\": \"c1\", \"object\": \"chat.completion.chunk\", \"model\": model, \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": \"stop\"}], \"usage\": usage},\n            ]\n            for c in chunks:\n                self.wfile.write((\"data: \" + json.dumps(c) + \"\\n\\n\").encode())\n            self.wfile.write(b\"data: [DONE]\\n\\n\")\n            self.wfile.flush()\n            return\n        return self._send(200, {\"id\": \"c1\", \"object\": \"chat.completion\", \"model\": model, \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": text}, \"finish_reason\": \"stop\"}], \"usage\": usage})\n\nThreadingHTTPServer((\"127.0.0.1\", 9099), H).serve_forever()\nEOF\ncat > /tmp/mcc/.env <<'EOF'\nANTHROPIC_AUTH_TOKEN=sbxlocaltoken7Qz\nLLAMACPP_BASE_URL=http://127.0.0.1:9099/v1\nMODEL=llamacpp/broken-model\nMODEL_FALLBACKS=\"llamacpp/good-model\"\nMODEL_MYTHOS=\nMODEL_FABLE=\nMODEL_OPUS=\nMODEL_SONNET=\nMODEL_HAIKU=\nSEARXNG_BASE_URL=http://127.0.0.1:9099\nWEB_SEARCH_CHAIN=\"searxng\"\nREQUEST_LOG_ENABLED=true\nMCC_OPEN_BROWSER=false\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "python3 /tmp/mock.py",
+                "background": true,
+                "port": 9099
+              },
+              {
+                "command": "MCC_CONFIG_DIR=/tmp/mcc mcc-server",
+                "background": true,
+                "port": 8082
+              },
+              {
+                "command": "curl -sS -f http://127.0.0.1:8082/v1/messages -H 'x-api-key: sbxlocaltoken7Qz' -H 'anthropic-version: 2023-06-01' -H 'content-type: application/json' -d '{\"model\":\"claude-sonnet-4-5\",\"max_tokens\":64,\"messages\":[{\"role\":\"user\",\"content\":\"say hi\"}]}'",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "curl -sS -f http://127.0.0.1:8082/v1/chat/completions -H 'Authorization: Bearer sbxlocaltoken7Qz' -H 'content-type: application/json' -d '{\"model\":\"gpt-5\",\"messages\":[{\"role\":\"user\",\"content\":\"say hi\"}]}'",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "MCC requires Python 3.14 and pip will refuse on anything older",
-            "actually_needed": "uv automatically provisioned isolated Python 3.14 and install succeeded on system Python 3.12",
+            "readme_said": "MCC requires Python 3.14 for the PyPI route; pip will refuse on anything older",
+            "actually_needed": "uv tool install my-claude-code worked in this box with no manual Python 3.14 setup",
             "kind": "tool_handled"
+          },
+          {
+            "readme_said": "A fresh install routes tiers to OpenCode Zen's free model",
+            "actually_needed": "Offline checks used a local mock OpenAI-compatible server as the llama.cpp provider (LLAMACPP_BASE_URL) and as SearXNG (SEARXNG_BASE_URL), with blank tier variables so MODEL/MODEL_FALLBACKS apply",
+            "kind": "sandbox"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show healthy endpoint response, configured MODEL_MYTHOS value, and correct server version.",
-          "model": "muse-spark-1.3"
+          "observed": "Both API endpoints returned the expected mock answer and the version command printed 'my-claude-code 8.87.2'.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-my-claude-code-20261031-031858-fd01/report.json",
+          "trace_path": "runs/verify/verify-my-claude-code-20261216-061009-4af8/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-my-claude-code-20261031-031858-fd01/check-1-cmd5.judged.png",
-            "runs/verify/verify-my-claude-code-20261031-031858-fd01/check-2-cmd10.judged.png",
-            "runs/verify/verify-my-claude-code-20261031-031858-fd01/check-3-cmd3.judged.png"
+            "runs/verify/verify-my-claude-code-20261216-061009-4af8/check-1-cmd10.judged.png",
+            "runs/verify/verify-my-claude-code-20261216-061009-4af8/check-2-cmd11.judged.png",
+            "runs/verify/verify-my-claude-code-20261216-061009-4af8/check-3-cmd9.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.189441,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.403927,
         "features": [
           {
             "feature": "Proxy AI coding agents through one address",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              1,
+              2
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows only a healthy status, not an actual proxied model request."
+            "note": null
           },
           {
             "feature": "Route models with fallback chains",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              1,
+              4
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only lists config keys with empty FALLBACKS values, not a routing fallback in action."
+            "note": null
           },
           {
             "feature": "Proxy web search across search providers",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_attempted",
+            "status": "checked",
+            "smoke_tests": [
+              3
+            ],
+            "reason": null,
             "failure": null,
-            "note": "no command budget left to probe search chain"
+            "note": null
           },
           {
             "feature": "Track cost and usage with analytics",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_attempted",
+            "status": "checked",
+            "smoke_tests": [
+              4,
+              5
+            ],
+            "reason": null,
             "failure": null,
-            "note": "no command budget left to probe analytics API"
+            "note": null
           }
         ]
       }
     ],
-    "last_passed_at": "2026-10-31T03:20:50.062146+08:00",
+    "last_passed_at": "2026-12-16T06:13:03.567933+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-01-29T03:20:50.062146+08:00"
+    "reverify_due_at": "2027-03-16T06:13:03.567933+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -438,11 +554,11 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:13:03+08:00",
     "quality": {
-      "total": 90.5,
-      "raw_total": 90.5,
-      "confidence": 0.51,
+      "total": 92.9,
+      "raw_total": 92.9,
+      "confidence": 0.68,
       "cap": null,
       "cap_reason": null,
       "components": {
@@ -471,7 +587,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -500,8 +616,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 35.57,
-      "blocked_by": "function_coverage"
+      "value": 36.51
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -940,5 +1055,5 @@
     }
   ],
   "first_seen_at": "2026-10-30T23:47:12+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:13:03.573266+08:00"
 }

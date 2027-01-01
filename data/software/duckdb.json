@@ -146,7 +146,7 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-duckdb-20261121-171554-48d0",
+      "run_id": "verify-duckdb-20261216-055040-d165",
       "method": "uv",
       "steps": [
         {
@@ -154,16 +154,16 @@
           "purpose": "uv tool install duckdb-cli"
         },
         {
-          "command": "duckdb -c \"INSTALL sqlite; INSTALL excel; INSTALL json; INSTALL parquet;\"",
-          "purpose": "pre-install sqlite, excel, json, parquet extensions so checks run offline"
+          "command": "duckdb -c \"INSTALL sqlite; INSTALL excel; INSTALL json; INSTALL parquet; INSTALL ducklake;\"",
+          "purpose": "install sqlite, excel, json, parquet, ducklake extensions"
         }
       ],
       "manual_steps": [],
       "check": {
         "command": "duckdb --version",
-        "expected_signal": "v2.0.1 (Cyanoptera)"
+        "expected_signal": "v2.0.1"
       },
-      "first_task": "duckdb -c \"SELECT region, product, amount, rank() OVER (PARTITION BY region ORDER BY amount DESC) AS rnk, {'r': region, 'tags': [product, upper(product)]} AS nested FROM 'sales.csv' ORDER BY region, rnk;\""
+      "first_task": "duckdb -c \"SELECT region, sum(amount) AS total, rank() OVER (ORDER BY sum(amount) DESC) AS rnk FROM 'sales.csv' GROUP BY region ORDER BY region;\""
     },
     "windows": null
   },
@@ -182,18 +182,18 @@
   "verification": {
     "level": "function",
     "unverified_reason": null,
-    "checked_at": "2026-11-21T17:16:46.871763+08:00",
+    "checked_at": "2026-12-16T05:51:52.069891+08:00",
     "runs": [
       {
-        "id": "verify-duckdb-20261121-171554-48d0",
+        "id": "verify-duckdb-20261216-055040-d165",
         "level": "function",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:01363ad5a469",
-        "checked_at": "2026-11-21T17:16:46.871763+08:00",
+        "image": "pickfit-sbx-svc:09eb9efbef0c",
+        "checked_at": "2026-12-16T05:51:52.069891+08:00",
         "tool_version": "v2.0.1 (Cyanoptera) 8d78114e90",
         "install_method": "uv",
         "replayed": true,
@@ -203,14 +203,14 @@
             "purpose": "uv tool install duckdb-cli"
           },
           {
-            "command": "duckdb -c \"INSTALL sqlite; INSTALL excel; INSTALL json; INSTALL parquet;\"",
-            "purpose": "pre-install sqlite, excel, json, parquet extensions so checks run offline"
+            "command": "duckdb -c \"INSTALL sqlite; INSTALL excel; INSTALL json; INSTALL parquet; INSTALL ducklake;\"",
+            "purpose": "install sqlite, excel, json, parquet, ducklake extensions"
           }
         ],
         "smoke_tests": [
           {
             "command": "duckdb --version",
-            "expected_signal": "v2.0.1 (Cyanoptera)",
+            "expected_signal": "v2.0.1",
             "exit_code": 0,
             "passed": true,
             "observed_excerpt": "v2.0.1 (Cyanoptera) 8d78114e90",
@@ -218,14 +218,14 @@
             "offline": true
           },
           {
-            "command": "duckdb -c \"SELECT region, product, amount, rank() OVER (PARTITION BY region ORDER BY amount DESC) AS rnk, {'r': region, 'tags': [product, upper(product)]} AS nested FROM 'sales.csv' ORDER BY region, rnk;\"",
-            "expected_signal": "{'r': south, 'tags': [plum, PLUM]}",
+            "command": "duckdb -c \"SELECT region, sum(amount) AS total, rank() OVER (ORDER BY sum(amount) DESC) AS rnk FROM 'sales.csv' GROUP BY region ORDER BY region;\"",
+            "expected_signal": "│ south │ 19 │ 1 │",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "│ south │ plum │ 40 │ 1 │ {'r': south, 'tags': [plum, PLUM]} │",
+            "observed_excerpt": "│ south │ 19 │ 1 │",
             "setup": [
               {
-                "command": "cat > sales.csv <<'EOF'\nregion,product,amount\nnorth,apple,10\nnorth,pear,25\nsouth,apple,7\nsouth,plum,40\nsouth,pear,12\nEOF\npython3 -c \"\nimport sqlite3; c=sqlite3.connect('shop.sqlite'); c.execute('create table customers(id integer, name text)'); c.executemany('insert into customers values(?,?)',[(1,'Ada'),(2,'Linus'),(3,'Grace')]); c.commit()\"",
+                "command": "cat > /home/sbx/work/sales.csv <<'EOF'\nregion,product,amount\nnorth,apple,10\nnorth,pear,5\nsouth,apple,7\nsouth,plum,12\nEOF",
                 "background": false,
                 "port": null
               }
@@ -233,14 +233,14 @@
             "offline": true
           },
           {
-            "command": "duckdb -c \"LOAD excel; COPY (FROM 'sales.csv') TO 'sales.parquet'; COPY (FROM 'sales.csv') TO 'sales.json'; COPY (FROM 'sales.csv') TO 'sales.xlsx' WITH (FORMAT xlsx, HEADER true); SELECT 'parquet' src, sum(amount) total FROM 'sales.parquet' UNION ALL SELECT 'json', sum(amount) FROM 'sales.json' UNION ALL SELECT 'xlsx', sum(amount::INT) FROM read_xlsx('sales.xlsx');\"",
-            "expected_signal": "│ xlsx │ 94 │",
+            "command": "duckdb -c \"COPY (FROM 'sales.csv') TO '/tmp/s.parquet'; COPY (FROM 'sales.csv') TO '/tmp/s.json'; LOAD excel; COPY (FROM 'sales.csv') TO '/tmp/s.xlsx' WITH (FORMAT xlsx, HEADER true); SELECT 'parquet' f, count(*) n, sum(amount) s FROM '/tmp/s.parquet' UNION ALL SELECT 'json', count(*), sum(amount) FROM '/tmp/s.json' UNION ALL SELECT 'xlsx', count(*), sum(amount::INT) FROM read_xlsx('/tmp/s.xlsx');\"",
+            "expected_signal": "│ xlsx │ 4 │ 34 │",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "│ xlsx │ 94 │",
+            "observed_excerpt": "│ xlsx │ 4 │ 34 │",
             "setup": [
               {
-                "command": "cat > sales.csv <<'EOF'\nregion,product,amount\nnorth,apple,10\nnorth,pear,25\nsouth,apple,7\nsouth,plum,40\nsouth,pear,12\nEOF\npython3 -c \"\nimport sqlite3; c=sqlite3.connect('shop.sqlite'); c.execute('create table customers(id integer, name text)'); c.executemany('insert into customers values(?,?)',[(1,'Ada'),(2,'Linus'),(3,'Grace')]); c.commit()\"",
+                "command": "cat > /home/sbx/work/sales.csv <<'EOF'\nregion,product,amount\nnorth,apple,10\nnorth,pear,5\nsouth,apple,7\nsouth,plum,12\nEOF",
                 "background": false,
                 "port": null
               }
@@ -248,14 +248,29 @@
             "offline": true
           },
           {
-            "command": "duckdb -c \"ATTACH 'shop.sqlite' AS shop (TYPE sqlite); SELECT c.name, count(*) AS n FROM shop.customers c JOIN 'sales.csv' s ON c.id <= 2 GROUP BY c.name ORDER BY c.name;\"",
-            "expected_signal": "│ Linus │ 5 │",
+            "command": "rm -f /tmp/t.sqlite && duckdb -c \"ATTACH '/tmp/t.sqlite' AS lite (TYPE sqlite); CREATE TABLE lite.fruit AS FROM 'sales.csv'; SELECT product, amount FROM lite.fruit WHERE amount > 6 ORDER BY amount;\"",
+            "expected_signal": "│ plum │ 12 │",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "│ Linus │ 5 │",
+            "observed_excerpt": "│ plum │ 12 │",
             "setup": [
               {
-                "command": "cat > sales.csv <<'EOF'\nregion,product,amount\nnorth,apple,10\nnorth,pear,25\nsouth,apple,7\nsouth,plum,40\nsouth,pear,12\nEOF\npython3 -c \"\nimport sqlite3; c=sqlite3.connect('shop.sqlite'); c.execute('create table customers(id integer, name text)'); c.executemany('insert into customers values(?,?)',[(1,'Ada'),(2,'Linus'),(3,'Grace')]); c.commit()\"",
+                "command": "cat > /home/sbx/work/sales.csv <<'EOF'\nregion,product,amount\nnorth,apple,10\nnorth,pear,5\nsouth,apple,7\nsouth,plum,12\nEOF",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "rm -rf /tmp/lake /tmp/meta.ducklake && duckdb -c \"ATTACH 'ducklake:/tmp/meta.ducklake' AS lake (DATA_PATH '/tmp/lake/'); CREATE TABLE lake.t AS FROM 'sales.csv'; INSERT INTO lake.t VALUES ('east','kiwi',3); SELECT count(*) AS v1_rows FROM lake.t AT (VERSION => 1); SELECT count(*) AS now_rows FROM lake.t; SELECT snapshot_id FROM ducklake_snapshots('lake');\"",
+            "expected_signal": "now_rows",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "│ now_rows │",
+            "setup": [
+              {
+                "command": "cat > /home/sbx/work/sales.csv <<'EOF'\nregion,product,amount\nnorth,apple,10\nnorth,pear,5\nsouth,apple,7\nsouth,plum,12\nEOF",
                 "background": false,
                 "port": null
               }
@@ -265,37 +280,32 @@
         ],
         "pitfalls": [
           {
-            "readme_said": "DuckDB reads and writes Excel (core extension)",
-            "actually_needed": "COPY ... (FORMAT xlsx) failed with 'Copy Function with name xlsx does not exist' even after INSTALL excel; an explicit LOAD excel was needed (not autoloaded for COPY)",
-            "kind": "note"
-          },
-          {
-            "readme_said": "Installation: see install page (pip install duckdb-cli)",
-            "actually_needed": "uv tool install duckdb-cli installs the duckdb executable; extensions (sqlite, excel) are downloaded on first INSTALL, so they were pre-installed for offline use",
+            "readme_said": "DuckLake is supported (listed with other formats)",
+            "actually_needed": "INSTALL ducklake must be added to the extension install step so it works offline; the candidate install command installs only sqlite, excel, json, parquet",
             "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "All three checks succeeded: the window/nested query produced ranked rows with structs, the parquet/json/xlsx round-trips each summed to 94, and the version string printed.",
+          "observed": "All three checks produced the expected results: the window query ranked south first, the parquet/json/xlsx round-trips each returned 4 rows summing to 34, and the version printed v2.0.1.",
           "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-duckdb-20261121-171554-48d0/report.json",
+          "trace_path": "runs/verify/verify-duckdb-20261216-055040-d165/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-duckdb-20261121-171554-48d0/check-1-cmd5.judged.png",
-            "runs/verify/verify-duckdb-20261121-171554-48d0/check-2-cmd8.judged.png",
-            "runs/verify/verify-duckdb-20261121-171554-48d0/check-3-cmd2.judged.png"
+            "runs/verify/verify-duckdb-20261216-055040-d165/check-1-cmd5.judged.png",
+            "runs/verify/verify-duckdb-20261216-055040-d165/check-2-cmd6.judged.png",
+            "runs/verify/verify-duckdb-20261216-055040-d165/check-3-cmd3.judged.png"
           ],
           "evidence_url": null
         },
         "actor_model": "claude-opus-5-5",
-        "cost_usd": 0.164095,
+        "cost_usd": 0.129906,
         "features": [
           {
-            "feature": "run analytical SQL with window functions, nested types",
+            "feature": "run analytical SQL queries in-process",
             "status": "checked",
             "smoke_tests": [
               1
@@ -315,14 +325,6 @@
             "note": null
           },
           {
-            "feature": "query remote files on S3, HTTP, cloud storage",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "needs_service",
-            "failure": null,
-            "note": "remote S3/HTTP files need network and outside storage; the replayed checks run offline"
-          },
-          {
             "feature": "attach and query other databases",
             "status": "checked",
             "smoke_tests": [
@@ -333,7 +335,17 @@
             "note": null
           },
           {
-            "feature": "work with Iceberg, Delta Lake and DuckLake",
+            "feature": "work with DuckLake, Iceberg and Delta Lake",
+            "status": "checked",
+            "smoke_tests": [
+              4
+            ],
+            "reason": null,
+            "failure": null,
+            "note": null
+          },
+          {
+            "feature": "load extensions at runtime",
             "status": "not_checked",
             "smoke_tests": [],
             "reason": "beyond_budget",
@@ -341,7 +353,7 @@
             "note": "pickfit checks the first 4 listed features one by one"
           },
           {
-            "feature": "install and load extensions at runtime",
+            "feature": "connect DuckDB instances over HTTP",
             "status": "not_checked",
             "smoke_tests": [],
             "reason": "beyond_budget",
@@ -351,9 +363,9 @@
         ]
       }
     ],
-    "last_passed_at": "2026-11-21T17:16:46.871763+08:00",
+    "last_passed_at": "2026-12-16T05:51:52.069891+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-02-19T17:16:46.871763+08:00"
+    "reverify_due_at": "2027-03-16T05:51:52.069891+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -1151,5 +1163,5 @@
     }
   ],
   "first_seen_at": "2026-11-20T19:17:23+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T05:51:52.073435+08:00"
 }

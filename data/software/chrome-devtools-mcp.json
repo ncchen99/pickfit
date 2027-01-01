@@ -179,20 +179,26 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-chrome-devtools-mcp-20261104-211601-1b86",
+      "run_id": "verify-chrome-devtools-mcp-20261216-061855-d5d8",
       "method": "npm",
       "steps": [
         {
           "command": "npm i chrome-devtools-mcp@latest -g && chrome-devtools-mcp --help",
-          "purpose": "npm global install chrome-devtools-mcp"
+          "purpose": "npm i chrome-devtools-mcp@latest -g and --help"
+        },
+        {
+          "command": "cd ~ && npx -y @puppeteer/browsers install chrome@stable --path ~/.cache/chrome",
+          "purpose": "Install Chrome for Testing (stable) into ~/.cache/chrome with @puppeteer/browsers"
         }
       ],
-      "manual_steps": [],
+      "manual_steps": [
+        "sudo apt-get install -y chromium"
+      ],
       "check": {
-        "command": "chrome-devtools-mcp --help",
-        "expected_signal": "Print CLI options"
+        "command": "chrome-devtools navigate_page 1 --url \"data:text/html,<h1>pickfit</h1><script>console.warn('pickfit-console-msg')</script>\" && chrome-devtools list_console_messages 1",
+        "expected_signal": "msgid=1 [warn] pickfit-console-msg"
       },
-      "first_task": null
+      "first_task": "chrome-devtools navigate_page 1 --url \"data:text/html,<h1>pickfit</h1><script>console.warn('pickfit-console-msg')</script>\" && chrome-devtools list_console_messages 1"
     },
     "windows": null
   },
@@ -209,41 +215,36 @@
     "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/releases/tag/chrome-devtools-mcp-v1.13.0"
   },
   "verification": {
-    "level": "function",
+    "level": "service",
     "unverified_reason": null,
-    "checked_at": "2026-11-04T21:20:05.863764+08:00",
+    "checked_at": "2026-12-16T06:23:50.149942+08:00",
     "runs": [
       {
-        "id": "verify-chrome-devtools-mcp-20261104-211601-1b86",
-        "level": "function",
+        "id": "verify-chrome-devtools-mcp-20261216-061855-d5d8",
+        "level": "service",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:12c0a02edc50",
-        "checked_at": "2026-11-04T21:20:05.863764+08:00",
-        "tool_version": "1.12.0",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:23:50.149942+08:00",
+        "tool_version": "1.16.0",
         "install_method": "npm",
         "replayed": true,
         "steps": [
           {
             "command": "npm i chrome-devtools-mcp@latest -g && chrome-devtools-mcp --help",
-            "purpose": "npm global install chrome-devtools-mcp"
+            "purpose": "npm i chrome-devtools-mcp@latest -g and --help"
+          },
+          {
+            "command": "cd ~ && npx -y @puppeteer/browsers install chrome@stable --path ~/.cache/chrome",
+            "purpose": "Install Chrome for Testing (stable) into ~/.cache/chrome with @puppeteer/browsers"
           }
         ],
         "smoke_tests": [
           {
-            "command": "chrome-devtools-mcp --help",
-            "expected_signal": "Print CLI options",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "npx chrome-devtools-mcp@latest --help Print CLI options",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "CI=1 CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS=1 CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS=1 python3 ~/.pickfit/mcp_probe.py -- chrome-devtools-mcp --headless --no-sandbox --isolated 2>&1",
+            "command": "CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS=1 python3 ~/.pickfit/mcp_probe.py --timeout 120 -- chrome-devtools-mcp --headless --isolated --no-usage-statistics --no-performance-crux --chrome-arg=--no-sandbox --executable-path /home/sbx/.cache/chrome/chrome/linux-159.0.8154.107/chrome-linux64/chrome",
             "expected_signal": "handshake: ok",
             "exit_code": 0,
             "passed": true,
@@ -252,71 +253,129 @@
             "offline": true
           },
           {
-            "command": "CI=1 python3 ~/.pickfit/mcp_probe.py --call performance_start_trace --args '{\"pageId\":\"0\",\"reload\":true}' -- chrome-devtools-mcp --headless --isolated --executablePath /home/sbx/.cache/puppeteer/chrome/linux-157.0.8103.38/chrome-linux64/chrome --chrome-arg=--no-sandbox --chrome-arg=--disable-dev-shm-usage 2>&1",
-            "expected_signal": "",
-            "exit_code": 5,
-            "passed": false,
-            "observed_excerpt": "pickfit-mcp: {\"call_error\": \"performance_start_trace\", \"count\": 32, \"era\": \"legacy\", \"exit\": 0, \"flags\": {}, \"launch\": [\"chrome-devtools-mcp\", \"--headless\", \"--isolated\", \"--executablePath\", \"/home/sbx/.cache/puppeteer/chrome/linux-157.0.8103.38/chrome-linux64/chrome\", \"--chrome-arg=--no-sandbox\", …",
+            "command": "CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS=1 python3 ~/.pickfit/mcp_probe.py --timeout 120 --call navigate_page --args '{\"pageId\":1,\"type\":\"url\",\"url\":\"data:text/html,<title>PickfitTest</title><h1>Hello pickfit</h1>\"}' -- chrome-devtools-mcp --headless --isolated --no-usage-statistics --no-performance-crux --chrome-arg=--no-sandbox --executable-path /home/sbx/.cache/chrome/chrome/linux-159.0.8154.107/chrome-linux64/chrome",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=navigate_page content=text text_chars=191",
             "setup": [],
-            "offline": null
+            "offline": true
           },
           {
-            "command": "CI=1 python3 ~/.pickfit/mcp_probe.py --call list_network_requests --args '{\"pageId\":\"0\"}' -- chrome-devtools-mcp --headless --isolated --executablePath /home/sbx/.cache/puppeteer/chrome/linux-157.0.8103.38/chrome-linux64/chrome --chrome-arg=--no-sandbox --chrome-arg=--disable-dev-shm-usage 2>&1",
-            "expected_signal": "",
-            "exit_code": 5,
-            "passed": false,
-            "observed_excerpt": "pickfit-mcp: {\"call_error\": \"list_network_requests\", \"count\": 32, \"era\": \"legacy\", \"exit\": 0, \"flags\": {}, \"launch\": [\"chrome-devtools-mcp\", \"--headless\", \"--isolated\", \"--executablePath\", \"/home/sbx/.cache/puppeteer/chrome/linux-157.0.8103.38/chrome-linux64/chrome\", \"--chrome-arg=--no-sandbox\", \"-…",
+            "command": "CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS=1 python3 ~/.pickfit/mcp_probe.py --timeout 120 --call performance_start_trace --args '{\"pageId\":1,\"reload\":true,\"autoStop\":true}' -- chrome-devtools-mcp --headless --isolated --no-usage-statistics --no-performance-crux --chrome-arg=--no-sandbox --executable-path /home/sbx/.cache/chrome/chrome/linux-159.0.8154.107/chrome-linux64/chrome",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=performance_start_trace content=text text_chars=5302",
             "setup": [],
-            "offline": null
+            "offline": true
           },
           {
-            "command": "CI=1 python3 ~/.pickfit/mcp_probe.py --call new_page --args '{\"url\":\"about:blank\"}' -- chrome-devtools-mcp --headless --isolated --executablePath /home/sbx/.cache/puppeteer/chrome/linux-157.0.8103.38/chrome-linux64/chrome --chrome-arg=--no-sandbox --chrome-arg=--disable-dev-shm-usage 2>&1",
-            "expected_signal": "",
-            "exit_code": 5,
-            "passed": false,
-            "observed_excerpt": "pickfit-mcp: {\"call_error\": \"new_page\", \"count\": 32, \"era\": \"legacy\", \"exit\": 0, \"flags\": {}, \"launch\": [\"chrome-devtools-mcp\", \"--headless\", \"--isolated\", \"--executablePath\", \"/home/sbx/.cache/puppeteer/chrome/linux-157.0.8103.38/chrome-linux64/chrome\", \"--chrome-arg=--no-sandbox\", \"--chrome-arg=-…",
+            "command": "CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS=1 python3 ~/.pickfit/mcp_probe.py --timeout 120 --call list_console_messages --args '{\"pageId\":1}' -- chrome-devtools-mcp --headless --isolated --no-usage-statistics --no-performance-crux --chrome-arg=--no-sandbox \"--chrome-arg=data:text/html,<script>setInterval(()=>console.warn('pickfit-console-msg'),300)</script>\" --executable-path /home/sbx/.cache/chrome/chrome/linux-159.0.8154.107/chrome-linux64/chrome",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=list_console_messages content=text text_chars=47",
             "setup": [],
-            "offline": null
+            "offline": true
+          },
+          {
+            "command": "chrome-devtools navigate_page 1 --url \"data:text/html,<h1>pickfit</h1><script>console.warn('pickfit-console-msg')</script>\" && chrome-devtools list_console_messages 1",
+            "expected_signal": "msgid=1 [warn] pickfit-console-msg",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "msgid=1 [warn] pickfit-console-msg (1 args)",
+            "setup": [
+              {
+                "command": "CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS=1 chrome-devtools start --headless --isolated --no-usage-statistics --no-performance-crux --chromeArg=--no-sandbox --executablePath /home/sbx/.cache/chrome/chrome/linux-159.0.8154.107/chrome-linux64/chrome",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "chrome-devtools list_network_requests 1 && chrome-devtools take_screenshot 1 --filePath /tmp/screenshot.png && file /tmp/screenshot.png && chrome-devtools stop",
+            "expected_signal": "Saved screenshot to /tmp/screenshot.png.",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "Saved screenshot to /tmp/screenshot.png.",
+            "setup": [
+              {
+                "command": "CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS=1 chrome-devtools start --headless --isolated --no-usage-statistics --no-performance-crux --chromeArg=--no-sandbox --executablePath /home/sbx/.cache/chrome/chrome/linux-159.0.8154.107/chrome-linux64/chrome",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "chrome-devtools navigate_page 1 --url \"data:text/html,<h1>pickfit</h1><script>console.warn('pickfit-console-msg')</script>\" && chrome-devtools list_console_messages 1",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "Requires Chrome current stable version or newer",
-            "actually_needed": "global npm install to ~/.local plus a locally installed Chrome binary via @puppeteer/browsers; bundled Chrome still failed to start: libnspr4.so missing, system libraries need apt/root",
+            "readme_said": "Requirements: Chrome current stable version",
+            "actually_needed": "Chrome is not bundled; installed Chrome for Testing with `npx -y @puppeteer/browsers install chrome@stable --path ~/.cache/chrome` and passed --executable-path to the server",
+            "kind": "note"
+          },
+          {
+            "readme_said": "(nothing about system libraries)",
+            "actually_needed": "Chrome's shared libraries (libnss3, libatk, libcups, libxkbcommon, libasound...) were missing; pickfit installed the Debian chromium package to supply them",
             "kind": "sandbox"
           },
           {
-            "readme_said": "MCP config uses npx -y chrome-devtools-mcp@latest which fetches on every launch",
-            "actually_needed": "run installed binary chrome-devtools-mcp directly so rerun works with network off",
+            "readme_said": "npx -y chrome-devtools-mcp@latest",
+            "actually_needed": "In this no-GUI sandbox: --headless --isolated --chrome-arg=--no-sandbox (CLI: --chromeArg=--no-sandbox); --no-performance-crux avoids outside CrUX calls",
+            "kind": "sandbox"
+          },
+          {
+            "readme_said": "chrome-devtools take_screenshot 1 --filePath screenshot.png",
+            "actually_needed": "File tools are restricted to the OS temp dir by default; used --filePath /tmp/screenshot.png",
+            "kind": "note"
+          },
+          {
+            "readme_said": "chrome-devtools navigate_page 1 --url \"https://developers.chrome.com\"",
+            "actually_needed": "Used a data: URL so the check works offline",
             "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show MCP probe handshake ok with 32 tools and --help printing CLI options.",
-          "model": "muse-spark-1.3"
+          "observed": "All three checks exit 0: the MCP handshake lists 37 tools, navigate_page loads the data URL titled PickfitTest, and performance_start_trace returns a trace summary.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": null,
+          "trace_path": "runs/verify/verify-chrome-devtools-mcp-20261216-061855-d5d8/report.json",
           "log_path": null,
-          "screenshot_paths": [],
+          "screenshot_paths": [
+            "runs/verify/verify-chrome-devtools-mcp-20261216-061855-d5d8/check-1-cmd5.judged.png",
+            "runs/verify/verify-chrome-devtools-mcp-20261216-061855-d5d8/check-2-cmd6.judged.png",
+            "runs/verify/verify-chrome-devtools-mcp-20261216-061855-d5d8/check-3-cmd7.judged.png"
+          ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.444564,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.388518,
         "mcp": {
           "transport": "stdio",
           "launch": [
             "chrome-devtools-mcp",
             "--headless",
-            "--no-sandbox",
-            "--isolated"
+            "--isolated",
+            "--no-usage-statistics",
+            "--no-performance-crux",
+            "--chrome-arg=--no-sandbox",
+            "--executable-path",
+            "/home/sbx/.cache/chrome/chrome/linux-159.0.8154.107/chrome-linux64/chrome"
           ],
           "url": null,
           "protocol_version": "2025-11-25",
           "server_name": "chrome_devtools",
-          "server_version": "1.12.0",
+          "server_version": "1.16.0",
           "tools": [
             "click",
             "close_page",
@@ -327,6 +386,7 @@
             "fill_form",
             "get_console_message",
             "get_css_styles",
+            "get_devtools_comments",
             "get_network_request",
             "handle_dialog",
             "hover",
@@ -336,14 +396,18 @@
             "list_pages",
             "navigate_page",
             "new_page",
+            "open_devtools",
             "performance_analyze_insight",
             "performance_start_trace",
             "performance_stop_trace",
             "press_key",
             "resize_page",
+            "resolve_devtools_comment",
+            "reveal_in_devtools",
             "screencast_start",
             "screencast_stop",
             "select_page",
+            "set_logpoints",
             "take_heapsnapshot",
             "take_screenshot",
             "take_snapshot",
@@ -351,47 +415,60 @@
             "upload_file",
             "wait_for"
           ],
-          "tool_count": 32,
-          "called_tool": null,
-          "offline": true
+          "tool_count": 37,
+          "called_tool": "navigate_page",
+          "offline": true,
+          "description_flags": [],
+          "tool_annotations": {
+            "read_only": 11,
+            "destructive": 0,
+            "open_world": 0
+          }
         },
         "features": [
           {
             "feature": "record traces and extract performance insights",
-            "status": "test_failed",
+            "status": "checked",
             "smoke_tests": [
               2
             ],
             "reason": null,
-            "failure": "sandbox",
-            "note": "performance_start_trace error: Chrome cannot start, libnspr4.so missing"
+            "failure": null,
+            "note": null
           },
           {
             "feature": "analyze network requests and console messages",
-            "status": "test_failed",
-            "smoke_tests": [
-              3
-            ],
-            "reason": null,
-            "failure": "sandbox",
-            "note": "list_network_requests error: Chrome cannot start, libnspr4.so missing"
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "not_shown",
+            "failure": null,
+            "note": "its check passed, but the output does not show it: list_console_messages returned '<no console messages found>' despite the page logging warnings."
           },
           {
             "feature": "automate actions in Chrome browser",
-            "status": "test_failed",
+            "status": "checked",
             "smoke_tests": [
-              4
+              1
             ],
             "reason": null,
-            "failure": "sandbox",
-            "note": "new_page error: Chrome cannot start, libnspr4.so missing"
+            "failure": null,
+            "note": null
+          }
+        ],
+        "grants": [
+          {
+            "kind": "system_package",
+            "name": "chromium",
+            "tier": 2,
+            "requested_by": "agent",
+            "shown_in_guide": true
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-04T21:20:05.863764+08:00",
+    "last_passed_at": "2026-12-16T06:23:50.149942+08:00",
     "reverify_cycle_days": 30,
-    "reverify_due_at": "2026-12-04T21:20:05.863764+08:00"
+    "reverify_due_at": "2027-01-15T06:23:50.149942+08:00"
   },
   "mcp": {
     "transports": [],
@@ -495,11 +572,11 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:23:50+08:00",
     "quality": {
-      "total": 95.5,
-      "raw_total": 95.5,
-      "confidence": 0.59,
+      "total": 96.5,
+      "raw_total": 96.5,
+      "confidence": 0.77,
       "cap": null,
       "cap_reason": null,
       "components": {
@@ -528,7 +605,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -558,8 +635,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 0.0,
-      "blocked_by": "function_coverage"
+      "value": 0.0
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -1193,5 +1269,5 @@
     }
   ],
   "first_seen_at": "2026-11-04T13:05:07+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:23:50.154123+08:00"
 }

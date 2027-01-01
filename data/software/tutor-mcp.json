@@ -98,19 +98,16 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-tutor-mcp-20261031-030814-9120",
+      "run_id": "verify-tutor-mcp-20261216-061514-35ce",
       "method": "binary",
       "steps": [
         {
-          "command": "mkdir -p ~/.local/bin /tmp/tutor-dl && curl -L -o /tmp/tutor-dl/tutor-mcp_linux_amd64.tar.gz https://github.com/ArnaudGuiovanna/tutor-mcp/releases/download/v0.7.3/tutor-mcp_linux_amd64.tar.gz && tar -xzf /tmp/tutor-dl/tutor-mcp_linux_amd64.tar.gz -C /tmp/tutor-dl && cp /tmp/tutor-dl/tutor-mcp ~/.local/bin/tutor-mcp && chmod +x ~/.local/bin/tutor-mcp",
-          "purpose": "Download and install prebuilt Linux binary to ~/.local/bin"
+          "command": "mkdir -p ~/.local/bin /tmp/tutor-dl && curl -sSL -o /tmp/tutor-dl/tutor-mcp_linux_amd64.tar.gz https://github.com/ArnaudGuiovanna/tutor-mcp/releases/download/v0.7.3/tutor-mcp_linux_amd64.tar.gz && tar -xzf /tmp/tutor-dl/tutor-mcp_linux_amd64.tar.gz -C /tmp/tutor-dl && cp /tmp/tutor-dl/tutor-mcp ~/.local/bin/tutor-mcp && chmod +x ~/.local/bin/tutor-mcp",
+          "purpose": "Download v0.7.3 linux_amd64 release tarball, extract and copy tutor-mcp to ~/.local/bin"
         }
       ],
       "manual_steps": [],
-      "check": {
-        "command": "tutor-mcp --help",
-        "expected_signal": "Usage: tutor-mcp"
-      },
+      "check": null,
       "first_task": null
     },
     "windows": null
@@ -130,37 +127,28 @@
   "verification": {
     "level": "service",
     "unverified_reason": null,
-    "checked_at": "2026-10-31T03:09:38.404165+08:00",
+    "checked_at": "2026-12-16T06:16:56.951918+08:00",
     "runs": [
       {
-        "id": "verify-tutor-mcp-20261031-030814-9120",
+        "id": "verify-tutor-mcp-20261216-061514-35ce",
         "level": "service",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T03:09:38.404165+08:00",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:16:56.951918+08:00",
         "tool_version": "0.7.3",
         "install_method": "binary",
         "replayed": true,
         "steps": [
           {
-            "command": "mkdir -p ~/.local/bin /tmp/tutor-dl && curl -L -o /tmp/tutor-dl/tutor-mcp_linux_amd64.tar.gz https://github.com/ArnaudGuiovanna/tutor-mcp/releases/download/v0.7.3/tutor-mcp_linux_amd64.tar.gz && tar -xzf /tmp/tutor-dl/tutor-mcp_linux_amd64.tar.gz -C /tmp/tutor-dl && cp /tmp/tutor-dl/tutor-mcp ~/.local/bin/tutor-mcp && chmod +x ~/.local/bin/tutor-mcp",
-            "purpose": "Download and install prebuilt Linux binary to ~/.local/bin"
+            "command": "mkdir -p ~/.local/bin /tmp/tutor-dl && curl -sSL -o /tmp/tutor-dl/tutor-mcp_linux_amd64.tar.gz https://github.com/ArnaudGuiovanna/tutor-mcp/releases/download/v0.7.3/tutor-mcp_linux_amd64.tar.gz && tar -xzf /tmp/tutor-dl/tutor-mcp_linux_amd64.tar.gz -C /tmp/tutor-dl && cp /tmp/tutor-dl/tutor-mcp ~/.local/bin/tutor-mcp && chmod +x ~/.local/bin/tutor-mcp",
+            "purpose": "Download v0.7.3 linux_amd64 release tarball, extract and copy tutor-mcp to ~/.local/bin"
           }
         ],
         "smoke_tests": [
-          {
-            "command": "tutor-mcp --help",
-            "expected_signal": "Usage: tutor-mcp",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "Usage: tutor-mcp [--local | --profile hobby|institution] [--data-dir PATH]",
-            "setup": [],
-            "offline": true
-          },
           {
             "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 -- tutor-mcp --local",
             "expected_signal": "handshake: ok",
@@ -171,23 +159,23 @@
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call init_domain --args '{\"name\":\"Go Backend\",\"concepts\":[\"Variables\",\"Functions\",\"Concurrency\"],\"prerequisites\":{\"Functions\":[\"Variables\"],\"Concurrency\":[\"Functions\"]},\"personal_goal\":\"Learn Go for backend development\"}' --timeout 120 -- tutor-mcp --local",
+            "command": "python3 ~/.pickfit/mcp_probe.py --call init_domain --args '{\"name\":\"Go backend\",\"concepts\":[\"variables\",\"functions\",\"structs\",\"interfaces\",\"http handlers\"],\"prerequisites\":{\"functions\":[\"variables\"],\"structs\":[\"variables\"],\"interfaces\":[\"structs\",\"functions\"],\"http handlers\":[\"interfaces\"]},\"personal_goal\":\"Build a REST API in Go\"}' -- tutor-mcp --local",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=init_domain content=text text_chars=780",
+            "observed_excerpt": "tools/call: ok tool=init_domain content=text text_chars=765",
             "setup": [],
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call get_next_activity --args '{}' --timeout 120 -- tutor-mcp --local",
+            "command": "python3 ~/.pickfit/mcp_probe.py --call get_next_activity --args '{}' -- tutor-mcp --local",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=get_next_activity content=text text_chars=8007",
+            "observed_excerpt": "tools/call: ok tool=get_next_activity content=text text_chars=8004",
             "setup": [
               {
-                "command": "python3 ~/.pickfit/mcp_probe.py --call init_domain --args '{\"name\":\"Go Backend\",\"concepts\":[\"Variables\",\"Functions\",\"Concurrency\"],\"prerequisites\":{\"Functions\":[\"Variables\"],\"Concurrency\":[\"Functions\"]},\"personal_goal\":\"Learn Go for backend development\"}' --timeout 120 -- tutor-mcp --local",
+                "command": "python3 ~/.pickfit/mcp_probe.py --call init_domain --args '{\"name\":\"Go backend\",\"concepts\":[\"variables\",\"functions\",\"structs\",\"interfaces\",\"http handlers\"],\"prerequisites\":{\"functions\":[\"variables\"],\"structs\":[\"variables\"],\"interfaces\":[\"structs\",\"functions\"],\"http handlers\":[\"interfaces\"]},\"personal_goal\":\"Build a REST API in Go\"}' -- tutor-mcp --local",
                 "background": false,
                 "port": null
               }
@@ -195,14 +183,14 @@
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call get_learner_context --args '{}' --timeout 120 -- tutor-mcp --local",
+            "command": "python3 ~/.pickfit/mcp_probe.py --call record_interaction --args '{\"concept\":\"functions\",\"activity_type\":\"RECALL_EXERCISE\",\"success\":true,\"response_time_seconds\":30,\"confidence\":0.7,\"notes\":\"Explained multiple return values\"}' -- tutor-mcp --local",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=get_learner_context content=text text_chars=731",
+            "observed_excerpt": "tools/call: ok tool=record_interaction content=text text_chars=1223",
             "setup": [
               {
-                "command": "python3 ~/.pickfit/mcp_probe.py --call init_domain --args '{\"name\":\"Go Backend\",\"concepts\":[\"Variables\",\"Functions\",\"Concurrency\"],\"prerequisites\":{\"Functions\":[\"Variables\"],\"Concurrency\":[\"Functions\"]},\"personal_goal\":\"Learn Go for backend development\"}' --timeout 120 -- tutor-mcp --local",
+                "command": "python3 ~/.pickfit/mcp_probe.py --call init_domain --args '{\"name\":\"Go backend\",\"concepts\":[\"variables\",\"functions\",\"structs\",\"interfaces\",\"http handlers\"],\"prerequisites\":{\"functions\":[\"variables\"],\"structs\":[\"variables\"],\"interfaces\":[\"structs\",\"functions\"],\"http handlers\":[\"interfaces\"]},\"personal_goal\":\"Build a REST API in Go\"}' -- tutor-mcp --local",
                 "background": false,
                 "port": null
               }
@@ -210,14 +198,14 @@
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call list_training_library --args '{\"key\":\"pickfit-f4-check-001\"}' --timeout 120 -- tutor-mcp --local",
+            "command": "python3 ~/.pickfit/mcp_probe.py --call list_training_library --args '{}' -- tutor-mcp --local",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=list_training_library content=text text_chars=605",
+            "observed_excerpt": "tools/call: ok tool=list_training_library content=text text_chars=781",
             "setup": [
               {
-                "command": "python3 ~/.pickfit/mcp_probe.py --call init_domain --args '{\"name\":\"Go Backend\",\"concepts\":[\"Variables\",\"Functions\",\"Concurrency\"],\"prerequisites\":{\"Functions\":[\"Variables\"],\"Concurrency\":[\"Functions\"]},\"personal_goal\":\"Learn Go for backend development\"}' --timeout 120 -- tutor-mcp --local",
+                "command": "python3 ~/.pickfit/mcp_probe.py --call init_domain --args '{\"name\":\"Go backend\",\"concepts\":[\"variables\",\"functions\",\"structs\",\"interfaces\",\"http handlers\"],\"prerequisites\":{\"functions\":[\"variables\"],\"structs\":[\"variables\"],\"interfaces\":[\"structs\",\"functions\"],\"http handlers\":[\"interfaces\"]},\"personal_goal\":\"Build a REST API in Go\"}' -- tutor-mcp --local",
                 "background": false,
                 "port": null
               }
@@ -227,29 +215,34 @@
         ],
         "pitfalls": [
           {
-            "readme_said": "git clone --branch main https://github.com/ArnaudGuiovanna/tutor-mcp.git then go build . with Go 1.26.10+",
-            "actually_needed": "Downloaded prebuilt tutor-mcp_linux_amd64.tar.gz v0.7.3 from GitHub releases and copied tutor-mcp to ~/.local/bin",
-            "kind": "sandbox"
+            "readme_said": "Build from source with git clone and go build . (Go 1.26.10+)",
+            "actually_needed": "The prebuilt v0.7.3 release binary tutor-mcp_linux_amd64.tar.gz works without a Go toolchain; launch it with --local",
+            "kind": "note"
+          },
+          {
+            "readme_said": "record_interaction saves observations (no argument values given)",
+            "actually_needed": "Passing error_type \"misconception\" made the call return an error (command 6); the same call without error_type succeeded, so error_type seems to take a fixed set of values",
+            "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show MCP handshake with 68 tools, successful init_domain call creating Go Backend domain, and tutor-mcp help usage.",
-          "model": "muse-spark-1.3"
+          "observed": "All three probes completed with exit 0: the handshake succeeded with 68 tools listed, init_domain created a 5-concept domain, and get_next_activity returned a diagnostic assessment activity.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-tutor-mcp-20261031-030814-9120/report.json",
+          "trace_path": "runs/verify/verify-tutor-mcp-20261216-061514-35ce/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-tutor-mcp-20261031-030814-9120/check-1-cmd5.judged.png",
-            "runs/verify/verify-tutor-mcp-20261031-030814-9120/check-2-cmd8.judged.png",
-            "runs/verify/verify-tutor-mcp-20261031-030814-9120/check-3-cmd4.judged.png"
+            "runs/verify/verify-tutor-mcp-20261216-061514-35ce/check-1-cmd2.judged.png",
+            "runs/verify/verify-tutor-mcp-20261216-061514-35ce/check-2-cmd4.judged.png",
+            "runs/verify/verify-tutor-mcp-20261216-061514-35ce/check-3-cmd9.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.125182,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.31889,
         "mcp": {
           "transport": "stdio",
           "launch": [
@@ -332,7 +325,13 @@
           ],
           "tool_count": 68,
           "called_tool": "init_domain",
-          "offline": true
+          "offline": true,
+          "description_flags": [],
+          "tool_annotations": {
+            "read_only": 17,
+            "destructive": 36,
+            "open_world": 3
+          }
         },
         "features": [
           {
@@ -341,7 +340,7 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only lists available tools including init_domain, not a created curriculum."
+            "note": "its check passed, but the output does not show it: The visible output is only the initialize step and the tool listing; the init_domain call result is not shown."
           },
           {
             "feature": "Follow a guided learning journey",
@@ -349,7 +348,7 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only lists available tools including get_next_activity, not a guided activity."
+            "note": "its check passed, but the output does not show it: Only the tool listing and probe summary are visible; no next-activity result is shown."
           },
           {
             "feature": "Get ongoing, personalized guidance",
@@ -357,22 +356,22 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only lists available tools including get_learner_context, not personalized guidance."
+            "note": "its check passed, but the output does not show it: Only the tool listing is visible; the record_interaction result and any guidance are not shown."
           },
           {
             "feature": "Share programmes within an institution",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "not_shown",
+            "reason": "needs_service",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only lists available tools including list_training_library, not shared programmes."
+            "note": "Local profile shows only a personal library (list_training_library); sharing within an institution needs the institution profile with PostgreSQL, public-key identities and members, which were not set up here"
           }
         ]
       }
     ],
-    "last_passed_at": "2026-10-31T03:09:38.404165+08:00",
+    "last_passed_at": "2026-12-16T06:16:56.951918+08:00",
     "reverify_cycle_days": 30,
-    "reverify_due_at": "2026-11-30T03:09:38.404165+08:00"
+    "reverify_due_at": "2027-01-15T06:16:56.951918+08:00"
   },
   "mcp": {
     "transports": [
@@ -1229,5 +1228,5 @@
     }
   ],
   "first_seen_at": "2026-10-31T00:18:11+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:16:56.954697+08:00"
 }

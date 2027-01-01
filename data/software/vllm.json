@@ -161,7 +161,30 @@
   },
   "install": {
     "macos": null,
-    "linux": null,
+    "linux": {
+      "basis": "replayed",
+      "run_id": "verify-vllm-20261216-053929-f1f7",
+      "method": "uv",
+      "steps": [
+        {
+          "command": "uv venv ~/vllm-env && uv pip install --python ~/vllm-env/bin/python vllm",
+          "purpose": "create venv and install vllm with uv"
+        },
+        {
+          "command": "~/vllm-env/bin/hf download Qwen/Qwen2.5-0.5B-Instruct && ~/vllm-env/bin/hf download Qwen/Qwen2.5-0.5B-Instruct-AWQ",
+          "purpose": "download Qwen2.5-0.5B-Instruct and its AWQ (INT4) variant"
+        }
+      ],
+      "manual_steps": [
+        "sudo apt-get install -y gcc",
+        "Needs an NVIDIA GPU (pickfit used a T4)"
+      ],
+      "check": {
+        "command": "~/vllm-env/bin/vllm --version",
+        "expected_signal": "0.35.0"
+      },
+      "first_task": "curl -sf http://127.0.0.1:8001/v1/chat/completions -H 'Content-Type: application/json' -d '{\"model\":\"Qwen/Qwen2.5-0.5B-Instruct-AWQ\",\"messages\":[{\"role\":\"user\",\"content\":\"What is the capital of France? Answer in one word.\"}],\"max_tokens\":16,\"temperature\":0}'"
+    },
     "windows": null
   },
   "pricing": {
@@ -177,65 +200,167 @@
     "url": "https://github.com/vllm-project/vllm/releases/tag/v0.34.0"
   },
   "verification": {
-    "level": "unverified",
-    "unverified_reason": "needs_gpu",
-    "checked_at": "2026-11-21T06:29:43.889733+08:00",
+    "level": "inference",
+    "unverified_reason": null,
+    "checked_at": "2026-12-16T05:54:35.892107+08:00",
     "runs": [
       {
-        "id": "verify-vllm-20261121-062800-b013",
-        "level": "unverified",
-        "unverified_reason": "needs_gpu",
+        "id": "verify-vllm-20261216-053929-f1f7",
+        "level": "inference",
+        "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:01363ad5a469",
-        "checked_at": "2026-11-21T06:29:43.889733+08:00",
-        "tool_version": "0.34.0",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T05:54:35.892107+08:00",
+        "tool_version": "0.35.0",
         "install_method": "uv",
-        "replayed": false,
+        "replayed": true,
         "steps": [
           {
             "command": "uv venv ~/vllm-env && uv pip install --python ~/vllm-env/bin/python vllm",
-            "purpose": "Create venv and uv pip install vllm (CUDA wheel from PyPI)"
+            "purpose": "create venv and install vllm with uv"
+          },
+          {
+            "command": "~/vllm-env/bin/hf download Qwen/Qwen2.5-0.5B-Instruct && ~/vllm-env/bin/hf download Qwen/Qwen2.5-0.5B-Instruct-AWQ",
+            "purpose": "download Qwen2.5-0.5B-Instruct and its AWQ (INT4) variant"
           }
         ],
         "smoke_tests": [
           {
-            "command": "~/vllm-env/bin/python -c \"import vllm; print(vllm.__version__)\"",
-            "expected_signal": "0.34.0",
+            "command": "~/vllm-env/bin/vllm --version",
+            "expected_signal": "0.35.0",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "0.34.0",
+            "observed_excerpt": "0.35.0",
             "setup": [],
-            "offline": null
+            "offline": true
+          },
+          {
+            "command": "curl -sf http://127.0.0.1:8001/v1/chat/completions -H 'Content-Type: application/json' -d '{\"model\":\"Qwen/Qwen2.5-0.5B-Instruct-AWQ\",\"messages\":[{\"role\":\"user\",\"content\":\"What is the capital of France? Answer in one word.\"}],\"max_tokens\":16,\"temperature\":0}'",
+            "expected_signal": "\"model\":\"Qwen/Qwen2.5-0.5B-Instruct-AWQ\"",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "{\"id\":\"chatcmpl-b2d9e0d28fdfffe0\",\"object\":\"chat.completion\",\"created\":1797371634,\"model\":\"Qwen/Qwen2.5-0.5B-Instruct-AWQ\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"Paris\",\"refusal\":null,\"audio\":null,\"function_call\":null,\"reasoning\":null},\"logprobs\":null,\"finish_reason\":\"stop\",…",
+            "setup": [
+              {
+                "command": "HF_HUB_OFFLINE=1 ~/vllm-env/bin/vllm serve Qwen/Qwen2.5-0.5B-Instruct-AWQ --quantization awq --dtype half --enforce-eager --max-model-len 2048 --gpu-memory-utilization 0.4 --port 8001",
+                "background": true,
+                "port": 8001
+              }
+            ],
+            "offline": true
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "uv pip install vllm",
-            "actually_needed": "The PyPI wheel is the CUDA build. On a machine with no GPU, every `vllm` CLI command, including --version, fails with 'RuntimeError: Failed to infer device type'. CPU-only use needs vLLM's separate CPU wheel, which the README doesn't mention.",
-            "kind": "sandbox"
+            "readme_said": "uv pip install vllm (no mention of a C compiler)",
+            "actually_needed": "A C compiler (gcc) on the system: without it, vllm serve crashes at engine init with Triton's 'Failed to find C compiler. Please specify via CC environment variable'. pickfit installed gcc as root.",
+            "kind": "readme_wrong"
           },
           {
-            "readme_said": "uv pip install vllm (no environment mentioned)",
-            "actually_needed": "Without an active virtual environment, uv pip install needs a venv. This run used `uv venv ~/vllm-env` and `--python ~/vllm-env/bin/python`.",
+            "readme_said": "vllm serve <model> with default dtype",
+            "actually_needed": "On a Tesla T4 (compute 7.5, no bf16) I passed --dtype half. FlashAttention 2 isn't supported there, so vLLM used another backend.",
+            "kind": "note"
+          },
+          {
+            "readme_said": "vllm download-kernels # precompiled kernels for faster startup",
+            "actually_needed": "Optional and not run. vLLM only warned that FlashInfer kernels were disabled and served fine.",
             "kind": "note"
           }
         ],
         "blocking_error": null,
-        "judge": null,
+        "judge": {
+          "verdict": "working",
+          "observed": "The chat completion endpoint returned \"Paris\" from the expected model, and `vllm --version` printed 0.35.0 followed by a non-fatal FlashInfer warning.",
+          "model": "claude-opus-5-5"
+        },
         "evidence": {
-          "trace_path": "runs/verify/verify-vllm-20261121-062800-b013/report.json",
+          "trace_path": "runs/verify/verify-vllm-20261216-053929-f1f7/report.json",
           "log_path": null,
-          "screenshot_paths": [],
+          "screenshot_paths": [
+            "runs/verify/verify-vllm-20261216-053929-f1f7/check-1-cmd11.judged.png",
+            "runs/verify/verify-vllm-20261216-053929-f1f7/check-2-cmd2.judged.png"
+          ],
           "evidence_url": null
         },
         "actor_model": "claude-opus-5-5",
-        "cost_usd": 0.120012
+        "cost_usd": 0.387704,
+        "gpu": "Tesla T4",
+        "features": [
+          {
+            "feature": "serve LLMs via OpenAI-compatible API",
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "other",
+            "failure": null,
+            "note": "its check passed in the agent's box but is too long for the record"
+          },
+          {
+            "feature": "run quantized models (FP8, INT4, GPTQ, GGUF)",
+            "status": "checked",
+            "smoke_tests": [
+              1
+            ],
+            "reason": null,
+            "failure": null,
+            "note": null
+          },
+          {
+            "feature": "distributed inference with multiple parallelism types",
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "needs_more_resources",
+            "failure": null,
+            "note": "Tensor or pipeline parallelism needs at least 2 GPUs; the box has one Tesla T4"
+          },
+          {
+            "feature": "generate structured outputs",
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "other",
+            "failure": null,
+            "note": "its check passed in the agent's box but is too long for the record"
+          },
+          {
+            "feature": "serve multiple LoRA adapters",
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "beyond_budget",
+            "failure": null,
+            "note": "pickfit checks the first 4 listed features one by one"
+          },
+          {
+            "feature": "speculative decoding",
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "beyond_budget",
+            "failure": null,
+            "note": "pickfit checks the first 4 listed features one by one"
+          }
+        ],
+        "grants": [
+          {
+            "kind": "system_package",
+            "name": "gcc",
+            "tier": 2,
+            "requested_by": "agent",
+            "shown_in_guide": true
+          },
+          {
+            "kind": "virtual_device",
+            "name": "gpu",
+            "tier": 4,
+            "requested_by": "agent",
+            "shown_in_guide": true
+          }
+        ]
       }
     ],
-    "reverify_cycle_days": 90
+    "last_passed_at": "2026-12-16T05:54:35.892107+08:00",
+    "reverify_cycle_days": 90,
+    "reverify_due_at": "2027-03-16T05:54:35.892107+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -801,16 +926,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T05:54:35+08:00",
     "quality": {
-      "total": 68.8,
-      "raw_total": 68.8,
-      "confidence": 0.34,
+      "total": 77.4,
+      "raw_total": 77.4,
+      "confidence": 0.68,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": null,
+          "score": 0.7225,
           "weight": 20.0
         },
         "install_docs": {
@@ -834,7 +959,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -863,8 +988,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 0.0,
-      "blocked_by": "unverified"
+      "value": 0.0
     },
     "docs_rubric": {
       "model": "claude-opus-5-5",
@@ -1491,5 +1615,5 @@
     }
   ],
   "first_seen_at": "2026-11-21T06:27:42+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T05:54:35.897233+08:00"
 }

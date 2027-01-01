@@ -124,7 +124,37 @@
   },
   "install": {
     "macos": null,
-    "linux": null,
+    "linux": {
+      "basis": "replayed",
+      "run_id": "verify-siphon-cpp-20261216-074859-ba13",
+      "method": "source",
+      "steps": [
+        {
+          "command": "git clone https://github.com/Manohar20006/siphon.cpp.git siphon.cpp",
+          "purpose": "git clone the repo"
+        },
+        {
+          "command": "sudo apt-get update && sudo apt-get install -y build-essential cmake git python3 python3-pip python3-venv pkg-config",
+          "purpose": "install README build deps via apt"
+        },
+        {
+          "command": "cd siphon.cpp && cmake -S . -B build-cpu -DGGML_CUDA=OFF -DLLAMA_BUILD_SERVER=ON -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_CURL=OFF -DCMAKE_BUILD_TYPE=Release",
+          "purpose": "cmake configure CPU-only build (GGML_CUDA=OFF)"
+        },
+        {
+          "command": "cd siphon.cpp && cmake --build build-cpu --config Release -j\"$(nproc)\" --target llama-server",
+          "purpose": "build llama-server"
+        }
+      ],
+      "manual_steps": [
+        "Needs administrator rights (sudo)"
+      ],
+      "check": {
+        "command": "./siphon.cpp/build-cpu/bin/llama-server --version",
+        "expected_signal": "built with GNU"
+      },
+      "first_task": "curl -sf http://127.0.0.1:8090/v1/models"
+    },
     "windows": null
   },
   "pricing": {
@@ -136,49 +166,141 @@
   "processing": "local",
   "last_release": null,
   "verification": {
-    "level": "unverified",
-    "unverified_reason": "needs_root",
-    "checked_at": "2026-10-31T00:38:30.556088+08:00",
+    "level": "inference",
+    "unverified_reason": null,
+    "checked_at": "2026-12-16T08:08:29.373134+08:00",
     "runs": [
       {
-        "id": "verify-siphon-cpp-20261031-003759-17eb",
-        "level": "unverified",
-        "unverified_reason": "needs_root",
+        "id": "verify-siphon-cpp-20261216-074859-ba13",
+        "level": "inference",
+        "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
-        "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T00:38:30.556088+08:00",
-        "tool_version": null,
-        "install_method": null,
-        "replayed": false,
-        "steps": [],
-        "smoke_tests": [
+        "runner": "ec2-rootvm",
+        "image": "pickfit-rootvm-host-e3646c5f8aa5",
+        "checked_at": "2026-12-16T08:08:29.373134+08:00",
+        "tool_version": "version: 28 (68c5a6e)",
+        "install_method": "source",
+        "replayed": true,
+        "steps": [
           {
-            "command": "nvidia-smi",
-            "expected_signal": "Tesla T4",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "| 0 Tesla T4 On | 00000000:00:1E.0 Off | 0 |",
-            "setup": [],
-            "offline": null
+            "command": "git clone https://github.com/Manohar20006/siphon.cpp.git siphon.cpp",
+            "purpose": "git clone the repo"
+          },
+          {
+            "command": "sudo apt-get update && sudo apt-get install -y build-essential cmake git python3 python3-pip python3-venv pkg-config",
+            "purpose": "install README build deps via apt"
+          },
+          {
+            "command": "cd siphon.cpp && cmake -S . -B build-cpu -DGGML_CUDA=OFF -DLLAMA_BUILD_SERVER=ON -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_CURL=OFF -DCMAKE_BUILD_TYPE=Release",
+            "purpose": "cmake configure CPU-only build (GGML_CUDA=OFF)"
+          },
+          {
+            "command": "cd siphon.cpp && cmake --build build-cpu --config Release -j\"$(nproc)\" --target llama-server",
+            "purpose": "build llama-server"
           }
         ],
-        "pitfalls": [],
+        "smoke_tests": [
+          {
+            "command": "./siphon.cpp/build-cpu/bin/llama-server --version",
+            "expected_signal": "built with GNU",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "built with GNU 14.2.0 for Linux x86_64",
+            "setup": [],
+            "offline": true
+          },
+          {
+            "command": "curl -sf http://127.0.0.1:8090/v1/models",
+            "expected_signal": "\"id\":\"qwen3.6-moe-tq3\"",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "{\"models\":[{\"name\":\"qwen3.6-moe-tq3\",\"model\":\"qwen3.6-moe-tq3\",\"modified_at\":\"\",\"size\":\"\",\"digest\":\"\",\"type\":\"model\",\"description\":\"\",\"tags\":[\"\"],\"capabilities\":[\"completion\"],\"parameters\":\"\",\"details\":{\"parent_model\":\"\",\"format\":\"gguf\",\"family\":\"\",\"families\":[\"\"],\"parameter_size\":\"\",\"quantization_…",
+            "setup": [
+              {
+                "command": "mkdir -p ~/models && curl -fL -o ~/models/stories260K.gguf https://huggingface.co/ggml-org/test-model-stories260K/resolve/main/stories260K-f32.gguf",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "/home/sbx/work/siphon.cpp/build-cpu/bin/llama-server -m /home/sbx/models/stories260K.gguf --host 127.0.0.1 --port 8090 -c 256 --alias qwen3.6-moe-tq3",
+                "background": true,
+                "port": 8090
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "curl -sf http://127.0.0.1:8090/v1/completions -H 'Content-Type: application/json' -d '{\"model\":\"qwen3.6-moe-tq3\",\"prompt\":\"Once upon a time\",\"max_tokens\":16,\"temperature\":0}'",
+            "expected_signal": "\"completion_tokens\":16",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "{\"choices\":[{\"text\":\", there was a little girl named Lily. She loved to play\",\"index\":0,\"logprobs\":null,\"finish_reason\":\"length\"}],\"created\":1797379670,\"model\":\"qwen3.6-moe-tq3\",\"system_fingerprint\":\"b28-68c5a6e\",\"object\":\"text_completion\",\"usage\":{\"completion_tokens\":16,\"prompt_tokens\":5,\"total_to…",
+            "setup": [
+              {
+                "command": "mkdir -p ~/models && curl -fL -o ~/models/stories260K.gguf https://huggingface.co/ggml-org/test-model-stories260K/resolve/main/stories260K-f32.gguf",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "/home/sbx/work/siphon.cpp/build-cpu/bin/llama-server -m /home/sbx/models/stories260K.gguf --host 127.0.0.1 --port 8090 -c 256 --alias qwen3.6-moe-tq3",
+                "background": true,
+                "port": 8090
+              }
+            ],
+            "offline": true
+          }
+        ],
+        "pitfalls": [
+          {
+            "readme_said": "./scripts/build-gds-cuda.sh (cmake -DGGML_CUDA=ON) with NVIDIA driver + CUDA toolkit",
+            "actually_needed": "No GPU/CUDA in this box; built CPU-only with the same cmake flags but -DGGML_CUDA=OFF -DLLAMA_CURL=OFF and --target llama-server, into build-cpu. The CUDA/GDS expert-streaming path was not exercised.",
+            "kind": "sandbox"
+          },
+          {
+            "readme_said": "./scripts/run-qwen36-moe.sh with models/Qwen3.6-35B-A3B-UD-Q4_K_M.gguf",
+            "actually_needed": "The 35B Qwen model and GPU are out of reach here; ran build-cpu/bin/llama-server directly with stories260K.gguf on port 8090 and alias qwen3.6-moe-tq3.",
+            "kind": "sandbox"
+          },
+          {
+            "readme_said": "Web chat at http://127.0.0.1:8090",
+            "actually_needed": "The offline build warned 'UI: no assets available - building without an embedded UI'; the web UI needs network-fetched assets or tools/ui/dist extracted from a llama.cpp release.",
+            "kind": "note"
+          }
+        ],
         "blocking_error": null,
-        "judge": null,
+        "judge": {
+          "verdict": "working",
+          "observed": "The models endpoint lists qwen3.6-moe-tq3, the completion returned 16 tokens of coherent text, and the server version line shows it was built with GNU 14.2.0.",
+          "model": "claude-opus-5-5"
+        },
         "evidence": {
-          "trace_path": "runs/verify/verify-siphon-cpp-20261031-003759-17eb/report.json",
+          "trace_path": "runs/verify/verify-siphon-cpp-20261216-074859-ba13/report.json",
           "log_path": null,
-          "screenshot_paths": [],
+          "screenshot_paths": [
+            "runs/verify/verify-siphon-cpp-20261216-074859-ba13/check-1-cmd8.judged.png",
+            "runs/verify/verify-siphon-cpp-20261216-074859-ba13/check-2-cmd9.judged.png",
+            "runs/verify/verify-siphon-cpp-20261216-074859-ba13/check-3-cmd5.judged.png"
+          ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.027419
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.340205,
+        "grants": [
+          {
+            "kind": "root",
+            "name": "sudo",
+            "tier": 4,
+            "requested_by": "plan",
+            "shown_in_guide": true
+          }
+        ]
       }
     ],
-    "reverify_cycle_days": 90
+    "last_passed_at": "2026-12-16T08:08:29.373134+08:00",
+    "reverify_cycle_days": 90,
+    "reverify_due_at": "2027-03-16T08:08:29.373134+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -423,16 +545,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T08:08:29+08:00",
     "quality": {
-      "total": 70.2,
-      "raw_total": 70.2,
-      "confidence": 0.34,
+      "total": 75.1,
+      "raw_total": 75.1,
+      "confidence": 0.51,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": null,
+          "score": 0.85,
           "weight": 20.0
         },
         "install_docs": {
@@ -483,8 +605,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 50.68,
-      "blocked_by": "unverified"
+      "value": 54.22
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -890,5 +1011,5 @@
     }
   ],
   "first_seen_at": "2026-10-28T19:03:38+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T08:08:29.375303+08:00"
 }

@@ -88,21 +88,26 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-cosmic-ext-tweaks-20261102-011325-8619",
+      "run_id": "verify-cosmic-ext-tweaks-20261216-063203-11d5",
       "method": "other",
       "steps": [
         {
           "command": "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
-          "purpose": "add Flathub remote per-user"
+          "purpose": "add the flathub remote for the user"
         },
         {
-          "command": "flatpak install --user -y flathub dev.edfloreshz.CosmicTweaks",
-          "purpose": "install CosmicTweaks flatpak"
+          "command": "dbus-run-session -- sh -c 'DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS flatpak install --user -y --noninteractive flathub dev.edfloreshz.CosmicTweaks'",
+          "purpose": "flatpak install of dev.edfloreshz.CosmicTweaks, with a private D-Bus standing in for the missing system bus"
         }
       ],
-      "manual_steps": [],
-      "check": null,
-      "first_task": "flatpak run dev.edfloreshz.CosmicTweaks"
+      "manual_steps": [
+        "sudo apt-get install -y flatpak"
+      ],
+      "check": {
+        "command": "flatpak info --user dev.edfloreshz.CosmicTweaks",
+        "expected_signal": "ID: dev.edfloreshz.CosmicTweaks"
+      },
+      "first_task": "flatpak info --user dev.edfloreshz.CosmicTweaks"
     },
     "windows": null
   },
@@ -121,105 +126,128 @@
   "verification": {
     "level": "install",
     "unverified_reason": null,
-    "checked_at": "2026-11-02T01:15:47.983571+08:00",
+    "checked_at": "2026-12-16T06:36:11.070808+08:00",
     "runs": [
       {
-        "id": "verify-cosmic-ext-tweaks-20261102-011325-8619",
+        "id": "verify-cosmic-ext-tweaks-20261216-063203-11d5",
         "level": "install",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx-gui:242bd3411e2e",
-        "checked_at": "2026-11-02T01:15:47.983571+08:00",
-        "tool_version": null,
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:36:11.070808+08:00",
+        "tool_version": "0.2.7",
         "install_method": "other",
         "replayed": true,
         "steps": [
           {
             "command": "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
-            "purpose": "add Flathub remote per-user"
+            "purpose": "add the flathub remote for the user"
           },
           {
-            "command": "flatpak install --user -y flathub dev.edfloreshz.CosmicTweaks",
-            "purpose": "install CosmicTweaks flatpak"
+            "command": "dbus-run-session -- sh -c 'DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS flatpak install --user -y --noninteractive flathub dev.edfloreshz.CosmicTweaks'",
+            "purpose": "flatpak install of dev.edfloreshz.CosmicTweaks, with a private D-Bus standing in for the missing system bus"
           }
         ],
         "smoke_tests": [
           {
-            "command": "flatpak run dev.edfloreshz.CosmicTweaks",
-            "expected_signal": "gui tier: window",
+            "command": "flatpak info --user dev.edfloreshz.CosmicTweaks",
+            "expected_signal": "ID: dev.edfloreshz.CosmicTweaks",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "gui tier: window (a window of the app's own process is shown)",
+            "observed_excerpt": "ID: dev.edfloreshz.CosmicTweaks",
             "setup": [],
             "offline": true
           }
         ],
-        "pitfalls": [],
+        "pitfalls": [
+          {
+            "readme_said": "flatpak install flathub dev.edfloreshz.CosmicTweaks (Flathub badge)",
+            "actually_needed": "flatpak itself (granted as a system package) plus a --user install after flatpak remote-add --user flathub, since the box has no root",
+            "kind": "sandbox"
+          },
+          {
+            "readme_said": "flatpak install flathub dev.edfloreshz.CosmicTweaks",
+            "actually_needed": "The box has no system D-Bus, so flatpak's parental-controls check failed with 'Could not connect: No such file or directory'. Running the install under dbus-run-session with DBUS_SYSTEM_BUS_ADDRESS pointed at the session bus fixed it",
+            "kind": "sandbox"
+          },
+          {
+            "readme_said": "flatpak run dev.edfloreshz.CosmicTweaks",
+            "actually_needed": "A Wayland or X11 display. Without one the app panics: 'neither WAYLAND_DISPLAY nor WAYLAND_SOCKET nor DISPLAY is set.' It has no CLI mode, and --help also opens the GUI",
+            "kind": "note"
+          },
+          {
+            "readme_said": "Prerequisites: libxkbcommon-dev, cargo, just (source build)",
+            "actually_needed": "Nothing for the Flathub install. The flatpak brings the freedesktop 26.08 runtime with it",
+            "kind": "note"
+          }
+        ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "The Tweaks app displays its main settings interface with sidebar categories and color scheme management.",
-          "model": "muse-spark-1.3"
+          "observed": "flatpak info shows the app installed for the user with ID dev.edfloreshz.CosmicTweaks, version 0.2.7, exit code 0.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-cosmic-ext-tweaks-20261102-011325-8619/report.json",
+          "trace_path": "runs/verify/verify-cosmic-ext-tweaks-20261216-063203-11d5/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-cosmic-ext-tweaks-20261102-011325-8619/replay-4-1.app.judged.png"
+            "runs/verify/verify-cosmic-ext-tweaks-20261216-063203-11d5/check-1-cmd9.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.028855,
-        "gui": {
-          "tier": "ui_rendered",
-          "screen": "main_ui",
-          "command": "flatpak run dev.edfloreshz.CosmicTweaks",
-          "window_title": "Tweaks for COSMIC™",
-          "display": "Xvfb 1280x800x24, no window manager, no GPU"
-        },
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.171895,
         "features": [
           {
             "feature": "save, import and download color schemes",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "other",
+            "reason": "needs_display",
             "failure": null,
-            "note": "install-only run"
+            "note": "Color schemes are only in the GUI. The app panics: neither WAYLAND_DISPLAY nor DISPLAY is set"
           },
           {
             "feature": "customize the panel and dock",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "other",
+            "reason": "needs_display",
             "failure": null,
-            "note": "install-only run"
+            "note": "Panel and dock settings are only in the GUI, and a display was refused"
           },
           {
             "feature": "replicate other desktop layouts",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "other",
+            "reason": "needs_display",
             "failure": null,
-            "note": "install-only run"
+            "note": "Layouts are only in the GUI, and a COSMIC desktop is needed to apply them"
           },
           {
             "feature": "tweak fearlessly with snapshots",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "other",
+            "reason": "needs_display",
             "failure": null,
-            "note": "install-only run"
+            "note": "Snapshots are only in the GUI, and a display was refused"
+          }
+        ],
+        "grants": [
+          {
+            "kind": "system_package",
+            "name": "flatpak",
+            "tier": 2,
+            "requested_by": "agent",
+            "shown_in_guide": true
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-02T01:15:47.983571+08:00",
+    "last_passed_at": "2026-12-16T06:36:11.070808+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-01-31T01:15:47.983571+08:00"
+    "reverify_due_at": "2027-03-16T06:36:11.070808+08:00"
   },
   "visual_check": {
     "version": "comfort.v1",
@@ -296,8 +324,8 @@
     }
   },
   "scores": {
-    "formula_version": "b3.v8+visual.v1",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "formula_version": "b3.v8",
+    "computed_at": "2026-12-16T06:36:11+08:00",
     "quality": {
       "total": 68.4,
       "raw_total": 68.4,
@@ -339,11 +367,6 @@
         "basis": "assessment",
         "effect": "none",
         "deduction": 0.0
-      },
-      "visual": {
-        "factor": 1.0,
-        "before": 68.4,
-        "defects": 0
       }
     },
     "popularity": {
@@ -753,6 +776,13 @@
     },
     "history": [
       {
+        "formula_version": "b3.v8+visual.v1",
+        "computed_at": "2026-11-22T23:02:15+08:00",
+        "quality": 68.4,
+        "popularity": 65.6,
+        "is_treasure": false
+      },
+      {
         "formula_version": "b3.v7+visual.v1",
         "computed_at": "2026-11-22T19:53:21+08:00",
         "quality": 68.4,
@@ -1006,5 +1036,5 @@
     }
   ],
   "first_seen_at": "2026-11-01T16:42:42+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:36:11.072383+08:00"
 }

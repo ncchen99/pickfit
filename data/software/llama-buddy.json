@@ -95,20 +95,28 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-llama-buddy-20261101-030913-68e8",
+      "run_id": "verify-llama-buddy-20261216-060341-ed14",
       "method": "uv",
       "steps": [
         {
           "command": "uv tool install llama-buddy 2>&1",
           "purpose": "uv tool install llama-buddy"
+        },
+        {
+          "command": "mkdir -p ~/.local/llama && curl -fsSL -o /tmp/llama.tar.gz https://github.com/ggml-org/llama.cpp/releases/download/b13341/llama-b13341-bin-ubuntu-x64.tar.gz && tar -xzf /tmp/llama.tar.gz -C ~/.local/llama",
+          "purpose": "download and extract llama.cpp b13341 ubuntu-x64 release (llama-server prerequisite)"
+        },
+        {
+          "command": "ln -sf ~/.local/llama/llama-b13341/llama-server ~/.local/llama/llama-b13341/llama-cli ~/.local/bin/ && llb --version",
+          "purpose": "symlink llama-server and llama-cli into ~/.local/bin; print versions"
         }
       ],
       "manual_steps": [],
       "check": {
-        "command": "llb status 2>&1",
-        "expected_signal": "llama-server is not running."
+        "command": "ln -sf ~/.local/llama/llama-b13341/llama-server ~/.local/llama/llama-b13341/llama-cli ~/.local/bin/ && llama-server --version 2>&1 && llb --version",
+        "expected_signal": "llb 0.1.17"
       },
-      "first_task": "llb status 2>&1"
+      "first_task": "llb start 2>&1 && sleep 8 && llb status 2>&1"
     },
     "windows": null
   },
@@ -123,95 +131,195 @@
   "verification": {
     "level": "function",
     "unverified_reason": null,
-    "checked_at": "2026-11-01T03:10:08.127399+08:00",
+    "checked_at": "2026-12-16T06:06:11.006351+08:00",
     "runs": [
       {
-        "id": "verify-llama-buddy-20261101-030913-68e8",
+        "id": "verify-llama-buddy-20261216-060341-ed14",
         "level": "function",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:f56cd5b7aa53",
-        "checked_at": "2026-11-01T03:10:08.127399+08:00",
-        "tool_version": "0.1.16",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:06:11.006351+08:00",
+        "tool_version": "llb 0.1.17",
         "install_method": "uv",
         "replayed": true,
         "steps": [
           {
             "command": "uv tool install llama-buddy 2>&1",
             "purpose": "uv tool install llama-buddy"
+          },
+          {
+            "command": "mkdir -p ~/.local/llama && curl -fsSL -o /tmp/llama.tar.gz https://github.com/ggml-org/llama.cpp/releases/download/b13341/llama-b13341-bin-ubuntu-x64.tar.gz && tar -xzf /tmp/llama.tar.gz -C ~/.local/llama",
+            "purpose": "download and extract llama.cpp b13341 ubuntu-x64 release (llama-server prerequisite)"
+          },
+          {
+            "command": "ln -sf ~/.local/llama/llama-b13341/llama-server ~/.local/llama/llama-b13341/llama-cli ~/.local/bin/ && llb --version",
+            "purpose": "symlink llama-server and llama-cli into ~/.local/bin; print versions"
           }
         ],
         "smoke_tests": [
           {
-            "command": "llb status 2>&1",
-            "expected_signal": "llama-server is not running.",
+            "command": "ln -sf ~/.local/llama/llama-b13341/llama-server ~/.local/llama/llama-b13341/llama-cli ~/.local/bin/ && llama-server --version 2>&1 && llb --version",
+            "expected_signal": "llb 0.1.17",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "llama-server is not running.",
+            "observed_excerpt": "llb 0.1.17",
             "setup": [],
             "offline": true
           },
           {
-            "command": "llb download --help 2>&1",
-            "expected_signal": "usage: llb download",
+            "command": "llb download bartowski/SmolLM2-135M-Instruct-GGUF:Q8_0 2>&1",
+            "expected_signal": "bartowski/SmolLM2-135M-Instruct-GGUF:Q8_0 is ready.",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "usage: llb download [-h] [--alias ALIAS] [model]",
+            "observed_excerpt": "bartowski/SmolLM2-135M-Instruct-GGUF:Q8_0 is ready.",
             "setup": [],
+            "offline": false
+          },
+          {
+            "command": "llb start 2>&1 && sleep 8 && llb status 2>&1",
+            "expected_signal": "llama-server is running",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "llama-server is running (PID 97).",
+            "setup": [
+              {
+                "command": "llb download bartowski/SmolLM2-135M-Instruct-GGUF:Q8_0 2>&1",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           },
           {
-            "command": "llb chat --help 2>&1",
-            "expected_signal": "usage: llb chat",
+            "command": "llb models 2>&1",
+            "expected_signal": "Models",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "usage: llb chat [-h] [model]",
-            "setup": [],
+            "observed_excerpt": "No models configured.",
+            "setup": [
+              {
+                "command": "llb download bartowski/SmolLM2-135M-Instruct-GGUF:Q8_0 2>&1",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "llb start 2>&1 && sleep 8 && llb status 2>&1",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           },
           {
-            "command": "llb start 2>&1; echo \"START_EXIT:$?\"",
-            "expected_signal": "",
-            "exit_code": 0,
+            "command": "curl -sS http://127.0.0.1:8080/v1/models",
+            "expected_signal": "\"id\":\"bartowski/SmolLM2-135M-Instruct-GGUF:Q8_0\"",
+            "exit_code": 7,
             "passed": false,
-            "observed_excerpt": "START_EXIT:1",
-            "setup": [],
+            "observed_excerpt": "curl: (7) Failed to connect to 127.0.0.1 port 8080 after 0 ms: Could not connect to server",
+            "setup": [
+              {
+                "command": "llb download bartowski/SmolLM2-135M-Instruct-GGUF:Q8_0 2>&1",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "llb start 2>&1 && sleep 8 && llb status 2>&1",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": null
+          },
+          {
+            "command": "curl -sS http://127.0.0.1:8080/v1/chat/completions -H 'Content-Type: application/json' -d '{\"model\":\"bartowski/SmolLM2-135M-Instruct-GGUF:Q8_0\",\"messages\":[{\"role\":\"user\",\"content\":\"Say hi\"}],\"temperature\":0,\"max_tokens\":16}'",
+            "expected_signal": "completion_tokens",
+            "exit_code": 7,
+            "passed": false,
+            "observed_excerpt": "curl: (7) Failed to connect to 127.0.0.1 port 8080 after 0 ms: Could not connect to server",
+            "setup": [
+              {
+                "command": "llb download bartowski/SmolLM2-135M-Instruct-GGUF:Q8_0 2>&1",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "llb start 2>&1 && sleep 8 && llb status 2>&1",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": null
+          },
+          {
+            "command": "llb stop 2>&1 && llb status 2>&1",
+            "expected_signal": "llama-server stopped.",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "llama-server stopped.",
+            "setup": [
+              {
+                "command": "llb download bartowski/SmolLM2-135M-Instruct-GGUF:Q8_0 2>&1",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "llb start 2>&1 && sleep 8 && llb status 2>&1",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "out=$(printf 'Say hi\\n/exit\\n' | timeout 90 llb chat bartowski/SmolLM2-135M-Instruct-GGUF:Q8_0 2>&1); echo \"$out\"; ! grep -q 'error: invalid argument' <<<\"$out\"",
+            "expected_signal": "",
+            "exit_code": 1,
+            "passed": false,
+            "observed_excerpt": "error: invalid argument: --conversation",
+            "setup": [
+              {
+                "command": "llb download bartowski/SmolLM2-135M-Instruct-GGUF:Q8_0 2>&1",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": null
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "Prerequisite: llama.cpp installed and llama-server on PATH",
-            "actually_needed": "install succeeds without llama-server, but llb start fails with 'llama-server not found. Please install llama.cpp.'; wrapper works but serve/chat need binary",
+            "readme_said": "llama.cpp installed and llama-server on your PATH",
+            "actually_needed": "Download the llama.cpp release tarball (b13341 ubuntu-x64) from GitHub, extract it and symlink llama-server/llama-cli into ~/.local/bin; GitHub's 'latest' release (v1.1.1) has no binaries, so a numbered bNNNNN release is needed",
             "kind": "note"
           },
           {
-            "readme_said": "llb models shows table of models",
-            "actually_needed": "without running server exits 1 with 'Could not connect to llama-server. Is it running?' rather than empty table",
-            "kind": "note"
+            "readme_said": "llb chat — Interactive chat via llama-cli",
+            "actually_needed": "With current llama.cpp (build 13341), llb chat passes --conversation, which llama-cli rejects ('error: invalid argument: --conversation'), and llb still exits 0",
+            "kind": "readme_wrong"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show llb status reporting the server is not running and correct usage help for download and chat.",
-          "model": "muse-spark-1.3"
+          "observed": "The model downloaded and reported ready, llama-server started and its status showed running, and both version strings printed; every expected signal appears with exit code 0.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-llama-buddy-20261101-030913-68e8/report.json",
+          "trace_path": "runs/verify/verify-llama-buddy-20261216-060341-ed14/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-llama-buddy-20261101-030913-68e8/check-1-cmd4.judged.png",
-            "runs/verify/verify-llama-buddy-20261101-030913-68e8/check-2-cmd8.judged.png",
-            "runs/verify/verify-llama-buddy-20261101-030913-68e8/check-3-cmd9.judged.png"
+            "runs/verify/verify-llama-buddy-20261216-060341-ed14/check-1-cmd7.judged.png",
+            "runs/verify/verify-llama-buddy-20261216-060341-ed14/check-2-cmd8.judged.png",
+            "runs/verify/verify-llama-buddy-20261216-060341-ed14/check-3-cmd6.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "meta-models/muse-spark-open-1026",
-        "cost_usd": 0.044873,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.292534,
         "features": [
           {
             "feature": "manage, download, and serve local LLMs",
@@ -219,40 +327,45 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only states server is not running with no download or serving shown."
+            "note": "its check passed, but the output does not show it: Output only says 'No models configured.', so nothing is managed or served."
           },
           {
             "feature": "run llama-server as background daemon",
-            "status": "test_failed",
+            "status": "checked",
             "smoke_tests": [
-              3
+              2,
+              6
             ],
             "reason": null,
-            "failure": "sandbox",
-            "note": "llb start exits 1: llama-server not found. Needs llama.cpp binary (build toolchain)"
+            "failure": null,
+            "note": null
           },
           {
             "feature": "search HuggingFace and download models",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              1
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows only download help usage text, not a search or download."
+            "note": null
           },
           {
             "feature": "chat interactively with a model",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
-            "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows only chat help usage text, not an interactive chat."
+            "status": "test_failed",
+            "smoke_tests": [
+              7
+            ],
+            "reason": null,
+            "failure": "tool",
+            "note": "llb chat calls llama-cli with --conversation; llama.cpp b13341 replies 'error: invalid argument: --conversation'"
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-01T03:10:08.127399+08:00",
+    "last_passed_at": "2026-12-16T06:06:11.006351+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-01-30T03:10:08.127399+08:00"
+    "reverify_due_at": "2027-03-16T06:06:11.006351+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -315,16 +428,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:06:11+08:00",
     "quality": {
-      "total": 70.2,
-      "raw_total": 70.2,
-      "confidence": 0.51,
+      "total": 62.4,
+      "raw_total": 62.4,
+      "confidence": 0.68,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": 1.0,
+          "score": 0.7225,
           "weight": 20.0
         },
         "install_docs": {
@@ -348,7 +461,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 0.6667,
           "weight": 20.0
         }
       },
@@ -377,8 +490,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 42.05,
-      "blocked_by": "function_coverage"
+      "value": 37.38
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -707,5 +819,5 @@
     }
   ],
   "first_seen_at": "2026-10-30T23:47:04+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:06:11.009333+08:00"
 }

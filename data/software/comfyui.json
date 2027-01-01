@@ -253,24 +253,28 @@
     },
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-comfyui-20261104-211208-7634",
+      "run_id": "verify-comfyui-20261216-053929-ba5a",
       "method": "uv",
       "steps": [
         {
-          "command": "uv tool install comfy-cli 2>&1",
-          "purpose": "Install comfy-cli via uv tool (candidate 1)"
+          "command": "uv tool install comfy-cli 2>&1 && git clone --depth 1 https://github.com/Comfy-Org/ComfyUI.git ComfyUI 2>&1",
+          "purpose": "uv tool install comfy-cli and git clone ComfyUI"
         },
         {
-          "command": "git clone --depth 1 https://github.com/Comfy-Org/ComfyUI.git ComfyUI 2>&1",
-          "purpose": "Clone ComfyUI source shallow"
+          "command": "cd ComfyUI && uv venv --python 3.13 .venv 2>&1 && uv pip install --python .venv/bin/python torch torchvision torchaudio --extra-index-url https://download.pytorch.org/whl/cu130 2>&1",
+          "purpose": "Python 3.13 venv and torch/torchvision/torchaudio cu130"
+        },
+        {
+          "command": "cd ComfyUI && uv pip install --python .venv/bin/python -r requirements.txt 2>&1",
+          "purpose": "pip install -r requirements.txt into the venv"
         }
       ],
       "manual_steps": [],
       "check": {
-        "command": "comfy --version 2>&1",
-        "expected_signal": "\"ok\": true"
+        "command": "cd ComfyUI && .venv/bin/python main.py --help",
+        "expected_signal": "--front-end-version FRONT_END_VERSION"
       },
-      "first_task": "python3 -c \"import json; d=json.load(open('ComfyUI/default_workflow.json')); print('nodes:', len(d['nodes'])); print('links:', len(d['links'])); print('version:', d.get('version')); print('has KSampler:', any(n.get('type')=='KSampler' for n in d['nodes']))\""
+      "first_task": "curl -fsS http://127.0.0.1:8188/system_stats"
     },
     "windows": {
       "basis": "readme_claim",
@@ -302,44 +306,39 @@
   "verification": {
     "level": "function",
     "unverified_reason": null,
-    "checked_at": "2026-11-04T21:15:24.305476+08:00",
+    "checked_at": "2026-12-16T05:47:33.518231+08:00",
     "runs": [
       {
-        "id": "verify-comfyui-20261104-211208-7634",
+        "id": "verify-comfyui-20261216-053929-ba5a",
         "level": "function",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:12c0a02edc50",
-        "checked_at": "2026-11-04T21:15:24.305476+08:00",
-        "tool_version": "1.25.0",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T05:47:33.518231+08:00",
+        "tool_version": null,
         "install_method": "uv",
         "replayed": true,
         "steps": [
           {
-            "command": "uv tool install comfy-cli 2>&1",
-            "purpose": "Install comfy-cli via uv tool (candidate 1)"
+            "command": "uv tool install comfy-cli 2>&1 && git clone --depth 1 https://github.com/Comfy-Org/ComfyUI.git ComfyUI 2>&1",
+            "purpose": "uv tool install comfy-cli and git clone ComfyUI"
           },
           {
-            "command": "git clone --depth 1 https://github.com/Comfy-Org/ComfyUI.git ComfyUI 2>&1",
-            "purpose": "Clone ComfyUI source shallow"
+            "command": "cd ComfyUI && uv venv --python 3.13 .venv 2>&1 && uv pip install --python .venv/bin/python torch torchvision torchaudio --extra-index-url https://download.pytorch.org/whl/cu130 2>&1",
+            "purpose": "Python 3.13 venv and torch/torchvision/torchaudio cu130"
+          },
+          {
+            "command": "cd ComfyUI && uv pip install --python .venv/bin/python -r requirements.txt 2>&1",
+            "purpose": "pip install -r requirements.txt into the venv"
           }
         ],
         "smoke_tests": [
           {
-            "command": "comfy --version 2>&1",
-            "expected_signal": "\"ok\": true",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "{\"schema\": \"envelope/1\", \"type\": \"envelope\", \"ok\": true, \"command\": \"version\", \"version\": \"1.25.0\", \"where\": null, \"data\": {\"version\": \"1.25.0\"}, \"error\": null}",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "python3 ComfyUI/main.py --help 2>&1",
-            "expected_signal": "--front-end-version",
+            "command": "cd ComfyUI && .venv/bin/python main.py --help",
+            "expected_signal": "--front-end-version FRONT_END_VERSION",
             "exit_code": 0,
             "passed": true,
             "observed_excerpt": "[--front-end-version FRONT_END_VERSION] [--front-end-root FRONT_END_ROOT]",
@@ -347,41 +346,112 @@
             "offline": true
           },
           {
-            "command": "python3 -c \"import json; d=json.load(open('ComfyUI/default_workflow.json')); print('nodes:', len(d['nodes'])); print('links:', len(d['links'])); print('version:', d.get('version')); print('has KSampler:', any(n.get('type')=='KSampler' for n in d['nodes']))\"",
-            "expected_signal": "nodes:",
+            "command": "curl -fsS http://127.0.0.1:8188/system_stats",
+            "expected_signal": "\"comfyui_version\": \"0.49.0\"",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "nodes: 10",
-            "setup": [],
+            "observed_excerpt": "{\"system\": {\"os\": \"linux\", \"ram_total\": 17179869184, \"ram_free\": 16314085376, \"comfyui_version\": \"0.49.0\", \"required_frontend_version\": \"1.61.21\", \"installed_templates_version\": \"0.11.136\", \"required_templates_version\": \"0.11.136\", \"comfy_package_versions\": [{\"name\": \"comfyui-frontend-package\", \"in…",
+            "setup": [
+              {
+                "command": "cd /home/sbx/work/ComfyUI && .venv/bin/python main.py --listen 127.0.0.1 --port 8188",
+                "background": true,
+                "port": 8188
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "ComfyUI/.venv/bin/python ~/check/run.py ~/check/wf.json",
+            "expected_signal": "matches submitted workflow: True",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "matches submitted workflow: True",
+            "setup": [
+              {
+                "command": "mkdir -p ComfyUI/models/checkpoints && curl -fL -sS -o ComfyUI/models/checkpoints/v1-5-pruned-emaonly-fp16.safetensors https://huggingface.co/Comfy-Org/stable-diffusion-v1-5-archive/resolve/main/v1-5-pruned-emaonly-fp16.safetensors",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "mkdir -p ~/check && cat > ~/check/wf.json <<'EOF'\n{\"3\":{\"class_type\":\"KSampler\",\"inputs\":{\"seed\":42,\"steps\":8,\"cfg\":7.0,\"sampler_name\":\"euler\",\"scheduler\":\"normal\",\"denoise\":1.0,\"model\":[\"4\",0],\"positive\":[\"6\",0],\"negative\":[\"7\",0],\"latent_image\":[\"5\",0]}},\n\"4\":{\"class_type\":\"CheckpointLoaderSimple\",\"inputs\":{\"ckpt_name\":\"v1-5-pruned-emaonly-fp16.safetensors\"}},\n\"5\":{\"class_type\":\"EmptyLatentImage\",\"inputs\":{\"width\":512,\"height\":512,\"batch_size\":1}},\n\"6\":{\"class_type\":\"CLIPTextEncode\",\"inputs\":{\"text\":\"a red apple on a wooden table\",\"clip\":[\"4\",1]}},\n\"7\":{\"class_type\":\"CLIPTextEncode\",\"inputs\":{\"text\":\"blurry\",\"clip\":[\"4\",1]}},\n\"8\":{\"class_type\":\"VAEDecode\",\"inputs\":{\"samples\":[\"3\",0],\"vae\":[\"4\",2]}},\n\"9\":{\"class_type\":\"SaveImage\",\"inputs\":{\"filename_prefix\":\"smoke\",\"images\":[\"8\",0]}}}\nEOF\ncat > ~/check/run.py <<'EOF'\nimport json, time, urllib.request, sys\nfrom PIL import Image\nB = \"http://127.0.0.1:8188\"\nwf = json.load(open(sys.argv[1]))\nreq = urllib.request.Request(B + \"/prompt\", data=json.dumps({\"prompt\": wf}).encode(), headers={\"Content-Type\": \"application/json\"})\nr = json.load(urllib.request.urlopen(req))\npid = r[\"prompt_id\"]\nprint(\"queued prompt_id\", pid)\nfor _ in range(600):\n    h = json.load(urllib.request.urlopen(B + \"/history/\" + pid))\n    if pid in h and h[pid].get(\"status\", {}).get(\"completed\"):\n        break\n    time.sleep(1)\nst = h[pid][\"status\"]\nprint(\"status:\", st[\"status_str\"])\nimg = h[pid][\"outputs\"][\"9\"][\"images\"][0]\nprint(\"output image:\", img[\"filename\"])\npath = \"/home/sbx/work/ComfyUI/output/\" + img[\"filename\"]\nim = Image.open(path)\nprint(\"size:\", im.size, \"mode:\", im.mode)\n# F4: workflow embedded in PNG metadata, reload it as JSON\nemb = json.loads(im.info[\"prompt\"])\nprint(\"embedded prompt nodes:\", sorted(emb, key=int))\nprint(\"embedded KSampler seed:\", emb[\"3\"][\"inputs\"][\"seed\"], \"text:\", emb[\"6\"][\"inputs\"][\"text\"])\nprint(\"matches submitted workflow:\", emb == wf)\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd /home/sbx/work/ComfyUI && .venv/bin/python main.py --listen 127.0.0.1 --port 8188",
+                "background": true,
+                "port": 8188
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "ComfyUI/.venv/bin/python ~/check/rerun.py ~/check/wf.json",
+            "expected_signal": "cached (not re-executed) nodes: ['4', '5', '6', '7']",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "cached (not re-executed) nodes: ['4', '5', '6', '7']",
+            "setup": [
+              {
+                "command": "mkdir -p ComfyUI/models/checkpoints && curl -fL -sS -o ComfyUI/models/checkpoints/v1-5-pruned-emaonly-fp16.safetensors https://huggingface.co/Comfy-Org/stable-diffusion-v1-5-archive/resolve/main/v1-5-pruned-emaonly-fp16.safetensors",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "mkdir -p ~/check && cat > ~/check/wf.json <<'EOF'\n{\"3\":{\"class_type\":\"KSampler\",\"inputs\":{\"seed\":42,\"steps\":8,\"cfg\":7.0,\"sampler_name\":\"euler\",\"scheduler\":\"normal\",\"denoise\":1.0,\"model\":[\"4\",0],\"positive\":[\"6\",0],\"negative\":[\"7\",0],\"latent_image\":[\"5\",0]}},\n\"4\":{\"class_type\":\"CheckpointLoaderSimple\",\"inputs\":{\"ckpt_name\":\"v1-5-pruned-emaonly-fp16.safetensors\"}},\n\"5\":{\"class_type\":\"EmptyLatentImage\",\"inputs\":{\"width\":512,\"height\":512,\"batch_size\":1}},\n\"6\":{\"class_type\":\"CLIPTextEncode\",\"inputs\":{\"text\":\"a red apple on a wooden table\",\"clip\":[\"4\",1]}},\n\"7\":{\"class_type\":\"CLIPTextEncode\",\"inputs\":{\"text\":\"blurry\",\"clip\":[\"4\",1]}},\n\"8\":{\"class_type\":\"VAEDecode\",\"inputs\":{\"samples\":[\"3\",0],\"vae\":[\"4\",2]}},\n\"9\":{\"class_type\":\"SaveImage\",\"inputs\":{\"filename_prefix\":\"smoke\",\"images\":[\"8\",0]}}}\nEOF\ncat > ~/check/run.py <<'EOF'\nimport json, time, urllib.request, sys\nfrom PIL import Image\nB = \"http://127.0.0.1:8188\"\nwf = json.load(open(sys.argv[1]))\nreq = urllib.request.Request(B + \"/prompt\", data=json.dumps({\"prompt\": wf}).encode(), headers={\"Content-Type\": \"application/json\"})\nr = json.load(urllib.request.urlopen(req))\npid = r[\"prompt_id\"]\nprint(\"queued prompt_id\", pid)\nfor _ in range(600):\n    h = json.load(urllib.request.urlopen(B + \"/history/\" + pid))\n    if pid in h and h[pid].get(\"status\", {}).get(\"completed\"):\n        break\n    time.sleep(1)\nst = h[pid][\"status\"]\nprint(\"status:\", st[\"status_str\"])\nimg = h[pid][\"outputs\"][\"9\"][\"images\"][0]\nprint(\"output image:\", img[\"filename\"])\npath = \"/home/sbx/work/ComfyUI/output/\" + img[\"filename\"]\nim = Image.open(path)\nprint(\"size:\", im.size, \"mode:\", im.mode)\n# F4: workflow embedded in PNG metadata, reload it as JSON\nemb = json.loads(im.info[\"prompt\"])\nprint(\"embedded prompt nodes:\", sorted(emb, key=int))\nprint(\"embedded KSampler seed:\", emb[\"3\"][\"inputs\"][\"seed\"], \"text:\", emb[\"6\"][\"inputs\"][\"text\"])\nprint(\"matches submitted workflow:\", emb == wf)\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd /home/sbx/work/ComfyUI && .venv/bin/python main.py --listen 127.0.0.1 --port 8188",
+                "background": true,
+                "port": 8188
+              },
+              {
+                "command": "ComfyUI/.venv/bin/python ~/check/run.py ~/check/wf.json",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cat > ~/check/rerun.py <<'EOF'\nimport json, time, urllib.request, sys\nB = \"http://127.0.0.1:8188\"\nwf = json.load(open(sys.argv[1]))\nwf[\"3\"][\"inputs\"][\"seed\"] = 7  # change only the sampler seed\nreq = urllib.request.Request(B + \"/prompt\", data=json.dumps({\"prompt\": wf}).encode(), headers={\"Content-Type\": \"application/json\"})\npid = json.load(urllib.request.urlopen(req))[\"prompt_id\"]\nfor _ in range(600):\n    h = json.load(urllib.request.urlopen(B + \"/history/\" + pid))\n    if pid in h and h[pid].get(\"status\", {}).get(\"completed\"):\n        break\n    time.sleep(1)\nst = h[pid][\"status\"]\nprint(\"status:\", st[\"status_str\"])\nfor name, data in st[\"messages\"]:\n    if name == \"execution_cached\":\n        print(\"cached (not re-executed) nodes:\", sorted(data[\"nodes\"], key=int))\nprint(\"output image:\", h[pid][\"outputs\"][\"9\"][\"images\"][0][\"filename\"])\nEOF",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "pip install comfy-cli",
-            "actually_needed": "uv tool install comfy-cli into an isolated environment",
-            "kind": "sandbox"
+            "readme_said": "Put your SD checkpoints in models/checkpoints",
+            "actually_needed": "No model ships with it; downloaded the public Comfy-Org/stable-diffusion-v1-5-archive v1-5-pruned-emaonly-fp16.safetensors (~2 GB) to models/checkpoints to generate anything",
+            "kind": "note"
           },
           {
-            "readme_said": "pip install -r requirements.txt then python main.py",
-            "actually_needed": "python3 ComfyUI/main.py --help prints full options with exit 0 and no dependency install (arg parsing runs before torch imports)",
-            "kind": "note"
+            "readme_said": "pip install torch ... cu130 / pip install -r requirements.txt",
+            "actually_needed": "Ran them in a uv venv (uv venv --python 3.13, uv pip install --python .venv/bin/python) because system pip is PEP 668-managed; cu130 worked with the T4's driver (CUDA 13.5)",
+            "kind": "sandbox"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show version 1.25.0 with ok true, help output referencing --front-end-version, and default workflow with 10 nodes including KSampler.",
-          "model": "muse-spark-1.3"
+          "observed": "The system_stats endpoint reports comfyui_version 0.49.0, the workflow run succeeded and printed 'matches submitted workflow: True', and main.py --help printed its usage and option list (the exact '--front-end-version FRONT_END_VERSION' line falls in the omitted part).",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": null,
+          "trace_path": "runs/verify/verify-comfyui-20261216-053929-ba5a/report.json",
           "log_path": null,
-          "screenshot_paths": [],
+          "screenshot_paths": [
+            "runs/verify/verify-comfyui-20261216-053929-ba5a/check-1-cmd9.judged.png",
+            "runs/verify/verify-comfyui-20261216-053929-ba5a/check-2-cmd10.judged.png",
+            "runs/verify/verify-comfyui-20261216-053929-ba5a/check-3-cmd7.judged.png"
+          ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.369687,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.313006,
+        "gpu": "Tesla T4",
         "features": [
           {
             "feature": "build workflows with visual node graph",
@@ -389,38 +459,45 @@
             "smoke_tests": [],
             "reason": "needs_display",
             "failure": null,
-            "note": "visual node graph needs a browser/GUI, no GUI in box"
+            "note": "The visual node graph editor is a browser UI; only the backend API was used here"
           },
           {
             "feature": "generate images, videos, 3D and audio",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "needs_gpu",
+            "status": "checked",
+            "smoke_tests": [
+              2
+            ],
+            "reason": null,
             "failure": null,
-            "note": "image/video/3D/audio generation needs GPU and GB-sized checkpoints"
+            "note": null
           },
           {
             "feature": "run diffusion models efficiently locally",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "needs_gpu",
+            "status": "checked",
+            "smoke_tests": [
+              2,
+              3
+            ],
+            "reason": null,
             "failure": null,
-            "note": "async queueing/VRAM offload needs GPU hardware"
+            "note": null
           },
           {
             "feature": "save and load workflows as JSON",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              2
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only shows Python parsing an existing JSON file, not ComfyUI saving or loading a workflow."
+            "note": null
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-04T21:15:24.305476+08:00",
+    "last_passed_at": "2026-12-16T05:47:33.518231+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-02-02T21:15:24.305476+08:00"
+    "reverify_due_at": "2027-03-16T05:47:33.518231+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -549,16 +626,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T05:47:33+08:00",
     "quality": {
-      "total": 88.3,
-      "raw_total": 88.3,
-      "confidence": 0.51,
+      "total": 87.5,
+      "raw_total": 87.5,
+      "confidence": 0.68,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": 1.0,
+          "score": 0.85,
           "weight": 20.0
         },
         "install_docs": {
@@ -582,7 +659,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -609,8 +686,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 8.83,
-      "blocked_by": "function_coverage"
+      "value": 8.75
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -1336,5 +1412,5 @@
     }
   ],
   "first_seen_at": "2026-11-04T13:05:06+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T05:47:33.524351+08:00"
 }

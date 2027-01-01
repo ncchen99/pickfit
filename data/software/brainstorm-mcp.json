@@ -214,20 +214,26 @@
     },
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-brainstorm-mcp-20261031-021151-7b58",
+      "run_id": "verify-brainstorm-mcp-20261216-102452-3916",
       "method": "npm",
       "steps": [
         {
           "command": "npm install -g brainstorm-mcp",
-          "purpose": "Install brainstorm-mcp via npm global"
+          "purpose": "npm install -g brainstorm-mcp (1.8.1)"
+        },
+        {
+          "command": "npm install -g @anthropic-ai/claude-code && claude --version",
+          "purpose": "npm install -g @anthropic-ai/claude-code so it can act as the CLI model provider"
         }
       ],
-      "manual_steps": [],
+      "manual_steps": [
+        "Needs your own API key for the model provider (openai)"
+      ],
       "check": {
-        "command": "npm ls -g brainstorm-mcp && node -p \"require('/home/sbx/.local/lib/node_modules/brainstorm-mcp/package.json').version\"",
-        "expected_signal": "brainstorm-mcp@1.8.0"
+        "command": "python3 /tmp/mcpcall.py list_providers '{}'",
+        "expected_signal": "## Configured Providers"
       },
-      "first_task": "npm ls -g brainstorm-mcp && node -p \"require('/home/sbx/.local/lib/node_modules/brainstorm-mcp/package.json').version\""
+      "first_task": "python3 /tmp/mcpcall.py list_providers '{}'"
     },
     "windows": {
       "basis": "readme_claim",
@@ -259,46 +265,41 @@
   "verification": {
     "level": "function",
     "unverified_reason": null,
-    "checked_at": "2026-10-31T02:13:55.736529+08:00",
+    "checked_at": "2026-12-16T10:31:44.552533+08:00",
     "runs": [
       {
-        "id": "verify-brainstorm-mcp-20261031-021151-7b58",
+        "id": "verify-brainstorm-mcp-20261216-102452-3916",
         "level": "function",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T02:13:55.736529+08:00",
-        "tool_version": "1.8.0",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T10:31:44.552533+08:00",
+        "tool_version": "1.8.1",
         "install_method": "npm",
         "replayed": true,
         "steps": [
           {
             "command": "npm install -g brainstorm-mcp",
-            "purpose": "Install brainstorm-mcp via npm global"
+            "purpose": "npm install -g brainstorm-mcp (1.8.1)"
+          },
+          {
+            "command": "npm install -g @anthropic-ai/claude-code && claude --version",
+            "purpose": "npm install -g @anthropic-ai/claude-code so it can act as the CLI model provider"
           }
         ],
         "smoke_tests": [
           {
-            "command": "npm ls -g brainstorm-mcp && node -p \"require('/home/sbx/.local/lib/node_modules/brainstorm-mcp/package.json').version\"",
-            "expected_signal": "brainstorm-mcp@1.8.0",
+            "command": "python3 /tmp/mcpcall.py list_providers '{}'",
+            "expected_signal": "## Configured Providers",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "└── brainstorm-mcp@1.8.0",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "node /home/sbx/work/mcp_client.mjs all",
-            "expected_signal": "HOSTED_RESULT:# Brainstorm: GraphQL vs REST",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "HOSTED_RESULT:# Brainstorm: GraphQL vs REST for our public API",
+            "observed_excerpt": "## Configured Providers",
             "setup": [
               {
-                "command": "cat > /home/sbx/work/mcp_client.mjs <<'EOF'\nimport { Client } from \"/home/sbx/.local/lib/node_modules/brainstorm-mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js\";\nimport { StdioClientTransport } from \"/home/sbx/.local/lib/node_modules/brainstorm-mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js\";\nconst transport = new StdioClientTransport({ command: \"brainstorm-mcp\", args: [] });\nconst client = new Client({ name: \"test\", version: \"1.0\" });\nawait client.connect(transport);\nconst mode = process.argv[2] || \"all\";\nif (mode === \"tools\" || mode === \"all\") {\n  const t = await client.listTools();\n  console.log(\"TOOLS:\" + t.tools.map(x=>x.name).join(\",\"));\n}\nif (mode === \"providers\" || mode === \"all\") {\n  const r = await client.callTool({ name: \"list_providers\", arguments: {} });\n  console.log(\"PROVIDERS_RESULT:\" + r.content[0].text.slice(0,500));\n}\nif (mode === \"hosted\" || mode === \"all\") {\n  const r = await client.callTool({ name: \"brainstorm\", arguments: { topic: \"GraphQL vs REST for our public API\", models: [\"opus\",\"sonnet\",\"haiku\"], mode: \"hosted\", rounds: 1, style: \"freeform\" } });\n  console.log(\"HOSTED_RESULT:\" + r.content[0].text.slice(0,2000));\n}\nawait client.close();\nEOF\necho done",
+                "command": "cat > /tmp/mcpcall.py <<'EOF'\nimport json, subprocess, sys\ntool = sys.argv[1]; args = json.loads(sys.argv[2])\np = subprocess.Popen([\"brainstorm-mcp\"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)\ndef send(m): p.stdin.write(json.dumps(m)+\"\\n\"); p.stdin.flush()\ndef recv(i):\n    while True:\n        m = json.loads(p.stdout.readline())\n        if m.get(\"id\") == i: return m\nsend({\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},\"clientInfo\":{\"name\":\"t\",\"version\":\"1\"}}})\nrecv(1)\nsend({\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"})\nsend({\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":tool,\"arguments\":args}})\nr = recv(2)\nres = r.get(\"result\", r)\nfor c in res.get(\"content\", []):\n    print(c.get(\"text\", c))\nif \"content\" not in res: print(json.dumps(res))\nprint(\"isError:\", res.get(\"isError\", False))\np.stdin.close(); p.terminate()\nsys.exit(1 if res.get(\"isError\") or \"error\" in r else 0)\nEOF",
                 "background": false,
                 "port": null
               }
@@ -306,95 +307,147 @@
             "offline": true
           },
           {
-            "command": "node /home/sbx/work/mcp_full.mjs flow",
-            "expected_signal": "Strongest Disagreement",
+            "command": "python3 /tmp/mcpcall.py brainstorm '{\"topic\":\"GraphQL vs REST for our public API\",\"models\":[\"opus\",\"sonnet\",\"haiku\"],\"mode\":\"hosted\",\"rounds\":2,\"style\":\"redteam\"}'",
+            "expected_signal": "**Round 1 of 2**",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "## Strongest Disagreement",
+            "observed_excerpt": "**Round 1 of 2**",
             "setup": [
               {
-                "command": "cat > /home/sbx/work/mcp_full.mjs <<'EOF'\nimport { Client } from \"/home/sbx/.local/lib/node_modules/brainstorm-mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js\";\nimport { StdioClientTransport } from \"/home/sbx/.local/lib/node_modules/brainstorm-mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js\";\nconst transport = new StdioClientTransport({ command: \"brainstorm-mcp\", args: [] });\nconst client = new Client({ name: \"test\", version: \"1.0\" });\nawait client.connect(transport);\nconst mode = process.argv[2] || \"flow\";\n// hosted debate rounds=1\nconst r1 = await client.callTool({ name: \"brainstorm\", arguments: { topic: \"GraphQL vs REST for our public API\", models: [\"opus\",\"sonnet\",\"haiku\"], mode: \"hosted\", rounds: 1, style: \"freeform\" } });\nconst text1 = r1.content[0].text;\nconsole.log(\"STEP1_BRAINSTORM:\\n\" + text1.slice(0,1200));\nconst m = text1.match(/session_id: \"([^\"]+)\"/);\nconst sid = m[1];\nconsole.log(\"SESSION:\" + sid);\nconst r2 = await client.callTool({ name: \"brainstorm_collect\", arguments: { session_id: sid, responses: [{model:\"opus\",content:\"GraphQL offers flexible queries, good for evolving clients.\"},{model:\"sonnet\",content:\"REST is simpler to cache and easier to operate.\"},{model:\"haiku\",content:\"REST has better tooling; GraphQL adds gateway complexity.\"}] } });\nconsole.log(\"STEP2_COLLECT:\\n\" + r2.content[0].text.slice(0,2500));\n// synthesis step: submit fake synthesis containing 3 bullets\nconst r3 = await client.callTool({ name: \"brainstorm_collect\", arguments: { session_id: sid, responses: [{model:\"opus\",content:\"**Recommendation:** Use REST for public API. **Key Tradeoffs:** flexibility vs caching simplicity. **Strongest Disagreement:** whether client flexibility outweighs ops cost.\"}] } });\nconsole.log(\"STEP3_SYNTHESIS:\\n\" + r3.content[0].text.slice(0,2500));\nawait client.close();\nEOF\necho done",
+                "command": "cat > /tmp/mcpcall.py <<'EOF'\nimport json, subprocess, sys\ntool = sys.argv[1]; args = json.loads(sys.argv[2])\np = subprocess.Popen([\"brainstorm-mcp\"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)\ndef send(m): p.stdin.write(json.dumps(m)+\"\\n\"); p.stdin.flush()\ndef recv(i):\n    while True:\n        m = json.loads(p.stdout.readline())\n        if m.get(\"id\") == i: return m\nsend({\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},\"clientInfo\":{\"name\":\"t\",\"version\":\"1\"}}})\nrecv(1)\nsend({\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"})\nsend({\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":tool,\"arguments\":args}})\nr = recv(2)\nres = r.get(\"result\", r)\nfor c in res.get(\"content\", []):\n    print(c.get(\"text\", c))\nif \"content\" not in res: print(json.dumps(res))\nprint(\"isError:\", res.get(\"isError\", False))\np.stdin.close(); p.terminate()\nsys.exit(1 if res.get(\"isError\") or \"error\" in r else 0)\nEOF",
                 "background": false,
                 "port": null
               }
             ],
             "offline": true
+          },
+          {
+            "command": "set -a && . $HOME/.pickfit/llm.env && set +a && BRAINSTORM_CONFIG=/tmp/bs.json python3 /tmp/mcpcall.py brainstorm_quick '{\"topic\":\"Redis vs PostgreSQL for session storage in a Node.js app. Answer in 3 short sentences.\"}'",
+            "expected_signal": "# Quick Brainstorm:",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "# Quick Brainstorm: Redis vs PostgreSQL for session storage in a Node.js app. Answer in 3 short sentences.",
+            "setup": [
+              {
+                "command": "cat > /tmp/mcpcall.py <<'EOF'\nimport json, subprocess, sys\ntool = sys.argv[1]; args = json.loads(sys.argv[2])\np = subprocess.Popen([\"brainstorm-mcp\"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)\ndef send(m): p.stdin.write(json.dumps(m)+\"\\n\"); p.stdin.flush()\ndef recv(i):\n    while True:\n        m = json.loads(p.stdout.readline())\n        if m.get(\"id\") == i: return m\nsend({\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},\"clientInfo\":{\"name\":\"t\",\"version\":\"1\"}}})\nrecv(1)\nsend({\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"})\nsend({\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":tool,\"arguments\":args}})\nr = recv(2)\nres = r.get(\"result\", r)\nfor c in res.get(\"content\", []):\n    print(c.get(\"text\", c))\nif \"content\" not in res: print(json.dumps(res))\nprint(\"isError:\", res.get(\"isError\", False))\np.stdin.close(); p.terminate()\nsys.exit(1 if res.get(\"isError\") or \"error\" in r else 0)\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cat > /tmp/bs.json <<'EOF'\n{\n  \"providers\": {\n    \"claude\": {\n      \"type\": \"cli\",\n      \"model\": \"haiku\",\n      \"env\": {\n        \"ANTHROPIC_API_KEY\": \"$ANTHROPIC_API_KEY\",\n        \"ANTHROPIC_BASE_URL\": \"$ANTHROPIC_BASE_URL\"\n      }\n    }\n  }\n}\nEOF",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": false
+          },
+          {
+            "command": "set -a && . $HOME/.pickfit/llm.env && set +a && BRAINSTORM_CONFIG=/tmp/bs.json python3 /tmp/mcpcall.py brainstorm_review '{\"diff\":\"diff --git a/src/auth.ts b/src/auth.ts\\n+++ b/src/auth.ts\\n@@ -0,0 +1,3 @@\\n+export function check(req){\\n+  return jwt.decode(req.headers.token) != null;\\n+}\",\"title\":\"Add JWT authentication middleware\",\"focus\":[\"security\",\"correctness\"]}'",
+            "expected_signal": "# Code Review: Add JWT authentication middleware",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "# Code Review: Add JWT authentication middleware",
+            "setup": [
+              {
+                "command": "cat > /tmp/mcpcall.py <<'EOF'\nimport json, subprocess, sys\ntool = sys.argv[1]; args = json.loads(sys.argv[2])\np = subprocess.Popen([\"brainstorm-mcp\"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)\ndef send(m): p.stdin.write(json.dumps(m)+\"\\n\"); p.stdin.flush()\ndef recv(i):\n    while True:\n        m = json.loads(p.stdout.readline())\n        if m.get(\"id\") == i: return m\nsend({\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},\"clientInfo\":{\"name\":\"t\",\"version\":\"1\"}}})\nrecv(1)\nsend({\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"})\nsend({\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":tool,\"arguments\":args}})\nr = recv(2)\nres = r.get(\"result\", r)\nfor c in res.get(\"content\", []):\n    print(c.get(\"text\", c))\nif \"content\" not in res: print(json.dumps(res))\nprint(\"isError:\", res.get(\"isError\", False))\np.stdin.close(); p.terminate()\nsys.exit(1 if res.get(\"isError\") or \"error\" in r else 0)\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cat > /tmp/bs.json <<'EOF'\n{\n  \"providers\": {\n    \"claude\": {\n      \"type\": \"cli\",\n      \"model\": \"haiku\",\n      \"env\": {\n        \"ANTHROPIC_API_KEY\": \"$ANTHROPIC_API_KEY\",\n        \"ANTHROPIC_BASE_URL\": \"$ANTHROPIC_BASE_URL\"\n      }\n    }\n  }\n}\nEOF",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": false
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "brainstorm-mcp runs as a command with --help/--version style checks",
-            "actually_needed": "binary ignores --help/--version and starts MCP server on stdio ('Brainstorm MCP server running on stdio'), waiting on stdin; verify via MCP initialize/tools/list handshake instead",
-            "kind": "readme_wrong"
+            "readme_said": "Hosted mode needs zero API keys",
+            "actually_needed": "Hosted mode only hands back prompts; the host has to run models and send their answers through brainstorm_collect. brainstorm_quick and brainstorm_review fail with 'Need at least 1 model configured' until a provider is set up.",
+            "kind": "note"
           },
           {
-            "readme_said": "Hosted mode needs zero API keys",
-            "actually_needed": "hosted brainstorm + brainstorm_collect full loop works with no keys; brainstorm_quick and brainstorm_review return 'Need at least 1 model configured' unless an API key or CLI provider is set",
+            "readme_said": "Brainstorm example with models and rounds",
+            "actually_needed": "Without a mode parameter the tool only asks you to pick api or hosted. A non-participating API debate needs at least 2 configured providers.",
             "kind": "note"
+          },
+          {
+            "readme_said": "claude CLI provider; ANTHROPIC_API_KEY is stripped from the child",
+            "actually_needed": "To use an API key with the claude CLI, the provider config needs an env block that passes ANTHROPIC_API_KEY and ANTHROPIC_BASE_URL through as \"$NAME\" (this box used pickfit's metered key).",
+            "kind": "sandbox"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show brainstorm-mcp 1.8.0 installed, MCP tools listing with hosted brainstorm result, and full debate flow ending in synthesis with Strongest Disagreement.",
-          "model": "muse-spark-1.3"
+          "observed": "All three checks produced their expected outputs: the provider list, a hosted round-1 brainstorm prompt, and a quick brainstorm answer from claude:haiku, each with isError: False.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-brainstorm-mcp-20261031-021151-7b58/report.json",
+          "trace_path": "runs/verify/verify-brainstorm-mcp-20261216-102452-3916/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-brainstorm-mcp-20261031-021151-7b58/check-1-cmd9.judged.png",
-            "runs/verify/verify-brainstorm-mcp-20261031-021151-7b58/check-2-cmd4.judged.png",
-            "runs/verify/verify-brainstorm-mcp-20261031-021151-7b58/check-3-cmd6.judged.png"
+            "runs/verify/verify-brainstorm-mcp-20261216-102452-3916/check-1-cmd3.judged.png",
+            "runs/verify/verify-brainstorm-mcp-20261216-102452-3916/check-2-cmd4.judged.png",
+            "runs/verify/verify-brainstorm-mcp-20261216-102452-3916/check-3-cmd10.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.111866,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.339182,
         "features": [
           {
             "feature": "run multi-round debates between AI models",
-            "status": "checked",
-            "smoke_tests": [
-              1,
-              2
-            ],
-            "reason": null,
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "other",
             "failure": null,
-            "note": null
+            "note": "Hosted mode returned round-1-of-2 red-team prompts (cmd 4), but carrying on needs model answers sent back. The API-mode debate needs at least 2 providers and only 1 was configured (cmd 13); the Ollama service was refused."
           },
           {
             "feature": "return 3-bullet synthesis verdicts",
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "other",
+            "failure": null,
+            "note": "The 3-bullet debate synthesis comes only at the end of a debate, and the debate needs at least 2 providers (only 1 configured)."
+          },
+          {
+            "feature": "get instant multi-model perspectives quickly",
             "status": "checked",
             "smoke_tests": [
               2
             ],
             "reason": null,
             "failure": null,
-            "note": null
-          },
-          {
-            "feature": "get instant multi-model perspectives quickly",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "needs_account",
-            "failure": null,
-            "note": "brainstorm_quick requires a configured provider; empty box returns 'Need at least 1 model configured'"
+            "note": null,
+            "fidelity": "compatible"
           },
           {
             "feature": "perform multi-model code review with verdicts",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "needs_account",
+            "reason": "not_shown",
             "failure": null,
-            "note": "brainstorm_review requires a configured provider; empty box returns 'Need at least 1 model configured for review'"
+            "note": "its check passed, but the output does not show it: The review produced severity-rated findings and a per-model review, but no explicit verdict (such as approve or request changes) appears in the visible output."
+          }
+        ],
+        "grants": [
+          {
+            "kind": "model_endpoint",
+            "name": "openai",
+            "tier": 3,
+            "requested_by": "agent",
+            "shown_in_guide": true
           }
         ]
       }
     ],
-    "last_passed_at": "2026-10-31T02:13:55.736529+08:00",
+    "last_passed_at": "2026-12-16T10:31:44.552533+08:00",
     "reverify_cycle_days": 30,
-    "reverify_due_at": "2026-11-30T02:13:55.736529+08:00"
+    "reverify_due_at": "2027-01-15T10:31:44.552533+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -490,16 +543,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T10:31:44+08:00",
     "quality": {
-      "total": 84.9,
-      "raw_total": 84.9,
+      "total": 88.7,
+      "raw_total": 88.7,
       "confidence": 0.68,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": 0.85,
+          "score": 1.0,
           "weight": 20.0
         },
         "install_docs": {
@@ -552,7 +605,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 23.35
+      "value": 24.39
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -1107,5 +1160,5 @@
     }
   ],
   "first_seen_at": "2026-10-29T02:27:54+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T10:31:44.556915+08:00"
 }

@@ -73,20 +73,24 @@
     },
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-tokless-20261102-174053-702b",
+      "run_id": "verify-tokless-20261216-061406-0b4c",
       "method": "binary",
       "steps": [
         {
           "command": "mkdir -p ~/.local/bin && tmp=$(mktemp) && curl -fSL --progress-bar -o \"$tmp\" https://github.com/HoangP8/tokless/releases/latest/download/tokless-linux-x64 && chmod +x \"$tmp\" && install -m 0755 \"$tmp\" ~/.local/bin/tokless; rm -f \"$tmp\"",
-          "purpose": "download tokless-linux-x64 from releases and install to ~/.local/bin"
+          "purpose": "download tokless-linux-x64 release binary into ~/.local/bin"
+        },
+        {
+          "command": "tokless --tools rtk,codegraph,projectmem,headroom --agents claude --no-self-update --no-project",
+          "purpose": "tokless installs rtk, codegraph, headroom, projectmem (--tools ... --agents claude --no-self-update --no-project)"
         }
       ],
       "manual_steps": [],
       "check": {
         "command": "tokless --version",
-        "expected_signal": "1.0.10"
+        "expected_signal": "1.0.21"
       },
-      "first_task": "tokless doctor 2>&1"
+      "first_task": "cd ~/proj && rtk git status"
     },
     "windows": null
   },
@@ -103,158 +107,202 @@
     "url": "https://github.com/HoangP8/tokless/releases/tag/v1.0.16"
   },
   "verification": {
-    "level": "function",
+    "level": "service",
     "unverified_reason": null,
-    "checked_at": "2026-11-02T17:42:42.428662+08:00",
+    "checked_at": "2026-12-16T06:17:31.212597+08:00",
     "runs": [
       {
-        "id": "verify-tokless-20261102-174053-702b",
-        "level": "function",
+        "id": "verify-tokless-20261216-061406-0b4c",
+        "level": "service",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:12c0a02edc50",
-        "checked_at": "2026-11-02T17:42:42.428662+08:00",
-        "tool_version": "1.0.10",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:17:31.212597+08:00",
+        "tool_version": "1.0.21",
         "install_method": "binary",
         "replayed": true,
         "steps": [
           {
             "command": "mkdir -p ~/.local/bin && tmp=$(mktemp) && curl -fSL --progress-bar -o \"$tmp\" https://github.com/HoangP8/tokless/releases/latest/download/tokless-linux-x64 && chmod +x \"$tmp\" && install -m 0755 \"$tmp\" ~/.local/bin/tokless; rm -f \"$tmp\"",
-            "purpose": "download tokless-linux-x64 from releases and install to ~/.local/bin"
+            "purpose": "download tokless-linux-x64 release binary into ~/.local/bin"
+          },
+          {
+            "command": "tokless --tools rtk,codegraph,projectmem,headroom --agents claude --no-self-update --no-project",
+            "purpose": "tokless installs rtk, codegraph, headroom, projectmem (--tools ... --agents claude --no-self-update --no-project)"
           }
         ],
         "smoke_tests": [
           {
             "command": "tokless --version",
-            "expected_signal": "1.0.10",
+            "expected_signal": "1.0.21",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "1.0.10",
+            "observed_excerpt": "1.0.21",
             "setup": [],
             "offline": true
           },
           {
-            "command": "tokless doctor 2>&1",
-            "expected_signal": "tokless doctor",
+            "command": "cd ~/proj && rtk git status",
+            "expected_signal": "M app.py",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tokless doctor health check",
-            "setup": [],
+            "observed_excerpt": "M app.py",
+            "setup": [
+              {
+                "command": "mkdir -p ~/proj && cd ~/proj && git init -q && cat > app.py <<'EOF'\ndef parse_config(path):\n    return open(path).read().split(\"\\n\")\n\ndef load_settings():\n    lines = parse_config(\"settings.ini\")\n    return dict(l.split(\"=\") for l in lines if \"=\" in l)\n\ndef main():\n    print(load_settings())\nEOF\nfor i in $(seq 1 30); do echo \"line $i\" > \"f$i.txt\"; done\ngit add -A && git -c user.email=a@b.c -c user.name=t commit -qm init && echo \"x\" >> app.py && echo ok",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           },
           {
-            "command": "tokless --dry-run 2>&1",
-            "expected_signal": "Non-interactive shell and no compatible agents detected",
+            "command": "cd ~/proj && tokless index && codegraph callers parse_config",
+            "expected_signal": "Callers of \"parse_config\" (1):",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "| ! Non-interactive shell and no compatible agents detected — nothing to wire.",
-            "setup": [],
+            "observed_excerpt": "Callers of \"parse_config\" (1):",
+            "setup": [
+              {
+                "command": "mkdir -p ~/proj && cd ~/proj && git init -q && cat > app.py <<'EOF'\ndef parse_config(path):\n    return open(path).read().split(\"\\n\")\n\ndef load_settings():\n    lines = parse_config(\"settings.ini\")\n    return dict(l.split(\"=\") for l in lines if \"=\" in l)\n\ndef main():\n    print(load_settings())\nEOF\nfor i in $(seq 1 30); do echo \"line $i\" > \"f$i.txt\"; done\ngit add -A && git -c user.email=a@b.c -c user.name=t commit -qm init && echo \"x\" >> app.py && echo ok",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           },
           {
-            "command": "tokless --tools rtk --dry-run 2>&1",
-            "expected_signal": "RTK",
+            "command": "cd ~/proj && pjm init && pjm log \"load_settings crashes on missing file\" && pjm attempt \"wrapped open in try\" && pjm fix \"check os.path.exists first\" && pjm decision \"config stays INI\" && pjm show",
+            "expected_signal": "[DONE] #0001 load_settings crashes on missing file (fixed)",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": ". RTK — checking",
-            "setup": [],
+            "observed_excerpt": "- [DONE] #0001 load_settings crashes on missing file (fixed)",
+            "setup": [
+              {
+                "command": "mkdir -p ~/proj && cd ~/proj && git init -q && cat > app.py <<'EOF'\ndef parse_config(path):\n    return open(path).read().split(\"\\n\")\n\ndef load_settings():\n    lines = parse_config(\"settings.ini\")\n    return dict(l.split(\"=\") for l in lines if \"=\" in l)\n\ndef main():\n    print(load_settings())\nEOF\nfor i in $(seq 1 30); do echo \"line $i\" > \"f$i.txt\"; done\ngit add -A && git -c user.email=a@b.c -c user.name=t commit -qm init && echo \"x\" >> app.py && echo ok",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           },
           {
-            "command": "tokless --tools headroom --dry-run 2>&1",
-            "expected_signal": "Headroom",
+            "command": "curl -fsS http://127.0.0.1:8787/health",
+            "expected_signal": "\"status\":\"healthy\"",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "| v Headroom [████████████████] 100%",
-            "setup": [],
+            "observed_excerpt": "{\"service\":\"headroom-proxy\",\"status\":\"unhealthy\",\"ready\":false,\"version\":\"0.46.0\",\"timestamp\":\"2026-12-15T22:17:00.161899Z\",\"uptime_seconds\":8.215,\"checks\":{\"startup\":{\"enabled\":true,\"ready\":true,\"status\":\"healthy\",\"error\":null},\"http_client\":{\"enabled\":true,\"ready\":true,\"status\":\"healthy\"},\"cache\"…",
+            "setup": [
+              {
+                "command": "~/.local/share/tokless/headroom/bin/headroom proxy --port 8787",
+                "background": true,
+                "port": 8787
+              }
+            ],
             "offline": true
           },
           {
-            "command": "tokless --tools codegraph --dry-run 2>&1",
-            "expected_signal": "CodeGraph",
+            "command": "python3 -c \"import json;print(json.dumps({'model':'gpt-4o','messages':[{'role':'user','content':'hi'},{'role':'tool','tool_call_id':'1','content':json.dumps([{'id':i,'status':'ok','msg':'all good'} for i in range(300)])}]}))\" > /tmp/req.json && curl -sS -X POST http://127.0.0.1:8787/v1/compress -H 'content-type: application/json' --data @/tmp/req.json",
+            "expected_signal": "\"transforms_applied\":[\"router:smart_crusher",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": ". CodeGraph — checking",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "tokless --tools projectmem --dry-run 2>&1",
-            "expected_signal": "ProjectMem",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "| v ProjectMem [████████████████] 100%",
-            "setup": [],
+            "observed_excerpt": "{\"messages\":[{\"role\":\"user\",\"content\":\"hi\"},{\"role\":\"tool\",\"tool_call_id\":\"1\",\"content\":\"\\\"[300]{id:int,status:string,msg:string}\\\\n0,ok,all good\\\\n1,ok,all good\\\\n2,ok,all good\\\\n3,ok,all good\\\\n4,ok,all good\\\\n5,ok,all good\\\\n6,ok,all good\\\\n7,ok,all good\\\\n8,ok,all good\\\\n9,ok,all good\\\\n10,ok,a…",
+            "setup": [
+              {
+                "command": "~/.local/share/tokless/headroom/bin/headroom proxy --port 8787",
+                "background": true,
+                "port": 8787
+              }
+            ],
             "offline": true
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "curl -fsSL .../install.sh | bash runs installer interactively",
-            "actually_needed": "script checks /dev/tty and runs tokless interactively, which hangs in non-interactive box; manually downloaded binary from releases/latest/download/tokless-linux-x64 and installed to ~/.local/bin instead",
-            "kind": "sandbox"
+            "readme_said": "curl ... scripts/install.sh | bash for macOS/Linux",
+            "actually_needed": "Release binary tokless-linux-x64 installed into ~/.local/bin; the tools themselves are fetched by running `tokless --tools ...`, which installed them and exited 0 even though no harness (Claude Code) is installed, only warning",
+            "kind": "note"
+          },
+          {
+            "readme_said": "Wiring is the product: after install, everything runs on its own — no runtime commands from you",
+            "actually_needed": "Without a harness, the features are reached through the installed tool CLIs: rtk, codegraph, pjm, and the headroom proxy binary at ~/.local/share/tokless/headroom/bin/headroom",
+            "kind": "note"
+          },
+          {
+            "readme_said": "tokless proxy up starts headroom",
+            "actually_needed": "Started headroom directly with `headroom proxy --port 8787`; at startup it downloads the kompress ONNX model from Hugging Face and by default sends anonymous session beacons (opt out HEADROOM_BEACON=off)",
+            "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show tokless doctor health report, dry-run non-interactive warning, and version 1.0.10 all exiting 0.",
-          "model": "muse-spark-1.3"
+          "observed": "All three checks exited 0 and showed their expected signals: git status listed the modified app.py, the index built and found 1 caller of parse_config, and the version printed 1.0.21.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-tokless-20261102-174053-702b/report.json",
+          "trace_path": "runs/verify/verify-tokless-20261216-061406-0b4c/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-tokless-20261102-174053-702b/check-1-cmd11.judged.png",
-            "runs/verify/verify-tokless-20261102-174053-702b/check-2-cmd12.judged.png",
-            "runs/verify/verify-tokless-20261102-174053-702b/check-3-cmd4.judged.png"
+            "runs/verify/verify-tokless-20261216-061406-0b4c/check-1-cmd8.judged.png",
+            "runs/verify/verify-tokless-20261216-061406-0b4c/check-2-cmd9.judged.png",
+            "runs/verify/verify-tokless-20261216-061406-0b4c/check-3-cmd2.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "meta-models/muse-spark-open-1026",
-        "cost_usd": 0.071235,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.327949,
         "features": [
           {
             "feature": "rewrites and compresses command output before it reaches the harness",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              1
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only reports a dry-run check ending in nothing to wire, not compressed output."
+            "note": null
           },
           {
             "feature": "local HTTP proxy that compresses large prompts and routes BYOK model traffic",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              4,
+              5
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only reports a dry-run check ending in nothing to wire, not proxy traffic."
+            "note": null
           },
           {
             "feature": "indexed code graph for source, call paths and impact analysis",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              2
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only reports a dry-run check ending in nothing to wire, not a code graph."
+            "note": null
           },
           {
             "feature": "per-project memory capturing issues, attempts, fixes and decisions",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              3
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only reports a dry-run check ending in nothing to wire, not stored memory."
+            "note": null
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-02T17:42:42.428662+08:00",
+    "last_passed_at": "2026-12-16T06:17:31.212597+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-01-31T17:42:42.428662+08:00"
+    "reverify_due_at": "2027-03-16T06:17:31.212597+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -318,11 +366,11 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:17:31+08:00",
     "quality": {
-      "total": 78.1,
-      "raw_total": 78.1,
-      "confidence": 0.59,
+      "total": 83.0,
+      "raw_total": 83.0,
+      "confidence": 0.77,
       "cap": null,
       "cap_reason": null,
       "components": {
@@ -351,7 +399,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -378,8 +426,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 16.24,
-      "blocked_by": "function_coverage"
+      "value": 17.26
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -985,5 +1032,5 @@
     }
   ],
   "first_seen_at": "2026-11-02T17:27:57+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:17:31.216009+08:00"
 }

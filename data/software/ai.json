@@ -83,12 +83,12 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-ai-20261101-161753-73b1",
+      "run_id": "verify-ai-20261216-061611-1c09",
       "method": "npm",
       "steps": [
         {
           "command": "npm install -g contentrain 2>&1",
-          "purpose": "install contentrain globally via npm"
+          "purpose": "npm install -g contentrain"
         }
       ],
       "manual_steps": [],
@@ -112,51 +112,37 @@
   "verification": {
     "level": "service",
     "unverified_reason": null,
-    "checked_at": "2026-11-01T16:19:55.468525+08:00",
+    "checked_at": "2026-12-16T06:18:32.450022+08:00",
     "runs": [
       {
-        "id": "verify-ai-20261101-161753-73b1",
+        "id": "verify-ai-20261216-061611-1c09",
         "level": "service",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:f56cd5b7aa53",
-        "checked_at": "2026-11-01T16:19:55.468525+08:00",
-        "tool_version": "0.18.24",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:18:32.450022+08:00",
+        "tool_version": null,
         "install_method": "npm",
         "replayed": true,
         "steps": [
           {
             "command": "npm install -g contentrain 2>&1",
-            "purpose": "install contentrain globally via npm"
+            "purpose": "npm install -g contentrain"
           }
         ],
         "smoke_tests": [
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 30 -- contentrain serve --stdio 2>&1",
+            "command": "cd ~/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 -- contentrain serve --stdio",
             "expected_signal": "handshake: ok",
             "exit_code": 0,
             "passed": true,
             "observed_excerpt": "handshake: ok",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "cd /tmp/contentrain-test && python3 ~/.pickfit/mcp_probe.py --timeout 30 --call contentrain_status --args '{}' -- contentrain serve --stdio 2>&1",
-            "expected_signal": "tools/call: ok",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "tools/call: ok tool=contentrain_status content=text text_chars=986",
             "setup": [
               {
-                "command": "mkdir -p /tmp/contentrain-test/src && cat > /tmp/contentrain-test/src/Hero.tsx <<'EOF'\nexport default function Hero() {\n  return (\n    <section>\n      <h1>Welcome to our platform</h1>\n      <p>Start your free trial today</p>\n      <button>Get Started</button>\n    </section>\n  )\n}\nEOF\necho \"created test file\"; ls -R /tmp/contentrain-test",
-                "background": false,
-                "port": null
-              },
-              {
-                "command": "cd /tmp/contentrain-test && git init -b main && git config user.email \"a@b.com\" && git config user.name \"A\" && git add . && git commit -m init 2>&1 | tail; contentrain init --yes 2>&1; echo EXIT:$?; ls -la .contentrain 2>&1 | head -n 60",
+                "command": "mkdir -p ~/proj/src && cd ~/proj && cat > src/Hero.tsx <<'EOF'\nexport default function Hero() {\n  return (\n    <section>\n      <h1>Welcome to our platform</h1>\n      <p>Start your free trial today</p>\n      <button>Get Started</button>\n    </section>\n  )\n}\nEOF\ncat > package.json <<'EOF'\n{\"name\":\"proj\",\"version\":\"1.0.0\",\"private\":true}\nEOF\ngit init -q && git config user.email a@b.c && git config user.name t && git add -A && git commit -qm init && git log --oneline",
                 "background": false,
                 "port": null
               }
@@ -164,19 +150,14 @@
             "offline": true
           },
           {
-            "command": "cd /tmp/contentrain-test && python3 ~/.pickfit/mcp_probe.py --timeout 30 --call contentrain_describe_format --args '{}' -- contentrain serve --stdio 2>&1",
+            "command": "cd ~/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call contentrain_init --args '{\"stack\":\"react\",\"locales\":[\"en\"],\"domains\":[\"marketing\"]}' -- contentrain serve --stdio",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=contentrain_describe_format content=text text_chars=9144",
+            "observed_excerpt": "tools/call: ok tool=contentrain_init content=text text_chars=1297",
             "setup": [
               {
-                "command": "mkdir -p /tmp/contentrain-test/src && cat > /tmp/contentrain-test/src/Hero.tsx <<'EOF'\nexport default function Hero() {\n  return (\n    <section>\n      <h1>Welcome to our platform</h1>\n      <p>Start your free trial today</p>\n      <button>Get Started</button>\n    </section>\n  )\n}\nEOF\necho \"created test file\"; ls -R /tmp/contentrain-test",
-                "background": false,
-                "port": null
-              },
-              {
-                "command": "cd /tmp/contentrain-test && git init -b main && git config user.email \"a@b.com\" && git config user.name \"A\" && git add . && git commit -m init 2>&1 | tail; contentrain init --yes 2>&1; echo EXIT:$?; ls -la .contentrain 2>&1 | head -n 60",
+                "command": "mkdir -p ~/proj/src && cd ~/proj && cat > src/Hero.tsx <<'EOF'\nexport default function Hero() {\n  return (\n    <section>\n      <h1>Welcome to our platform</h1>\n      <p>Start your free trial today</p>\n      <button>Get Started</button>\n    </section>\n  )\n}\nEOF\ncat > package.json <<'EOF'\n{\"name\":\"proj\",\"version\":\"1.0.0\",\"private\":true}\nEOF\ngit init -q && git config user.email a@b.c && git config user.name t && git add -A && git commit -qm init && git log --oneline",
                 "background": false,
                 "port": null
               }
@@ -184,20 +165,141 @@
             "offline": true
           },
           {
-            "command": "cd /tmp/contentrain-test && python3 ~/.pickfit/mcp_probe.py --timeout 30 --call contentrain_scan --args '{\"mode\":\"candidate\",\"paths\":[\"src\"]}' -- contentrain serve --stdio 2>&1",
-            "expected_signal": "",
-            "exit_code": 5,
-            "passed": false,
-            "observed_excerpt": "pickfit-mcp: {\"call_error\": \"contentrain_scan\", \"count\": 22, \"era\": \"legacy\", \"exit\": 0, \"flags\": {}, \"launch\": [\"contentrain\", \"serve\", \"--stdio\"], \"noise\": 1, \"ok\": false, \"probe\": 1, \"protocol\": \"2025-11-25\", \"server\": \"contentrain-mcp\", \"tools\": [\"contentrain_status\", \"contentrain_describe\", \"c…",
-            "setup": [],
-            "offline": null
+            "command": "cd ~/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call contentrain_scan --args '{\"mode\":\"candidates\",\"paths\":[\"src\"]}' -- contentrain serve --stdio",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=contentrain_scan content=text text_chars=1599",
+            "setup": [
+              {
+                "command": "mkdir -p ~/proj/src && cd ~/proj && cat > src/Hero.tsx <<'EOF'\nexport default function Hero() {\n  return (\n    <section>\n      <h1>Welcome to our platform</h1>\n      <p>Start your free trial today</p>\n      <button>Get Started</button>\n    </section>\n  )\n}\nEOF\ncat > package.json <<'EOF'\n{\"name\":\"proj\",\"version\":\"1.0.0\",\"private\":true}\nEOF\ngit init -q && git config user.email a@b.c && git config user.name t && git add -A && git commit -qm init && git log --oneline",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd ~/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call contentrain_init --args '{\"stack\":\"react\",\"locales\":[\"en\"],\"domains\":[\"marketing\"]}' -- contentrain serve --stdio",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "cd ~/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call contentrain_model_save --args '{\"id\":\"hero\",\"name\":\"Hero\",\"kind\":\"singleton\",\"domain\":\"marketing\",\"i18n\":true,\"title_field\":\"title\",\"fields\":{\"title\":{\"type\":\"string\",\"required\":true},\"subtitle\":{\"type\":\"string\"},\"cta\":{\"type\":\"string\"}}}' -- contentrain serve --stdio",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=contentrain_model_save content=text text_chars=935",
+            "setup": [
+              {
+                "command": "mkdir -p ~/proj/src && cd ~/proj && cat > src/Hero.tsx <<'EOF'\nexport default function Hero() {\n  return (\n    <section>\n      <h1>Welcome to our platform</h1>\n      <p>Start your free trial today</p>\n      <button>Get Started</button>\n    </section>\n  )\n}\nEOF\ncat > package.json <<'EOF'\n{\"name\":\"proj\",\"version\":\"1.0.0\",\"private\":true}\nEOF\ngit init -q && git config user.email a@b.c && git config user.name t && git add -A && git commit -qm init && git log --oneline",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd ~/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call contentrain_init --args '{\"stack\":\"react\",\"locales\":[\"en\"],\"domains\":[\"marketing\"]}' -- contentrain serve --stdio",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "cd ~/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call contentrain_content_save --args '{\"model\":\"hero\",\"entries\":[{\"locale\":\"en\",\"data\":{\"title\":\"Welcome to our platform\",\"subtitle\":\"Start your free trial today\",\"cta\":\"Get Started\"}}]}' -- contentrain serve --stdio",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=contentrain_content_save content=text text_chars=800",
+            "setup": [
+              {
+                "command": "mkdir -p ~/proj/src && cd ~/proj && cat > src/Hero.tsx <<'EOF'\nexport default function Hero() {\n  return (\n    <section>\n      <h1>Welcome to our platform</h1>\n      <p>Start your free trial today</p>\n      <button>Get Started</button>\n    </section>\n  )\n}\nEOF\ncat > package.json <<'EOF'\n{\"name\":\"proj\",\"version\":\"1.0.0\",\"private\":true}\nEOF\ngit init -q && git config user.email a@b.c && git config user.name t && git add -A && git commit -qm init && git log --oneline",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd ~/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call contentrain_init --args '{\"stack\":\"react\",\"locales\":[\"en\"],\"domains\":[\"marketing\"]}' -- contentrain serve --stdio",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd ~/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call contentrain_model_save --args '{\"id\":\"hero\",\"name\":\"Hero\",\"kind\":\"singleton\",\"domain\":\"marketing\",\"i18n\":true,\"title_field\":\"title\",\"fields\":{\"title\":{\"type\":\"string\",\"required\":true},\"subtitle\":{\"type\":\"string\"},\"cta\":{\"type\":\"string\"}}}' -- contentrain serve --stdio",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "cd ~/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call contentrain_content_list --args '{\"model\":\"hero\",\"locale\":\"en\"}' -- contentrain serve --stdio",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=contentrain_content_list content=text text_chars=211",
+            "setup": [
+              {
+                "command": "mkdir -p ~/proj/src && cd ~/proj && cat > src/Hero.tsx <<'EOF'\nexport default function Hero() {\n  return (\n    <section>\n      <h1>Welcome to our platform</h1>\n      <p>Start your free trial today</p>\n      <button>Get Started</button>\n    </section>\n  )\n}\nEOF\ncat > package.json <<'EOF'\n{\"name\":\"proj\",\"version\":\"1.0.0\",\"private\":true}\nEOF\ngit init -q && git config user.email a@b.c && git config user.name t && git add -A && git commit -qm init && git log --oneline",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd ~/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call contentrain_init --args '{\"stack\":\"react\",\"locales\":[\"en\"],\"domains\":[\"marketing\"]}' -- contentrain serve --stdio",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd ~/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call contentrain_model_save --args '{\"id\":\"hero\",\"name\":\"Hero\",\"kind\":\"singleton\",\"domain\":\"marketing\",\"i18n\":true,\"title_field\":\"title\",\"fields\":{\"title\":{\"type\":\"string\",\"required\":true},\"subtitle\":{\"type\":\"string\"},\"cta\":{\"type\":\"string\"}}}' -- contentrain serve --stdio",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd ~/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call contentrain_content_save --args '{\"model\":\"hero\",\"entries\":[{\"locale\":\"en\",\"data\":{\"title\":\"Welcome to our platform\",\"subtitle\":\"Start your free trial today\",\"cta\":\"Get Started\"}}]}' -- contentrain serve --stdio",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "cd ~/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call contentrain_validate --args '{\"model\":\"hero\"}' -- contentrain serve --stdio",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=contentrain_validate content=text text_chars=312",
+            "setup": [
+              {
+                "command": "mkdir -p ~/proj/src && cd ~/proj && cat > src/Hero.tsx <<'EOF'\nexport default function Hero() {\n  return (\n    <section>\n      <h1>Welcome to our platform</h1>\n      <p>Start your free trial today</p>\n      <button>Get Started</button>\n    </section>\n  )\n}\nEOF\ncat > package.json <<'EOF'\n{\"name\":\"proj\",\"version\":\"1.0.0\",\"private\":true}\nEOF\ngit init -q && git config user.email a@b.c && git config user.name t && git add -A && git commit -qm init && git log --oneline",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd ~/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call contentrain_init --args '{\"stack\":\"react\",\"locales\":[\"en\"],\"domains\":[\"marketing\"]}' -- contentrain serve --stdio",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd ~/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call contentrain_model_save --args '{\"id\":\"hero\",\"name\":\"Hero\",\"kind\":\"singleton\",\"domain\":\"marketing\",\"i18n\":true,\"title_field\":\"title\",\"fields\":{\"title\":{\"type\":\"string\",\"required\":true},\"subtitle\":{\"type\":\"string\"},\"cta\":{\"type\":\"string\"}}}' -- contentrain serve --stdio",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd ~/proj && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call contentrain_content_save --args '{\"model\":\"hero\",\"entries\":[{\"locale\":\"en\",\"data\":{\"title\":\"Welcome to our platform\",\"subtitle\":\"Start your free trial today\",\"cta\":\"Get Started\"}}]}' -- contentrain serve --stdio",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "npx contentrain init works without git",
-            "actually_needed": "needs git repo initialized and committed; without it init fails with fatal: not a valid object name: 'master' even with --yes",
-            "kind": "readme_wrong"
+            "readme_said": "npx contentrain serve --stdio launches the MCP server",
+            "actually_needed": "contentrain_scan returns an error until the project has been initialized (contentrain_init or `contentrain init`) inside a git repo",
+            "kind": "note"
+          },
+          {
+            "readme_said": "MCP server over stdio",
+            "actually_needed": "The server prints one line on stdout that is not JSON-RPC at startup; strict clients may choke on it",
+            "kind": "note"
           },
           {
             "readme_said": "An MCP server over stdio writes only JSON-RPC messages to stdout",
@@ -208,21 +310,21 @@
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show MCP handshake succeeding with 22 tools listed and both contentrain_status and contentrain_describe_format calls returning content.",
-          "model": "muse-spark-1.3"
+          "observed": "All three MCP probes completed with exit 0: the handshake succeeded and listed 23 tools, contentrain_init committed a new project config, and contentrain_scan returned string candidates from src/Hero.tsx.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-ai-20261101-161753-73b1/report.json",
+          "trace_path": "runs/verify/verify-ai-20261216-061611-1c09/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-ai-20261101-161753-73b1/check-1-cmd4.judged.png",
-            "runs/verify/verify-ai-20261101-161753-73b1/check-2-cmd13.judged.png",
-            "runs/verify/verify-ai-20261101-161753-73b1/check-3-cmd15.judged.png"
+            "runs/verify/verify-ai-20261216-061611-1c09/check-1-cmd3.judged.png",
+            "runs/verify/verify-ai-20261216-061611-1c09/check-2-cmd5.judged.png",
+            "runs/verify/verify-ai-20261216-061611-1c09/check-3-cmd6.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "meta-models/muse-spark-open-1026",
-        "cost_usd": 0.07384,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.292061,
         "mcp": {
           "transport": "stdio",
           "launch": [
@@ -233,7 +335,7 @@
           "url": null,
           "protocol_version": "2025-11-25",
           "server_name": "contentrain-mcp",
-          "server_version": "3.11.22",
+          "server_version": "3.12.3",
           "tools": [
             "contentrain_status",
             "contentrain_describe",
@@ -245,6 +347,7 @@
             "contentrain_content_save",
             "contentrain_content_delete",
             "contentrain_content_list",
+            "contentrain_content_status",
             "contentrain_vocabulary_save",
             "contentrain_vocabulary_delete",
             "contentrain_validate",
@@ -258,28 +361,37 @@
             "contentrain_bulk",
             "contentrain_doctor"
           ],
-          "tool_count": 22,
-          "called_tool": "contentrain_status",
-          "offline": true
+          "tool_count": 23,
+          "called_tool": "contentrain_init",
+          "offline": true,
+          "description_flags": [],
+          "tool_annotations": {
+            "read_only": 7,
+            "destructive": 9,
+            "open_world": 0
+          }
         },
         "features": [
           {
             "feature": "Extract, govern and ship structured content",
+            "status": "checked",
+            "smoke_tests": [
+              1,
+              3,
+              4,
+              6
+            ],
+            "reason": null,
+            "failure": null,
+            "note": null
+          },
+          {
+            "feature": "Turn hardcoded strings into structured content",
             "status": "not_checked",
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only shows status as initialized with config, not an extraction or shipment of content."
-          },
-          {
-            "feature": "Turn hardcoded strings into structured content",
-            "status": "test_failed",
-            "smoke_tests": [
-              3
-            ],
-            "reason": null,
-            "failure": "tool",
-            "note": "contentrain_scan candidate mode returned tools/call: error"
+            "note": "its check passed, but the output does not show it: The scan only found the hardcoded string 'Welcome to our platform' as a candidate; no apply step turned it into structured content."
           },
           {
             "feature": "Serve same content across web, docs and mobile",
@@ -287,14 +399,14 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only describes JSON/Markdown storage in git, not serving content to web, docs or mobile."
+            "note": "its check passed, but the output does not show it: Content list returned the hero entry from one MCP call, but nothing shows it served across web, docs or mobile."
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-01T16:19:55.468525+08:00",
+    "last_passed_at": "2026-12-16T06:18:32.450022+08:00",
     "reverify_cycle_days": 30,
-    "reverify_due_at": "2026-12-01T16:19:55.468525+08:00"
+    "reverify_due_at": "2027-01-15T06:18:32.450022+08:00"
   },
   "mcp": {
     "transports": [
@@ -518,16 +630,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:18:32+08:00",
     "quality": {
-      "total": 57.6,
-      "raw_total": 57.6,
+      "total": 86.3,
+      "raw_total": 86.3,
       "confidence": 0.68,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": 0.85,
+          "score": 1.0,
           "weight": 20.0
         },
         "install_docs": {
@@ -551,7 +663,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": 0.0,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -579,8 +691,8 @@
       ]
     },
     "treasure": {
-      "is_treasure": false,
-      "value": 34.68
+      "is_treasure": true,
+      "value": 51.95
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -996,5 +1108,5 @@
     }
   ],
   "first_seen_at": "2026-10-31T00:18:11+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:18:32.453583+08:00"
 }

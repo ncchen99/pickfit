@@ -93,19 +93,16 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-mcp-india-stack-20261031-030037-b6a9",
+      "run_id": "verify-mcp-india-stack-20261216-060917-cf62",
       "method": "uv",
       "steps": [
         {
           "command": "uv tool install mcp-india-stack",
-          "purpose": "install via uv tool install mcp-india-stack"
+          "purpose": "uv tool install mcp-india-stack (puts mcp-india-stack on PATH)"
         }
       ],
       "manual_steps": [],
-      "check": {
-        "command": "mcp-india-stack --help",
-        "expected_signal": "usage: mcp-india-stack"
-      },
+      "check": null,
       "first_task": null
     },
     "windows": null
@@ -125,37 +122,28 @@
   "verification": {
     "level": "service",
     "unverified_reason": null,
-    "checked_at": "2026-10-31T03:02:20.530915+08:00",
+    "checked_at": "2026-12-16T06:11:24.819553+08:00",
     "runs": [
       {
-        "id": "verify-mcp-india-stack-20261031-030037-b6a9",
+        "id": "verify-mcp-india-stack-20261216-060917-cf62",
         "level": "service",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T03:02:20.530915+08:00",
-        "tool_version": "0.7.0",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:11:24.819553+08:00",
+        "tool_version": "0.8.0",
         "install_method": "uv",
         "replayed": true,
         "steps": [
           {
             "command": "uv tool install mcp-india-stack",
-            "purpose": "install via uv tool install mcp-india-stack"
+            "purpose": "uv tool install mcp-india-stack (puts mcp-india-stack on PATH)"
           }
         ],
         "smoke_tests": [
-          {
-            "command": "mcp-india-stack --help",
-            "expected_signal": "usage: mcp-india-stack",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "usage: mcp-india-stack [-h] [--transport {stdio,sse}] [--host HOST] [--port PORT]",
-            "setup": [],
-            "offline": true
-          },
           {
             "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 -- mcp-india-stack",
             "expected_signal": "handshake: ok",
@@ -166,61 +154,85 @@
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call validate_pan --args '{\"pan\": \"ABCDE1234F\"}' -- mcp-india-stack",
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call validate_pan --args '{\"pan\":\"ABCPE1234F\"}' -- mcp-india-stack",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=validate_pan content=text text_chars=769",
+            "observed_excerpt": "tools/call: ok tool=validate_pan content=text text_chars=1654",
             "setup": [],
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call lookup_pincode --args '{\"pincode\": \"110001\"}' -- mcp-india-stack",
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call lookup_ifsc --args '{\"ifsc_code\":\"HDFC0000001\"}' -- mcp-india-stack",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=lookup_pincode content=text text_chars=3449",
+            "observed_excerpt": "tools/call: ok tool=lookup_ifsc content=text text_chars=2591",
             "setup": [],
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call calculate_tds --args '{\"section\": \"194A\", \"payment_amount\": 100000, \"pan_available\": true}' -- mcp-india-stack",
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call lookup_pincode --args '{\"pincode\":\"110001\"}' -- mcp-india-stack",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=calculate_tds content=text text_chars=867",
+            "observed_excerpt": "tools/call: ok tool=lookup_pincode content=text text_chars=5411",
             "setup": [],
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call calculate_ppf_maturity --args '{\"annual_investment\": 100000}' -- mcp-india-stack",
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call calculate_tds --args '{\"section\":\"194J_professional\",\"payment_amount\":100000,\"pan_available\":true}' -- mcp-india-stack",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=calculate_ppf_maturity content=text text_chars=3091",
+            "observed_excerpt": "tools/call: ok tool=calculate_tds content=text text_chars=1070",
+            "setup": [],
+            "offline": true
+          },
+          {
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call calculate_income_tax --args '{\"gross_income\":1500000,\"regime\":\"both\"}' -- mcp-india-stack",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=calculate_income_tax content=text text_chars=1722",
+            "setup": [],
+            "offline": true
+          },
+          {
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call calculate_sip_returns --args '{\"monthly_investment\":10000,\"expected_annual_return\":12,\"tenure_years\":10}' -- mcp-india-stack",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=calculate_sip_returns content=text text_chars=748",
             "setup": [],
             "offline": true
           }
         ],
-        "pitfalls": [],
+        "pitfalls": [
+          {
+            "readme_said": "Claude Desktop config launches it with `python3 -m mcp_india_stack` after `pip install mcp-india-stack`",
+            "actually_needed": "With uv tool install the module sits in an isolated venv, so the launch command is the `mcp-india-stack` executable on PATH rather than the system python3 -m",
+            "kind": "note"
+          }
+        ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show MCP handshake with 74 tools, successful validate_pan call returning valid true, and help usage output.",
-          "model": "muse-spark-1.3"
+          "observed": "All three probes succeeded: the handshake listed 76 tools, validate_pan returned valid:true for ABCPE1234F, and lookup_ifsc found HDFC0000001 at HDFC Bank, each with exit code 0.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-mcp-india-stack-20261031-030037-b6a9/report.json",
+          "trace_path": "runs/verify/verify-mcp-india-stack-20261216-060917-cf62/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-mcp-india-stack-20261031-030037-b6a9/check-1-cmd4.judged.png",
-            "runs/verify/verify-mcp-india-stack-20261031-030037-b6a9/check-2-cmd8.judged.png",
-            "runs/verify/verify-mcp-india-stack-20261031-030037-b6a9/check-3-cmd3.judged.png"
+            "runs/verify/verify-mcp-india-stack-20261216-060917-cf62/check-1-cmd2.judged.png",
+            "runs/verify/verify-mcp-india-stack-20261216-060917-cf62/check-2-cmd4.judged.png",
+            "runs/verify/verify-mcp-india-stack-20261216-060917-cf62/check-3-cmd5.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.114794,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.355945,
         "mcp": {
           "transport": "stdio",
           "launch": [
@@ -270,6 +282,8 @@
             "validate_epf_code",
             "validate_esic_code",
             "decode_digilocker_uri",
+            "verify_einvoice_qr",
+            "verify_aadhaar_offline_artifact",
             "decode_cnr_number",
             "lookup_court_establishment_code",
             "lookup_ipc_section",
@@ -306,9 +320,15 @@
             "calculate_leave_encashment_tax",
             "calculate_salary_restructuring"
           ],
-          "tool_count": 74,
+          "tool_count": 76,
           "called_tool": "validate_pan",
-          "offline": true
+          "offline": true,
+          "description_flags": [],
+          "tool_annotations": {
+            "read_only": 76,
+            "destructive": 0,
+            "open_world": 2
+          }
         },
         "features": [
           {
@@ -317,7 +337,7 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only lists tool names including validate_pan with no validation result."
+            "note": "its check passed, but the output does not show it: The visible output is only the tool listing and server info; no validate_pan result is shown."
           },
           {
             "feature": "look up IFSC and pincode data",
@@ -325,7 +345,7 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only lists tool names including lookup_pincode with no pincode data returned."
+            "note": "its check passed, but the output does not show it: Both checks show only the tool listing and server metadata, with no IFSC or pincode lookup result visible."
           },
           {
             "feature": "calculate Indian taxes and TDS",
@@ -333,7 +353,7 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only lists tool names including calculate_tds with no tax calculation shown."
+            "note": "its check passed, but the output does not show it: The output shows only the tool list, with no TDS or income tax figures visible."
           },
           {
             "feature": "calculate savings and investment returns",
@@ -341,14 +361,14 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only lists tool names with no PPF maturity calculation result shown."
+            "note": "its check passed, but the output does not show it: Only the tool listing is visible; no SIP returns result is shown."
           }
         ]
       }
     ],
-    "last_passed_at": "2026-10-31T03:02:20.530915+08:00",
+    "last_passed_at": "2026-12-16T06:11:24.819553+08:00",
     "reverify_cycle_days": 30,
-    "reverify_due_at": "2026-11-30T03:02:20.530915+08:00"
+    "reverify_due_at": "2027-01-15T06:11:24.819553+08:00"
   },
   "mcp": {
     "transports": [],
@@ -1033,5 +1053,5 @@
     }
   ],
   "first_seen_at": "2026-10-31T00:18:50+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:11:24.823061+08:00"
 }

@@ -110,22 +110,40 @@
   "install": {
     "macos": null,
     "linux": {
-      "basis": "readme_claim",
-      "run_id": null,
+      "basis": "replayed",
+      "run_id": "verify-bookstack-20261216-053746-7689",
       "method": "script",
       "steps": [
         {
-          "command": "wget https://codeberg.org/bookstack/devops/raw/branch/main/scripts/installation-ubuntu-26.04.sh",
-          "purpose": null
+          "command": "wget -q https://codeberg.org/bookstack/devops/raw/branch/main/scripts/installation-ubuntu-26.04.sh -O install.sh",
+          "purpose": "Download the official install script so it could be read (I followed its steps by hand, changed for Debian 13)"
+        },
+        {
+          "command": "sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q apache2 mariadb-server php php-fpm php-curl php-mbstring php-ldap php-xml php-zip php-gd php-mysql && php --version",
+          "purpose": "apt install apache2, mariadb-server, php 8.4 and the PHP extensions"
+        },
+        {
+          "command": "sudo systemctl start mariadb && sudo mysql -u root --execute=\"CREATE DATABASE bookstack; CREATE USER 'bookstack'@'localhost' IDENTIFIED BY 'Xq7bLm2pRt9Kw'; GRANT ALL ON bookstack.* TO 'bookstack'@'localhost'; FLUSH PRIVILEGES;\" && sudo git clone https://source.bookstackapp.com/bookstack.git --branch release --single-branch /var/www/bookstack && sudo chown -R sbx:www-data /var/www/bookstack && cd /var/www/bookstack && php bookstack-system-cli download-vendor",
+          "purpose": "Create the MariaDB database and user, git clone the release branch, download the vendor files"
+        },
+        {
+          "command": "cd /var/www/bookstack && cp .env.example .env && sed -i \"s@APP_URL=.*\\$@APP_URL=http://127.0.0.1:8080@;s/DB_DATABASE=.*$/DB_DATABASE=bookstack/;s/DB_USERNAME=.*$/DB_USERNAME=bookstack/;s/DB_PASSWORD=.*\\$/DB_PASSWORD=Xq7bLm2pRt9Kw/\" .env && php artisan key:generate --no-interaction --force",
+          "purpose": "Write .env (APP_URL and DB settings) and generate the app key"
+        },
+        {
+          "command": "cd /var/www/bookstack && php artisan migrate --no-interaction --force && chmod -R 775 bootstrap/cache public/uploads storage && php artisan bookstack:create-admin --email=\"ops@example.com\" --name=\"Ops\" --password=\"Pw4kZr8nVd2Lq\"",
+          "purpose": "Run migrations, set folder permissions, create an admin account"
         }
       ],
       "manual_steps": [
-        "Fill .env with your own database and mail details",
-        "Point the web server root to the BookStack public folder",
-        "Change the default admin credentials after first login"
+        "Needs administrator rights (sudo)",
+        "Needs docker installed and running"
       ],
-      "check": null,
-      "first_task": null
+      "check": {
+        "command": "php mktoken.php && bash f1.sh",
+        "expected_signal": "\"name\":\"Restart Guide\""
+      },
+      "first_task": "php mktoken.php && bash f1.sh"
     },
     "windows": null
   },
@@ -142,50 +160,179 @@
     "url": "https://github.com/BookStackApp/BookStack/releases/tag/v26.09.3"
   },
   "verification": {
-    "level": "unverified",
-    "unverified_reason": "needs_root",
-    "checked_at": "2026-11-21T05:24:18.771572+08:00",
+    "level": "function",
+    "unverified_reason": null,
+    "checked_at": "2026-12-16T05:45:59.814240+08:00",
     "runs": [
       {
-        "id": "verify-bookstack-20261121-052400-007e",
-        "level": "unverified",
-        "unverified_reason": "needs_root",
+        "id": "verify-bookstack-20261216-053746-7689",
+        "level": "function",
+        "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
-        "runner": "modal-gvisor",
-        "image": "pickfit-sbx:01363ad5a469",
-        "checked_at": "2026-11-21T05:24:18.771572+08:00",
+        "runner": "ec2-rootvm",
+        "image": "pickfit-rootvm-host-e3646c5f8aa5",
+        "checked_at": "2026-12-16T05:45:59.814240+08:00",
         "tool_version": null,
-        "install_method": null,
-        "replayed": false,
-        "steps": [],
-        "smoke_tests": [],
+        "install_method": "script",
+        "replayed": true,
+        "steps": [
+          {
+            "command": "wget -q https://codeberg.org/bookstack/devops/raw/branch/main/scripts/installation-ubuntu-26.04.sh -O install.sh",
+            "purpose": "Download the official install script so it could be read (I followed its steps by hand, changed for Debian 13)"
+          },
+          {
+            "command": "sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q apache2 mariadb-server php php-fpm php-curl php-mbstring php-ldap php-xml php-zip php-gd php-mysql && php --version",
+            "purpose": "apt install apache2, mariadb-server, php 8.4 and the PHP extensions"
+          },
+          {
+            "command": "sudo systemctl start mariadb && sudo mysql -u root --execute=\"CREATE DATABASE bookstack; CREATE USER 'bookstack'@'localhost' IDENTIFIED BY 'Xq7bLm2pRt9Kw'; GRANT ALL ON bookstack.* TO 'bookstack'@'localhost'; FLUSH PRIVILEGES;\" && sudo git clone https://source.bookstackapp.com/bookstack.git --branch release --single-branch /var/www/bookstack && sudo chown -R sbx:www-data /var/www/bookstack && cd /var/www/bookstack && php bookstack-system-cli download-vendor",
+            "purpose": "Create the MariaDB database and user, git clone the release branch, download the vendor files"
+          },
+          {
+            "command": "cd /var/www/bookstack && cp .env.example .env && sed -i \"s@APP_URL=.*\\$@APP_URL=http://127.0.0.1:8080@;s/DB_DATABASE=.*$/DB_DATABASE=bookstack/;s/DB_USERNAME=.*$/DB_USERNAME=bookstack/;s/DB_PASSWORD=.*\\$/DB_PASSWORD=Xq7bLm2pRt9Kw/\" .env && php artisan key:generate --no-interaction --force",
+            "purpose": "Write .env (APP_URL and DB settings) and generate the app key"
+          },
+          {
+            "command": "cd /var/www/bookstack && php artisan migrate --no-interaction --force && chmod -R 775 bootstrap/cache public/uploads storage && php artisan bookstack:create-admin --email=\"ops@example.com\" --name=\"Ops\" --password=\"Pw4kZr8nVd2Lq\"",
+            "purpose": "Run migrations, set folder permissions, create an admin account"
+          }
+        ],
+        "smoke_tests": [
+          {
+            "command": "php mktoken.php && bash f1.sh",
+            "expected_signal": "\"name\":\"Restart Guide\"",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "PAGE: {\"id\":2,\"type\":\"page\",\"name\":\"Restart Guide\",\"slug\":\"restart-guide\",\"book_id\":1,\"chapter_id\":null,\"priority\":2,\"created_at\":\"2026-12-15T21:45:32.000000Z\",\"updated_at\":\"2026-12-15T21:45:32.000000Z\",\"created_by\":{\"id\":3,\"name\":\"Ops\",\"slug\":\"ops\"},\"updated_by\":{\"id\":3,\"name\":\"Ops\",\"slug\":\"ops\"},…",
+            "setup": [
+              {
+                "command": "cat > mktoken.php <<'EOF'\n<?php\nrequire '/var/www/bookstack/vendor/autoload.php';\n$app = require '/var/www/bookstack/bootstrap/app.php';\n$app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap();\n$u = BookStack\\Users\\Models\\User::where('email', 'ops@example.com')->firstOrFail();\n$t = new BookStack\\Api\\ApiToken();\n$t->user_id = $u->id;\n$t->name = 'smoke';\n$t->token_id = 'tokid8Kq2vN';\n$t->secret = Illuminate\\Support\\Facades\\Hash::make('secR7mW4xZpL');\n$t->expires_at = '2099-01-01';\n$t->save();\necho \"API token created for {$u->email}\\n\";\nEOF\ncat > f1.sh <<'EOF'\nset -e\nU=http://127.0.0.1:8080/api\nH=\"Authorization: Token tokid8Kq2vN:secR7mW4xZpL\"\nB=$(curl -sf -X POST -H \"$H\" -H 'Content-Type: application/json' -d '{\"name\":\"Ops Handbook\",\"description\":\"Runbooks\"}' $U/books)\necho \"BOOK: $B\"\nID=$(echo \"$B\" | python3 -c 'import sys,json;print(json.load(sys.stdin)[\"id\"])')\necho \"PAGE: $(curl -sf -X POST -H \"$H\" -H 'Content-Type: application/json' -d \"{\\\"book_id\\\":$ID,\\\"name\\\":\\\"Restart Guide\\\",\\\"markdown\\\":\\\"# Restart\\\\nRun the flibbertigibbet restart.\\\"}\" $U/pages | cut -c1-400)\"\necho \"SEARCH: $(curl -sf -H \"$H\" \"$U/search?query=flibbertigibbet\" | cut -c1-600)\"\nEOF\ncat > users.ldif <<'EOF'\ndn: ou=people,dc=example,dc=org\nobjectClass: organizationalUnit\nou: people\n\ndn: uid=jdoe,ou=people,dc=example,dc=org\nobjectClass: inetOrgPerson\nuid: jdoe\ncn: Jane Doe\nsn: Doe\nmail: jdoe@example.org\nuserPassword: JdPw93kXq\nEOF\ncat > f2.sh <<'EOF'\nset -e\ncd /var/www/bookstack\ncat >> .env <<'EOT'\nAUTH_METHOD=ldap\nLDAP_SERVER=127.0.0.1:389\nLDAP_BASE_DN=\"ou=people,dc=example,dc=org\"\nLDAP_DN=\"cn=admin,dc=example,dc=org\"\nLDAP_PASS=admin\nLDAP_VERSION=3\nLDAP_ID_ATTRIBUTE=uid\nLDAP_EMAIL_ATTRIBUTE=mail\nLDAP_DISPLAY_NAME_ATTRIBUTE=cn\nEOT\nJ=/tmp/cj; rm -f $J\nT=$(curl -s -c $J -b $J http://127.0.0.1:8080/login | grep -o 'name=\"_token\" value=\"[^\"]*\"' | head -1 | sed 's/.*value=\"//;s/\"$//')\ncurl -s -c $J -b $J -o /dev/null -w 'LDAP login POST -> %{http_code} %{redirect_url}\\n' --data-urlencode \"_token=$T\" --data-urlencode username=jdoe --data-urlencode password=JdPw93kXq http://127.0.0.1:8080/login\nphp artisan tinker --execute 'echo json_encode(BookStack\\Users\\Models\\User::where(\"external_auth_id\",\"jdoe\")->first([\"name\",\"email\",\"external_auth_id\"])).PHP_EOL;'\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd /var/www/bookstack && php artisan serve --host=127.0.0.1 --port=8080",
+                "background": true,
+                "port": 8080
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "bash /home/sbx/work/f2.sh",
+            "expected_signal": "{\"name\":\"Jane Doe\"}",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "{\"name\":\"Jane Doe\"}",
+            "setup": [
+              {
+                "command": "cat > mktoken.php <<'EOF'\n<?php\nrequire '/var/www/bookstack/vendor/autoload.php';\n$app = require '/var/www/bookstack/bootstrap/app.php';\n$app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap();\n$u = BookStack\\Users\\Models\\User::where('email', 'ops@example.com')->firstOrFail();\n$t = new BookStack\\Api\\ApiToken();\n$t->user_id = $u->id;\n$t->name = 'smoke';\n$t->token_id = 'tokid8Kq2vN';\n$t->secret = Illuminate\\Support\\Facades\\Hash::make('secR7mW4xZpL');\n$t->expires_at = '2099-01-01';\n$t->save();\necho \"API token created for {$u->email}\\n\";\nEOF\ncat > f1.sh <<'EOF'\nset -e\nU=http://127.0.0.1:8080/api\nH=\"Authorization: Token tokid8Kq2vN:secR7mW4xZpL\"\nB=$(curl -sf -X POST -H \"$H\" -H 'Content-Type: application/json' -d '{\"name\":\"Ops Handbook\",\"description\":\"Runbooks\"}' $U/books)\necho \"BOOK: $B\"\nID=$(echo \"$B\" | python3 -c 'import sys,json;print(json.load(sys.stdin)[\"id\"])')\necho \"PAGE: $(curl -sf -X POST -H \"$H\" -H 'Content-Type: application/json' -d \"{\\\"book_id\\\":$ID,\\\"name\\\":\\\"Restart Guide\\\",\\\"markdown\\\":\\\"# Restart\\\\nRun the flibbertigibbet restart.\\\"}\" $U/pages | cut -c1-400)\"\necho \"SEARCH: $(curl -sf -H \"$H\" \"$U/search?query=flibbertigibbet\" | cut -c1-600)\"\nEOF\ncat > users.ldif <<'EOF'\ndn: ou=people,dc=example,dc=org\nobjectClass: organizationalUnit\nou: people\n\ndn: uid=jdoe,ou=people,dc=example,dc=org\nobjectClass: inetOrgPerson\nuid: jdoe\ncn: Jane Doe\nsn: Doe\nmail: jdoe@example.org\nuserPassword: JdPw93kXq\nEOF\ncat > f2.sh <<'EOF'\nset -e\ncd /var/www/bookstack\ncat >> .env <<'EOT'\nAUTH_METHOD=ldap\nLDAP_SERVER=127.0.0.1:389\nLDAP_BASE_DN=\"ou=people,dc=example,dc=org\"\nLDAP_DN=\"cn=admin,dc=example,dc=org\"\nLDAP_PASS=admin\nLDAP_VERSION=3\nLDAP_ID_ATTRIBUTE=uid\nLDAP_EMAIL_ATTRIBUTE=mail\nLDAP_DISPLAY_NAME_ATTRIBUTE=cn\nEOT\nJ=/tmp/cj; rm -f $J\nT=$(curl -s -c $J -b $J http://127.0.0.1:8080/login | grep -o 'name=\"_token\" value=\"[^\"]*\"' | head -1 | sed 's/.*value=\"//;s/\"$//')\ncurl -s -c $J -b $J -o /dev/null -w 'LDAP login POST -> %{http_code} %{redirect_url}\\n' --data-urlencode \"_token=$T\" --data-urlencode username=jdoe --data-urlencode password=JdPw93kXq http://127.0.0.1:8080/login\nphp artisan tinker --execute 'echo json_encode(BookStack\\Users\\Models\\User::where(\"external_auth_id\",\"jdoe\")->first([\"name\",\"email\",\"external_auth_id\"])).PHP_EOL;'\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "sed -i 's/^J=\\/tmp\\/cj; rm -f \\$J$/sleep 6\\nJ=\\/tmp\\/cj; rm -f $J/' /home/sbx/work/f2.sh && grep -n sleep /home/sbx/work/f2.sh",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd /var/www/bookstack && php artisan serve --host=127.0.0.1 --port=8080",
+                "background": true,
+                "port": 8080
+              },
+              {
+                "command": "docker run -d --name ldap -p 389:389 -v /home/sbx/work/users.ldif:/tmp/users.ldif:ro osixia/openldap:1.5.0 && sleep 20 && docker exec ldap ldapadd -x -H ldap://localhost -D cn=admin,dc=example,dc=org -w admin -f /tmp/users.ldif",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          }
+        ],
         "pitfalls": [
           {
-            "readme_said": "sudo ./installation-ubuntu-26.04.sh",
-            "actually_needed": "Root access to apt-install PHP, a web server and MySQL/MariaDB; not available in this box",
+            "readme_said": "Install script installation-ubuntu-26.04.sh (apt install mysql-server, a2enconf php8.5-fpm)",
+            "actually_needed": "On Debian 13 the script does not fit: mysql-server is not packaged (I used mariadb-server) and PHP is 8.4, not 8.5. I ran the script's steps by hand with those changes.",
+            "kind": "readme_wrong"
+          },
+          {
+            "readme_said": "php bookstack-system-cli download-vendor",
+            "actually_needed": "It downloads a vendor ZIP from files.bookstackapp.com while it runs. I could not read that file before it was used.",
+            "kind": "note"
+          },
+          {
+            "readme_said": "The script configures Apache on port 80",
+            "actually_needed": "I served the app with `php artisan serve` on port 8080 instead of the Apache vhost. artisan serve restarts itself when .env changes, so a request sent right after editing .env gets an empty reply (curl exit 52); waiting a few seconds fixes it.",
             "kind": "sandbox"
           },
           {
-            "readme_said": "Prerequisites: php>=8.2, MySQL>=8.0/MariaDB>=10.6, Composer, PHP web server",
-            "actually_needed": "None of these are present (command 1 found no php, composer, mysql, mariadb, apache2 or nginx), and they cannot be installed without root",
-            "kind": "sandbox"
+            "readme_said": "bookstack:create-admin --initial",
+            "actually_needed": "Running it a second time exits 2 ('Non-default admin user already exists'). For the cited step I created a second admin with a different email and no --initial.",
+            "kind": "note"
           }
         ],
         "blocking_error": null,
-        "judge": null,
+        "judge": {
+          "verdict": "working",
+          "observed": "Check 1 created a book and page via the API and the search returned the 'Restart Guide' page; check 2's LDAP login redirected and returned the user name 'Jane Doe'.",
+          "model": "claude-opus-5-5"
+        },
         "evidence": {
-          "trace_path": "runs/verify/verify-bookstack-20261121-052400-007e/report.json",
+          "trace_path": "runs/verify/verify-bookstack-20261216-053746-7689/report.json",
           "log_path": null,
-          "screenshot_paths": [],
+          "screenshot_paths": [
+            "runs/verify/verify-bookstack-20261216-053746-7689/check-1-cmd10.judged.png",
+            "runs/verify/verify-bookstack-20261216-053746-7689/check-2-cmd14.judged.png"
+          ],
           "evidence_url": null
         },
         "actor_model": "claude-opus-5-5",
-        "cost_usd": 0.086735
+        "cost_usd": 0.409275,
+        "features": [
+          {
+            "feature": "store and organise documentation",
+            "status": "checked",
+            "smoke_tests": [
+              0
+            ],
+            "reason": null,
+            "failure": null,
+            "note": null
+          },
+          {
+            "feature": "LDAP authentication",
+            "status": "checked",
+            "smoke_tests": [
+              1
+            ],
+            "reason": null,
+            "failure": null,
+            "note": null
+          }
+        ],
+        "grants": [
+          {
+            "kind": "root",
+            "name": "sudo",
+            "tier": 4,
+            "requested_by": "plan",
+            "shown_in_guide": true
+          },
+          {
+            "kind": "container_engine",
+            "name": "docker",
+            "tier": 4,
+            "requested_by": "plan",
+            "shown_in_guide": true
+          }
+        ]
       }
     ],
-    "reverify_cycle_days": 90
+    "last_passed_at": "2026-12-16T05:45:59.814240+08:00",
+    "reverify_cycle_days": 90,
+    "reverify_due_at": "2027-03-16T05:45:59.814240+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -271,16 +418,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T05:45:59+08:00",
     "quality": {
-      "total": 77.2,
-      "raw_total": 77.2,
-      "confidence": 0.42,
+      "total": 78.4,
+      "raw_total": 78.4,
+      "confidence": 0.77,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": null,
+          "score": 0.595,
           "weight": 20.0
         },
         "install_docs": {
@@ -304,7 +451,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -331,8 +478,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 8.88,
-      "blocked_by": "unverified"
+      "value": 9.02
     },
     "docs_rubric": {
       "model": "claude-opus-5-5",
@@ -1197,5 +1343,5 @@
     }
   ],
   "first_seen_at": "2026-11-21T05:17:50+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T05:45:59.819293+08:00"
 }

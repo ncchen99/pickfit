@@ -114,19 +114,18 @@
     },
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-ltspice-mcp-20261031-025820-3c29",
+      "run_id": "verify-ltspice-mcp-20261216-060611-910f",
       "method": "uv",
       "steps": [
         {
           "command": "uv tool install ltspice-mcp 2>&1",
-          "purpose": "Install ltspice-mcp via uv tool"
+          "purpose": "uv tool install ltspice-mcp"
         }
       ],
-      "manual_steps": [],
-      "check": {
-        "command": "ltspice-mcp --help 2>&1",
-        "expected_signal": "LTSpice MCP Server"
-      },
+      "manual_steps": [
+        "sudo apt-get install -y ngspice"
+      ],
+      "check": null,
       "first_task": null
     },
     "windows": {
@@ -157,39 +156,30 @@
   "verification": {
     "level": "service",
     "unverified_reason": null,
-    "checked_at": "2026-10-31T03:00:43.860364+08:00",
+    "checked_at": "2026-12-16T06:09:10.829948+08:00",
     "runs": [
       {
-        "id": "verify-ltspice-mcp-20261031-025820-3c29",
+        "id": "verify-ltspice-mcp-20261216-060611-910f",
         "level": "service",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T03:00:43.860364+08:00",
-        "tool_version": "0.7.0",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:09:10.829948+08:00",
+        "tool_version": "0.8.0",
         "install_method": "uv",
         "replayed": true,
         "steps": [
           {
             "command": "uv tool install ltspice-mcp 2>&1",
-            "purpose": "Install ltspice-mcp via uv tool"
+            "purpose": "uv tool install ltspice-mcp"
           }
         ],
         "smoke_tests": [
           {
-            "command": "ltspice-mcp --help 2>&1",
-            "expected_signal": "LTSpice MCP Server",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "LTSpice MCP Server",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "python3 ~/.pickfit/mcp_probe.py -- ltspice-mcp 2>&1",
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 -- ltspice-mcp",
             "expected_signal": "handshake: ok",
             "exit_code": 0,
             "passed": true,
@@ -198,14 +188,14 @@
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call verify_circuit --args '{\"path\": \"circuits/rc.cir\"}' -- ltspice-mcp 2>&1",
+            "command": "cd circuits && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call run_experiments --args-file /home/sbx/work/run1.json -- ltspice-mcp",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=verify_circuit content=text,text text_chars=212",
+            "observed_excerpt": "tools/call: ok tool=run_experiments content=text text_chars=1869",
             "setup": [
               {
-                "command": "mkdir -p /home/sbx/work/circuits && cat > /home/sbx/work/circuits/rc.cir <<'EOF'\n* RC low-pass\nV1 in 0 AC 1\nR1 in out 1k\nC1 out 0 159.155n\n.ac dec 50 1 1Meg\n.end\nEOF\ncat circuits/rc.cir",
+                "command": "mkdir -p circuits && cat > circuits/rc.cir <<'EOF'\n* RC low-pass\nV1 in 0 AC 1\nR1 in out 1k\nC1 out 0 159.155n\n.ac dec 50 1 1Meg\n.end\nEOF\ncat > run1.json <<'EOF'\n{\"circuits\":[{\"path\":\"/home/sbx/work/circuits/rc.cir\"}],\"execution\":{\"simulator\":\"ngspice\"},\"analyze\":{\"recipes\":[{\"key\":\"fc\",\"metric\":\"bode_filter\",\"signal\":\"V(out)\",\"field\":\"cutoff_high_hz\"}]}}\nEOF\ncat > sweep.json <<'EOF'\n{\"circuits\":[{\"path\":\"/home/sbx/work/circuits/rc.cir\"}],\"execution\":{\"simulator\":\"ngspice\"},\"variations\":[{\"kind\":\"assign\",\"assign\":{\"R1\":[\"1k\",\"2k\",\"4k\"]}}],\"analyze\":{\"recipes\":[{\"key\":\"fc\",\"metric\":\"bode_filter\",\"signal\":\"V(out)\",\"field\":\"cutoff_high_hz\",\"reduce\":[\"min\",\"max\"]}]}}\nEOF\ncat > mc.json <<'EOF'\n{\"circuits\":[{\"path\":\"/home/sbx/work/circuits/rc.cir\"}],\"execution\":{\"simulator\":\"ngspice\"},\"variations\":[{\"kind\":\"random\",\"runs\":5,\"seed\":1,\"rules\":[{\"kind\":\"component\",\"target\":\"R1\",\"tolerance\":0.05}]}],\"analyze\":{\"recipes\":[{\"key\":\"fc\",\"metric\":\"bode_filter\",\"signal\":\"V(out)\",\"field\":\"cutoff_high_hz\",\"reduce\":[\"min\",\"max\"]}]}}\nEOF",
                 "background": false,
                 "port": null
               }
@@ -213,75 +203,91 @@
             "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call run_experiments --args '{\"circuits\": [{\"path\": \"circuits/rc.cir\"}]}' -- ltspice-mcp 2>&1",
-            "expected_signal": "",
-            "exit_code": 5,
-            "passed": false,
-            "observed_excerpt": "pickfit-mcp: {\"call_error\": \"run_experiments\", \"count\": 8, \"era\": \"legacy\", \"exit\": 0, \"flags\": {}, \"launch\": [\"ltspice-mcp\"], \"noise\": 0, \"ok\": false, \"probe\": 1, \"protocol\": \"2025-11-25\", \"server\": \"ltspice-mcp\", \"tools\": [\"plot_waveform\", \"analyze_results\", \"run_experiments\", \"jobs\", \"inspect\", …",
+            "command": "cd circuits && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call run_experiments --args-file /home/sbx/work/sweep.json -- ltspice-mcp",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=run_experiments content=text text_chars=3226",
             "setup": [
               {
-                "command": "mkdir -p /home/sbx/work/circuits && cat > /home/sbx/work/circuits/rc.cir <<'EOF'\n* RC low-pass\nV1 in 0 AC 1\nR1 in out 1k\nC1 out 0 159.155n\n.ac dec 50 1 1Meg\n.end\nEOF\ncat circuits/rc.cir",
+                "command": "mkdir -p circuits && cat > circuits/rc.cir <<'EOF'\n* RC low-pass\nV1 in 0 AC 1\nR1 in out 1k\nC1 out 0 159.155n\n.ac dec 50 1 1Meg\n.end\nEOF\ncat > run1.json <<'EOF'\n{\"circuits\":[{\"path\":\"/home/sbx/work/circuits/rc.cir\"}],\"execution\":{\"simulator\":\"ngspice\"},\"analyze\":{\"recipes\":[{\"key\":\"fc\",\"metric\":\"bode_filter\",\"signal\":\"V(out)\",\"field\":\"cutoff_high_hz\"}]}}\nEOF\ncat > sweep.json <<'EOF'\n{\"circuits\":[{\"path\":\"/home/sbx/work/circuits/rc.cir\"}],\"execution\":{\"simulator\":\"ngspice\"},\"variations\":[{\"kind\":\"assign\",\"assign\":{\"R1\":[\"1k\",\"2k\",\"4k\"]}}],\"analyze\":{\"recipes\":[{\"key\":\"fc\",\"metric\":\"bode_filter\",\"signal\":\"V(out)\",\"field\":\"cutoff_high_hz\",\"reduce\":[\"min\",\"max\"]}]}}\nEOF\ncat > mc.json <<'EOF'\n{\"circuits\":[{\"path\":\"/home/sbx/work/circuits/rc.cir\"}],\"execution\":{\"simulator\":\"ngspice\"},\"variations\":[{\"kind\":\"random\",\"runs\":5,\"seed\":1,\"rules\":[{\"kind\":\"component\",\"target\":\"R1\",\"tolerance\":0.05}]}],\"analyze\":{\"recipes\":[{\"key\":\"fc\",\"metric\":\"bode_filter\",\"signal\":\"V(out)\",\"field\":\"cutoff_high_hz\",\"reduce\":[\"min\",\"max\"]}]}}\nEOF",
                 "background": false,
                 "port": null
               }
             ],
-            "offline": null
+            "offline": true
           },
           {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call edit_schematic --args '{\"target\": \"circuits/created.asc\", \"ops\": [{\"op\": \"create\", \"width\": 800, \"height\": 600}], \"dry_run\": true}' -- ltspice-mcp 2>&1",
-            "expected_signal": "",
-            "exit_code": 5,
-            "passed": false,
-            "observed_excerpt": "pickfit-mcp: {\"call_error\": \"edit_schematic\", \"count\": 8, \"era\": \"legacy\", \"exit\": 0, \"flags\": {}, \"launch\": [\"ltspice-mcp\"], \"noise\": 0, \"ok\": false, \"probe\": 1, \"protocol\": \"2025-11-25\", \"server\": \"ltspice-mcp\", \"tools\": [\"plot_waveform\", \"analyze_results\", \"run_experiments\", \"jobs\", \"inspect\", \"…",
-            "setup": [],
-            "offline": null
-          },
-          {
-            "command": "python3 ~/.pickfit/mcp_probe.py --call run_experiments --args '{\"circuits\": [{\"path\": \"circuits/rc.cir\"}], \"variations\": [{\"kind\": \"assign\", \"assign\": {\"R1\": [\"1k\", \"2k\"]}}]}' -- ltspice-mcp 2>&1",
-            "expected_signal": "",
-            "exit_code": 5,
-            "passed": false,
-            "observed_excerpt": "pickfit-mcp: {\"call_error\": \"run_experiments\", \"count\": 8, \"era\": \"legacy\", \"exit\": 0, \"flags\": {}, \"launch\": [\"ltspice-mcp\"], \"noise\": 0, \"ok\": false, \"probe\": 1, \"protocol\": \"2025-11-25\", \"server\": \"ltspice-mcp\", \"tools\": [\"plot_waveform\", \"analyze_results\", \"run_experiments\", \"jobs\", \"inspect\", …",
+            "command": "cd circuits && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call run_experiments --args-file /home/sbx/work/mc2.json -- ltspice-mcp",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=run_experiments content=text text_chars=4828",
             "setup": [
               {
-                "command": "mkdir -p /home/sbx/work/circuits && cat > /home/sbx/work/circuits/rc.cir <<'EOF'\n* RC low-pass\nV1 in 0 AC 1\nR1 in out 1k\nC1 out 0 159.155n\n.ac dec 50 1 1Meg\n.end\nEOF\ncat circuits/rc.cir",
+                "command": "mkdir -p circuits && cat > circuits/rc.cir <<'EOF'\n* RC low-pass\nV1 in 0 AC 1\nR1 in out 1k\nC1 out 0 159.155n\n.ac dec 50 1 1Meg\n.end\nEOF\ncat > run1.json <<'EOF'\n{\"circuits\":[{\"path\":\"/home/sbx/work/circuits/rc.cir\"}],\"execution\":{\"simulator\":\"ngspice\"},\"analyze\":{\"recipes\":[{\"key\":\"fc\",\"metric\":\"bode_filter\",\"signal\":\"V(out)\",\"field\":\"cutoff_high_hz\"}]}}\nEOF\ncat > sweep.json <<'EOF'\n{\"circuits\":[{\"path\":\"/home/sbx/work/circuits/rc.cir\"}],\"execution\":{\"simulator\":\"ngspice\"},\"variations\":[{\"kind\":\"assign\",\"assign\":{\"R1\":[\"1k\",\"2k\",\"4k\"]}}],\"analyze\":{\"recipes\":[{\"key\":\"fc\",\"metric\":\"bode_filter\",\"signal\":\"V(out)\",\"field\":\"cutoff_high_hz\",\"reduce\":[\"min\",\"max\"]}]}}\nEOF\ncat > mc.json <<'EOF'\n{\"circuits\":[{\"path\":\"/home/sbx/work/circuits/rc.cir\"}],\"execution\":{\"simulator\":\"ngspice\"},\"variations\":[{\"kind\":\"random\",\"runs\":5,\"seed\":1,\"rules\":[{\"kind\":\"component\",\"target\":\"R1\",\"tolerance\":0.05}]}],\"analyze\":{\"recipes\":[{\"key\":\"fc\",\"metric\":\"bode_filter\",\"signal\":\"V(out)\",\"field\":\"cutoff_high_hz\",\"reduce\":[\"min\",\"max\"]}]}}\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cat > mc2.json <<'EOF'\n{\"circuits\":[{\"path\":\"/home/sbx/work/circuits/rc.cir\"}],\"execution\":{\"simulator\":\"ngspice\"},\"variations\":[{\"kind\":\"random\",\"runs\":5,\"seed\":1,\"rules\":[{\"rule\":\"component\",\"target\":\"R1\",\"tolerance\":0.05}]}],\"analyze\":{\"recipes\":[{\"key\":\"fc\",\"metric\":\"bode_filter\",\"signal\":\"V(out)\",\"field\":\"cutoff_high_hz\",\"reduce\":[\"min\",\"max\"]}]}}\nEOF\ncat > asc.json <<'EOF'\n{\"path\":\"/home/sbx/work/circuits/new.asc\",\"base\":\"blank\",\"ops\":[{\"op\":\"add_directive\",\"instruction\":\".tran 1m\",\"x\":64,\"y\":64},{\"op\":\"add_net_label\",\"net\":\"out\",\"x\":160,\"y\":160}]}\nEOF",
                 "background": false,
                 "port": null
               }
             ],
-            "offline": null
+            "offline": true
+          },
+          {
+            "command": "cd circuits && python3 ~/.pickfit/mcp_probe.py --timeout 120 --call edit_schematic --args-file /home/sbx/work/asc.json -- ltspice-mcp",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=edit_schematic content=text text_chars=1215",
+            "setup": [
+              {
+                "command": "cat > mc2.json <<'EOF'\n{\"circuits\":[{\"path\":\"/home/sbx/work/circuits/rc.cir\"}],\"execution\":{\"simulator\":\"ngspice\"},\"variations\":[{\"kind\":\"random\",\"runs\":5,\"seed\":1,\"rules\":[{\"rule\":\"component\",\"target\":\"R1\",\"tolerance\":0.05}]}],\"analyze\":{\"recipes\":[{\"key\":\"fc\",\"metric\":\"bode_filter\",\"signal\":\"V(out)\",\"field\":\"cutoff_high_hz\",\"reduce\":[\"min\",\"max\"]}]}}\nEOF\ncat > asc.json <<'EOF'\n{\"path\":\"/home/sbx/work/circuits/new.asc\",\"base\":\"blank\",\"ops\":[{\"op\":\"add_directive\",\"instruction\":\".tran 1m\",\"x\":64,\"y\":64},{\"op\":\"add_net_label\",\"net\":\"out\",\"x\":160,\"y\":160}]}\nEOF",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "server finds an installed simulator automatically",
-            "actually_needed": "simulations via run_experiments require ngspice or LTspice installed; box has neither so those calls return isError",
+            "readme_said": "You also need LTspice or ngspice on the same machine",
+            "actually_needed": "ngspice installed as a system package (granted by pickfit); simulations were run with execution.simulator=\"ngspice\"",
             "kind": "sandbox"
           },
           {
-            "readme_said": "Create and edit `.asc` schematics: place, move, wire, label",
-            "actually_needed": "schematic editing uses LTspice symbol libraries; Linux box without LTspice cannot fully exercise edit_schematic",
-            "kind": "sandbox"
+            "readme_said": "Monte Carlo analyses with component tolerances (no argument syntax given)",
+            "actually_needed": "In a random variation, each rule names its type in a 'rule' key, e.g. {\"kind\":\"random\",\"runs\":5,\"rules\":[{\"rule\":\"component\",\"target\":\"R1\",\"tolerance\":0.05}]}. Using 'kind' inside the rule gives a tool error (command 9).",
+            "kind": "note"
+          },
+          {
+            "readme_said": "Editing .asc schematics needs LTspice",
+            "actually_needed": "Without LTspice, creating a blank .asc with a directive and a net label still worked. Placing components was not tried because they need LTspice's symbol libraries.",
+            "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show help title, successful MCP handshake with 8 tools, and successful verify_circuit call reporting no problems.",
-          "model": "muse-spark-1.3"
+          "observed": "The MCP handshake succeeded with 8 tools listed, and both run_experiments calls returned completed results.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-ltspice-mcp-20261031-025820-3c29/report.json",
+          "trace_path": "runs/verify/verify-ltspice-mcp-20261216-060611-910f/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-ltspice-mcp-20261031-025820-3c29/check-1-cmd2.judged.png",
-            "runs/verify/verify-ltspice-mcp-20261031-025820-3c29/check-2-cmd3.judged.png",
-            "runs/verify/verify-ltspice-mcp-20261031-025820-3c29/check-3-cmd7.judged.png"
+            "runs/verify/verify-ltspice-mcp-20261216-060611-910f/check-1-cmd2.judged.png",
+            "runs/verify/verify-ltspice-mcp-20261216-060611-910f/check-2-cmd7.judged.png",
+            "runs/verify/verify-ltspice-mcp-20261216-060611-910f/check-3-cmd8.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.176596,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.404512,
         "mcp": {
           "transport": "stdio",
           "launch": [
@@ -290,7 +296,7 @@
           "url": null,
           "protocol_version": "2025-11-25",
           "server_name": "ltspice-mcp",
-          "server_version": "0.7.0",
+          "server_version": "0.8.0",
           "tools": [
             "plot_waveform",
             "analyze_results",
@@ -302,8 +308,14 @@
             "run_code"
           ],
           "tool_count": 8,
-          "called_tool": "verify_circuit",
-          "offline": true
+          "called_tool": "run_experiments",
+          "offline": true,
+          "description_flags": [],
+          "tool_annotations": {
+            "read_only": 1,
+            "destructive": 4,
+            "open_world": 3
+          }
         },
         "features": [
           {
@@ -312,44 +324,51 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only shows verify_circuit reporting no problems, with no simulation run or analysis results."
+            "note": "its check passed, but the output does not show it: The run_experiments call reports a completed job, but the truncated result shows no actual simulation or analysis values."
           },
           {
             "feature": "run LTspice and ngspice simulations",
-            "status": "test_failed",
+            "status": "checked",
             "smoke_tests": [
-              3
+              1
             ],
             "reason": null,
-            "failure": "sandbox",
-            "note": "run_experiments single run returned isError; no ngspice/LTspice in box"
+            "failure": null,
+            "note": null
           },
           {
             "feature": "create and edit LTspice .asc schematics",
-            "status": "test_failed",
+            "status": "checked",
             "smoke_tests": [
               4
             ],
             "reason": null,
-            "failure": "sandbox",
-            "note": "edit_schematic dry-run with guessed op returned error; needs LTspice libs"
+            "failure": null,
+            "note": null
           },
           {
             "feature": "run sweeps and Monte Carlo analyses",
-            "status": "test_failed",
-            "smoke_tests": [
-              5
-            ],
-            "reason": null,
-            "failure": "sandbox",
-            "note": "run_experiments sweep returned isError; no simulator in box"
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "not_shown",
+            "failure": null,
+            "note": "its check passed, but the output does not show it: Both sweep and Monte Carlo jobs report completed, but the truncated output shows no per-step or per-run results proving variations were run."
+          }
+        ],
+        "grants": [
+          {
+            "kind": "system_package",
+            "name": "ngspice",
+            "tier": 2,
+            "requested_by": "agent",
+            "shown_in_guide": true
           }
         ]
       }
     ],
-    "last_passed_at": "2026-10-31T03:00:43.860364+08:00",
+    "last_passed_at": "2026-12-16T06:09:10.829948+08:00",
     "reverify_cycle_days": 30,
-    "reverify_due_at": "2026-11-30T03:00:43.860364+08:00"
+    "reverify_due_at": "2027-01-15T06:09:10.829948+08:00"
   },
   "mcp": {
     "transports": [
@@ -439,11 +458,11 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:09:10+08:00",
     "quality": {
-      "total": 81.4,
-      "raw_total": 81.4,
-      "confidence": 0.51,
+      "total": 86.0,
+      "raw_total": 86.0,
+      "confidence": 0.68,
       "cap": null,
       "cap_reason": null,
       "components": {
@@ -472,7 +491,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -501,8 +520,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 23.77,
-      "blocked_by": "function_coverage"
+      "value": 25.11
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -971,5 +989,5 @@
     }
   ],
   "first_seen_at": "2026-10-31T00:50:13+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:09:10.834273+08:00"
 }

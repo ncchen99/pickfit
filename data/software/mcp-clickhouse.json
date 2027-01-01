@@ -86,12 +86,16 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-mcp-clickhouse-20261116-012430-c49c",
+      "run_id": "verify-mcp-clickhouse-20261216-055153-23ae",
       "method": "uv",
       "steps": [
         {
           "command": "uv tool install 'mcp-clickhouse[chdb]'",
-          "purpose": "uv tool install 'mcp-clickhouse[chdb]' (puts mcp-clickhouse on PATH, with the chDB extra)"
+          "purpose": "uv tool install 'mcp-clickhouse[chdb]'"
+        },
+        {
+          "command": "mkdir -p ~/ch && curl -fsSL -o ~/ch/clickhouse https://builds.clickhouse.com/master/amd64/clickhouse && chmod +x ~/ch/clickhouse",
+          "purpose": "download a user-level ClickHouse server binary to act as the local backend for the ClickHouse tools"
         }
       ],
       "manual_steps": [],
@@ -115,111 +119,195 @@
   "verification": {
     "level": "service",
     "unverified_reason": null,
-    "checked_at": "2026-11-16T01:25:57.864570+08:00",
+    "checked_at": "2026-12-16T05:54:49.592075+08:00",
     "runs": [
       {
-        "id": "verify-mcp-clickhouse-20261116-012430-c49c",
+        "id": "verify-mcp-clickhouse-20261216-055153-23ae",
         "level": "service",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:12c0a02edc50",
-        "checked_at": "2026-11-16T01:25:57.864570+08:00",
-        "tool_version": "0.7.0",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T05:54:49.592075+08:00",
+        "tool_version": "0.10.0",
         "install_method": "uv",
         "replayed": true,
         "steps": [
           {
             "command": "uv tool install 'mcp-clickhouse[chdb]'",
-            "purpose": "uv tool install 'mcp-clickhouse[chdb]' (puts mcp-clickhouse on PATH, with the chDB extra)"
+            "purpose": "uv tool install 'mcp-clickhouse[chdb]'"
+          },
+          {
+            "command": "mkdir -p ~/ch && curl -fsSL -o ~/ch/clickhouse https://builds.clickhouse.com/master/amd64/clickhouse && chmod +x ~/ch/clickhouse",
+            "purpose": "download a user-level ClickHouse server binary to act as the local backend for the ClickHouse tools"
           }
         ],
         "smoke_tests": [
           {
-            "command": "CHDB_ENABLED=true python3 ~/.pickfit/mcp_probe.py --timeout 120 -- mcp-clickhouse",
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 -- env CLICKHOUSE_HOST=127.0.0.1 CLICKHOUSE_PORT=8123 CLICKHOUSE_USER=default CLICKHOUSE_PASSWORD= CLICKHOUSE_SECURE=false CHDB_ENABLED=true CHDB_DATA_PATH=/tmp/chdbdata mcp-clickhouse",
             "expected_signal": "handshake: ok",
             "exit_code": 0,
             "passed": true,
             "observed_excerpt": "handshake: ok",
+            "setup": [
+              {
+                "command": "mkdir -p ~/chdata && cd ~/chdata && ~/ch/clickhouse server -- --listen_host=127.0.0.1",
+                "background": true,
+                "port": 8123
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call run_query --args '{\"query\":\"SELECT item, amt FROM shop.orders WHERE amt > 1 ORDER BY id\"}' -- env CLICKHOUSE_HOST=127.0.0.1 CLICKHOUSE_PORT=8123 CLICKHOUSE_USER=default CLICKHOUSE_PASSWORD= CLICKHOUSE_SECURE=false mcp-clickhouse",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=run_query content=text text_chars=77",
+            "setup": [
+              {
+                "command": "mkdir -p ~/chdata && cd ~/chdata && ~/ch/clickhouse server -- --listen_host=127.0.0.1",
+                "background": true,
+                "port": 8123
+              },
+              {
+                "command": "~/ch/clickhouse client --multiquery --query \"CREATE DATABASE IF NOT EXISTS shop; CREATE TABLE IF NOT EXISTS shop.orders (id UInt32, item String, amt Decimal(10,2)) ENGINE=MergeTree ORDER BY id; INSERT INTO shop.orders VALUES (1,'apple',1.50),(2,'banana',0.75),(3,'cherry',4.20)\"",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call list_databases --args '{}' -- env CLICKHOUSE_HOST=127.0.0.1 CLICKHOUSE_PORT=8123 CLICKHOUSE_USER=default CLICKHOUSE_PASSWORD= CLICKHOUSE_SECURE=false mcp-clickhouse",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=list_databases content=text text_chars=73",
+            "setup": [
+              {
+                "command": "mkdir -p ~/chdata && cd ~/chdata && ~/ch/clickhouse server -- --listen_host=127.0.0.1",
+                "background": true,
+                "port": 8123
+              },
+              {
+                "command": "~/ch/clickhouse client --multiquery --query \"CREATE DATABASE IF NOT EXISTS shop; CREATE TABLE IF NOT EXISTS shop.orders (id UInt32, item String, amt Decimal(10,2)) ENGINE=MergeTree ORDER BY id; INSERT INTO shop.orders VALUES (1,'apple',1.50),(2,'banana',0.75),(3,'cherry',4.20)\"",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call list_tables --args '{\"database\":\"shop\",\"include_detailed_columns\":false}' -- env CLICKHOUSE_HOST=127.0.0.1 CLICKHOUSE_PORT=8123 CLICKHOUSE_USER=default CLICKHOUSE_PASSWORD= CLICKHOUSE_SECURE=false mcp-clickhouse",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=list_tables content=text text_chars=606",
+            "setup": [
+              {
+                "command": "mkdir -p ~/chdata && cd ~/chdata && ~/ch/clickhouse server -- --listen_host=127.0.0.1",
+                "background": true,
+                "port": 8123
+              },
+              {
+                "command": "~/ch/clickhouse client --multiquery --query \"CREATE DATABASE IF NOT EXISTS shop; CREATE TABLE IF NOT EXISTS shop.orders (id UInt32, item String, amt Decimal(10,2)) ENGINE=MergeTree ORDER BY id; INSERT INTO shop.orders VALUES (1,'apple',1.50),(2,'banana',0.75),(3,'cherry',4.20)\"",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call run_chdb_select_query --args '{\"query\":\"SELECT number, number*number AS sq FROM numbers(4)\"}' -- env CHDB_ENABLED=true CLICKHOUSE_ENABLED=false CHDB_DATA_PATH=/tmp/chdbdata mcp-clickhouse",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=run_chdb_select_query content=text text_chars=96",
             "setup": [],
             "offline": true
           },
           {
-            "command": "CHDB_ENABLED=true CLICKHOUSE_ENABLED=false python3 ~/.pickfit/mcp_probe.py --timeout 120 --call run_chdb_select_query --args '{\"query\":\"SELECT number, number*2 AS doubled FROM numbers(3)\"}' -- mcp-clickhouse",
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call run_query --args '{\"query\":\"SELECT getSetting('\"'\"'readonly'\"'\"') AS readonly_mode\"}' -- env CLICKHOUSE_HOST=127.0.0.1 CLICKHOUSE_PORT=8123 CLICKHOUSE_USER=default CLICKHOUSE_PASSWORD= CLICKHOUSE_SECURE=false mcp-clickhouse",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=run_chdb_select_query content=text text_chars=87",
-            "setup": [],
+            "observed_excerpt": "tools/call: ok tool=run_query content=text text_chars=45",
+            "setup": [
+              {
+                "command": "mkdir -p ~/chdata && cd ~/chdata && ~/ch/clickhouse server -- --listen_host=127.0.0.1",
+                "background": true,
+                "port": 8123
+              }
+            ],
             "offline": true
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "pip install mcp-clickhouse (base package); run_chdb_select_query requires the optional chdb extra",
-            "actually_needed": "Installed with uv tool install 'mcp-clickhouse[chdb]' so the chDB tool works. Without CHDB_ENABLED=true only the ClickHouse tools are listed.",
-            "kind": "note"
+            "readme_said": "Point CLICKHOUSE_HOST etc. at your own ClickHouse service",
+            "actually_needed": "No ClickHouse service was available, so I downloaded the official single-binary build from builds.clickhouse.com (master, 27.1.1.157) and ran `clickhouse server` as a normal user on 127.0.0.1:8123, with user default and an empty password and CLICKHOUSE_SECURE=false",
+            "kind": "sandbox"
           },
           {
-            "readme_said": "ClickHouse tools need a reachable ClickHouse server (CLICKHOUSE_HOST etc.)",
-            "actually_needed": "The official ClickHouse binary from builds.clickhouse.com crashed with a segfault in this sandbox, so the box had no local server. run_query, list_databases and list_tables could not be tested.",
-            "kind": "sandbox"
+            "readme_said": "Claude Desktop config launches it with `uv run --with mcp-clickhouse ...`",
+            "actually_needed": "After `uv tool install`, the `mcp-clickhouse` executable on PATH works as the launch command directly",
+            "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Both checks show the MCP server completing its handshake; the first lists 4 tools, and the second calls run_chdb_select_query, which returns the correct rows for numbers(3).",
+          "observed": "All three checks succeed: the handshake lists 4 tools with chDB enabled, run_query returns the filtered rows, and list_databases returns the database list including shop.",
           "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-mcp-clickhouse-20261116-012430-c49c/report.json",
+          "trace_path": "runs/verify/verify-mcp-clickhouse-20261216-055153-23ae/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-mcp-clickhouse-20261116-012430-c49c/check-1-cmd4.judged.png",
-            "runs/verify/verify-mcp-clickhouse-20261116-012430-c49c/check-2-cmd5.judged.png"
+            "runs/verify/verify-mcp-clickhouse-20261216-055153-23ae/check-1-cmd5.judged.png",
+            "runs/verify/verify-mcp-clickhouse-20261216-055153-23ae/check-2-cmd6.judged.png",
+            "runs/verify/verify-mcp-clickhouse-20261216-055153-23ae/check-3-cmd7.judged.png"
           ],
           "evidence_url": null
         },
         "actor_model": "claude-opus-5-5",
-        "cost_usd": 0.220901,
+        "cost_usd": 0.26907,
         "mcp": {
           "transport": "stdio",
           "launch": [
+            "env",
+            "CLICKHOUSE_HOST=127.0.0.1",
+            "CLICKHOUSE_PORT=8123",
+            "CLICKHOUSE_USER=default",
+            "CLICKHOUSE_PASSWORD=",
+            "CLICKHOUSE_SECURE=false",
             "mcp-clickhouse"
           ],
           "url": null,
           "protocol_version": "2025-11-25",
           "server_name": "mcp-clickhouse",
-          "server_version": "0.7.0",
+          "server_version": "0.10.0",
           "tools": [
-            "run_chdb_select_query"
+            "list_databases",
+            "list_tables",
+            "run_query"
           ],
-          "tool_count": 1,
-          "called_tool": "run_chdb_select_query",
-          "offline": true
+          "tool_count": 3,
+          "called_tool": "run_query",
+          "offline": true,
+          "description_flags": [],
+          "tool_annotations": {
+            "read_only": 3,
+            "destructive": 0,
+            "open_world": 1
+          }
         },
         "features": [
           {
             "feature": "run SQL queries on ClickHouse",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "needs_service",
-            "failure": null,
-            "note": "run_query needs a ClickHouse server; the local ClickHouse binary crashed with a segfault here (commands 3, 6)"
-          },
-          {
-            "feature": "list databases and tables",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "needs_service",
-            "failure": null,
-            "note": "list_databases/list_tables need a ClickHouse server; none could run in this box"
-          },
-          {
-            "feature": "query data with embedded chDB engine",
             "status": "checked",
             "smoke_tests": [
               1
@@ -229,19 +317,42 @@
             "note": null
           },
           {
-            "feature": "read-only mode by default",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "needs_service",
+            "feature": "list databases and tables",
+            "status": "checked",
+            "smoke_tests": [
+              2,
+              3
+            ],
+            "reason": null,
             "failure": null,
-            "note": "read-only enforcement applies to run_query against a ClickHouse server, which could not be started"
+            "note": null
+          },
+          {
+            "feature": "query data with embedded chDB engine",
+            "status": "checked",
+            "smoke_tests": [
+              4
+            ],
+            "reason": null,
+            "failure": null,
+            "note": null
+          },
+          {
+            "feature": "read-only mode by default",
+            "status": "checked",
+            "smoke_tests": [
+              5
+            ],
+            "reason": null,
+            "failure": null,
+            "note": null
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-16T01:25:57.864570+08:00",
+    "last_passed_at": "2026-12-16T05:54:49.592075+08:00",
     "reverify_cycle_days": 30,
-    "reverify_due_at": "2026-12-16T01:25:57.864570+08:00"
+    "reverify_due_at": "2027-01-15T05:54:49.592075+08:00"
   },
   "mcp": {
     "transports": [
@@ -376,16 +487,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T05:54:49+08:00",
     "quality": {
-      "total": 86.4,
-      "raw_total": 86.4,
+      "total": 83.1,
+      "raw_total": 83.1,
       "confidence": 0.77,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": 1.0,
+          "score": 0.85,
           "weight": 20.0
         },
         "install_docs": {
@@ -438,7 +549,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 4.41
+      "value": 4.24
     },
     "docs_rubric": {
       "model": "claude-opus-5-5",
@@ -1042,5 +1153,5 @@
     }
   ],
   "first_seen_at": "2026-11-16T01:24:13+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T05:54:49.597505+08:00"
 }

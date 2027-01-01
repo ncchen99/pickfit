@@ -104,18 +104,18 @@
     },
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-dukascopy-go-20261031-035648-3d4e",
+      "run_id": "verify-dukascopy-go-20261216-061926-2d25",
       "method": "binary",
       "steps": [
         {
           "command": "mkdir -p ~/.local/bin /tmp/dukago && curl -fsSL -o /tmp/dukago/dukascopy-go.tar.gz https://github.com/Nosvemos/dukascopy-go/releases/download/v0.2.0/dukascopy-go_0.2.0_linux_amd64.tar.gz && tar -xzf /tmp/dukago/dukascopy-go.tar.gz -C /tmp/dukago && cp /tmp/dukago/dukascopy-go ~/.local/bin/dukascopy-go && chmod +x ~/.local/bin/dukascopy-go",
-          "purpose": "download and install linux_amd64 release binary"
+          "purpose": "Download v0.2.0 linux_amd64 release tarball, extract, copy binary to ~/.local/bin"
         }
       ],
       "manual_steps": [],
       "check": {
-        "command": "dukascopy-go --version",
-        "expected_signal": "dukascopy-go 0.2.0"
+        "command": "dukascopy-go download --help",
+        "expected_signal": "dukascopy-go download --symbol eurusd --timeframe m1 --last 30d --output ./eurusd_m1.csv"
       },
       "first_task": "dukascopy-go instruments --query gold"
     },
@@ -149,145 +149,107 @@
   "verification": {
     "level": "function",
     "unverified_reason": null,
-    "checked_at": "2026-10-31T03:59:10.227410+08:00",
+    "checked_at": "2026-12-16T06:21:12.420036+08:00",
     "runs": [
       {
-        "id": "verify-dukascopy-go-20261031-035648-3d4e",
+        "id": "verify-dukascopy-go-20261216-061926-2d25",
         "level": "function",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T03:59:10.227410+08:00",
-        "tool_version": "0.2.0 (7a6759c)",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:21:12.420036+08:00",
+        "tool_version": null,
         "install_method": "binary",
         "replayed": true,
         "steps": [
           {
             "command": "mkdir -p ~/.local/bin /tmp/dukago && curl -fsSL -o /tmp/dukago/dukascopy-go.tar.gz https://github.com/Nosvemos/dukascopy-go/releases/download/v0.2.0/dukascopy-go_0.2.0_linux_amd64.tar.gz && tar -xzf /tmp/dukago/dukascopy-go.tar.gz -C /tmp/dukago && cp /tmp/dukago/dukascopy-go ~/.local/bin/dukascopy-go && chmod +x ~/.local/bin/dukascopy-go",
-            "purpose": "download and install linux_amd64 release binary"
+            "purpose": "Download v0.2.0 linux_amd64 release tarball, extract, copy binary to ~/.local/bin"
           }
         ],
         "smoke_tests": [
           {
-            "command": "dukascopy-go --version",
-            "expected_signal": "dukascopy-go 0.2.0",
+            "command": "dukascopy-go download --help",
+            "expected_signal": "dukascopy-go download --symbol eurusd --timeframe m1 --last 30d --output ./eurusd_m1.csv",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "date: 2026-08-17T19:46:34Z",
+            "observed_excerpt": "dukascopy-go download --symbol eurusd --timeframe m1 --last 30d --output ./eurusd_m1.csv",
             "setup": [],
             "offline": true
           },
           {
             "command": "dukascopy-go instruments --query gold",
-            "expected_signal": "XAU/USD",
+            "expected_signal": "XAU/USD XAUUSD Gold vs US Dollar",
             "exit_code": 0,
             "passed": true,
             "observed_excerpt": "XAU/USD XAUUSD Gold vs US Dollar",
             "setup": [],
             "offline": true
-          },
-          {
-            "command": "dukascopy-go download --symbol eurusd --timeframe m1 --from 2024-01-01 --to 2024-01-02 --output /tmp/eurusd_m1.csv",
-            "expected_signal": "",
-            "exit_code": 1,
-            "passed": false,
-            "observed_excerpt": "<H2>The request could not be satisfied.</H2> <HR noshade size=\"1px\"> Request blocked. We can't connect to the server for this app or website at this time. There might be too much traffic or a configuration error. Try again later, or c",
-            "setup": [],
-            "offline": null
-          },
-          {
-            "command": "timeout 15 dukascopy-go live --symbol eurusd --timeframe tick --format jsonl",
-            "expected_signal": "",
-            "exit_code": 124,
-            "passed": false,
-            "observed_excerpt": "\u001b[36mlive\u001b[0m streaming EUR/USD [TICK] (poll every 1s) — press Ctrl+C to stop",
-            "setup": [],
-            "offline": null
-          },
-          {
-            "command": "dukascopy-go download --symbol eurusd --timeframe m1 --from 2024-01-01 --to 2024-01-02 --output /tmp/eurusd_ml.csv --features returns:log,rsi:14,ema:20",
-            "expected_signal": "",
-            "exit_code": 1,
-            "passed": false,
-            "observed_excerpt": "<H2>The request could not be satisfied.</H2> <HR noshade size=\"1px\"> Request blocked. We can't connect to the server for this app or website at this time. There might be too much traffic or a configuration error. Try again later, or c",
-            "setup": [],
-            "offline": null
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "pip install dukascopy-go / pip install 'dukascopy-go[pandas]'",
-            "actually_needed": "installed pre-built linux_amd64 binary v0.2.0 from GitHub Releases into ~/.local/bin; PyPI returns 404 for dukascopy-go",
-            "kind": "readme_wrong"
-          },
-          {
-            "readme_said": "go install github.com/Nosvemos/dukascopy-go/cmd/dukascopy-go@latest (go 1.26+)",
-            "actually_needed": "used release binary; box has no Go toolchain so go install cannot run here",
-            "kind": "sandbox"
-          },
-          {
-            "readme_said": "download / live examples query Dukascopy API successfully",
-            "actually_needed": "Dukascopy API jetta.dukascopy.com returned 403 Forbidden (CloudFront Request blocked) for every download; live stream emitted no ticks",
+            "readme_said": "go install github.com/Nosvemos/dukascopy-go/cmd/dukascopy-go@latest (Go 1.26+)",
+            "actually_needed": "The prebuilt v0.2.0 linux_amd64 release binary works without Go",
             "kind": "note"
+          },
+          {
+            "readme_said": "dukascopy-go download --symbol eurusd --timeframe m1 --last 30d ...",
+            "actually_needed": "Dukascopy's public endpoints (jetta.dukascopy.com 403 via CloudFront, datafeed.dukascopy.com 503) refuse requests from this sandbox's network, so no data downloads work here",
+            "kind": "sandbox"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show gold query listing XAU/USD and version output showing dukascopy-go 0.2.0.",
-          "model": "muse-spark-1.3"
+          "observed": "Image 1 lists gold instruments including 'XAU/USD XAUUSD Gold vs US Dollar'; image 2 shows the full download help with options and the expected example line.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-dukascopy-go-20261031-035648-3d4e/report.json",
+          "trace_path": "runs/verify/verify-dukascopy-go-20261216-061926-2d25/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-dukascopy-go-20261031-035648-3d4e/check-1-cmd10.judged.png",
-            "runs/verify/verify-dukascopy-go-20261031-035648-3d4e/check-2-cmd9.judged.png"
+            "runs/verify/verify-dukascopy-go-20261216-061926-2d25/check-1-cmd6.judged.png",
+            "runs/verify/verify-dukascopy-go-20261216-061926-2d25/check-2-cmd2.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.098582,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.155047,
         "features": [
           {
             "feature": "download historical tick and bar data",
-            "status": "test_failed",
-            "smoke_tests": [
-              2
-            ],
-            "reason": "needs_account",
-            "failure": "sandbox",
-            "note": "Dukascopy API 403 Request blocked, no data"
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "needs_service",
+            "failure": null,
+            "note": "Dukascopy's servers refused this box: jetta.dukascopy.com returned 403 Request blocked and datafeed.dukascopy.com returned 503. No account is needed; the tool itself is not at fault."
           },
           {
             "feature": "stream real-time market data",
-            "status": "test_failed",
-            "smoke_tests": [
-              3
-            ],
-            "reason": null,
-            "failure": "sandbox",
-            "note": "live banner only, zero ticks in 15s; upstream blocked"
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "needs_service",
+            "failure": null,
+            "note": "The live stream started and polled but printed no ticks in 30 seconds, likely because the same Dukascopy servers are blocked from this box."
           },
           {
             "feature": "calculate quant indicators on download",
-            "status": "test_failed",
-            "smoke_tests": [
-              4
-            ],
-            "reason": "needs_account",
-            "failure": "sandbox",
-            "note": "same Dukascopy API 403, no feature output"
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "needs_service",
+            "failure": null,
+            "note": "Indicators are computed during a download, and downloads cannot reach Dukascopy from this box."
           }
         ]
       }
     ],
-    "last_passed_at": "2026-10-31T03:59:10.227410+08:00",
+    "last_passed_at": "2026-12-16T06:21:12.420036+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-01-29T03:59:10.227410+08:00"
+    "reverify_due_at": "2027-03-16T06:21:12.420036+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -450,16 +412,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:21:12+08:00",
     "quality": {
-      "total": 78.9,
-      "raw_total": 78.9,
+      "total": 82.5,
+      "raw_total": 82.5,
       "confidence": 0.59,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": 0.7225,
+          "score": 0.85,
           "weight": 20.0
         },
         "install_docs": {
@@ -510,7 +472,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 54.2,
+      "value": 56.68,
       "blocked_by": "function_coverage"
     },
     "docs_rubric": {
@@ -939,5 +901,5 @@
     }
   ],
   "first_seen_at": "2026-10-30T23:41:31+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:21:12.421013+08:00"
 }

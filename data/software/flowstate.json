@@ -124,24 +124,24 @@
     },
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-flowstate-20261101-160740-ee50",
+      "run_id": "verify-flowstate-20261216-061927-7e3a",
       "method": "source",
       "steps": [
         {
           "command": "git clone https://github.com/dialectforge/FlowState.git FlowState",
-          "purpose": "Clone FlowState repo"
+          "purpose": "git clone the repo"
         },
         {
           "command": "cd FlowState && python3 -m venv .venv && .venv/bin/python -m pip install -e mcp-server 2>&1",
-          "purpose": "Create venv and pip install -e mcp-server"
+          "purpose": "create .venv and pip install -e mcp-server"
         }
       ],
       "manual_steps": [],
       "check": {
-        "command": "FlowState/.venv/bin/python -m flowstate --help 2>&1",
-        "expected_signal": "usage: flowstate"
+        "command": "python3 -c \"import sqlite3;c=sqlite3.connect('/tmp/fs/flowstate.db');print(c.execute('select id,name from projects').fetchall());print(c.execute('select id,title,status from todos').fetchall());print([r for r in c.execute('select name from sqlite_master where type=\\'table\\'').fetchall() if 'decision' in r[0] or 'conversation' in r[0]])\"",
+        "expected_signal": "[(1, 'Fix login redirect bug', 'pending')]"
       },
-      "first_task": null
+      "first_task": "python3 -c \"import sqlite3;c=sqlite3.connect('/tmp/fs/flowstate.db');print(c.execute('select id,name from projects').fetchall());print(c.execute('select id,title,status from todos').fetchall());print([r for r in c.execute('select name from sqlite_master where type=\\'table\\'').fetchall() if 'decision"
     },
     "windows": {
       "basis": "readme_claim",
@@ -173,7 +173,7 @@
   "verification": {
     "level": "service",
     "unverified_reason": null,
-    "checked_at": "2026-11-01T19:32:11.383540+08:00",
+    "checked_at": "2026-12-16T06:22:01.226550+08:00",
     "runs": [
       {
         "id": "verify-flowstate-20261101-185255-d34a",
@@ -367,40 +367,31 @@
         ]
       },
       {
-        "id": "verify-flowstate-20261101-160740-ee50",
+        "id": "verify-flowstate-20261216-061927-7e3a",
         "level": "service",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:f56cd5b7aa53",
-        "checked_at": "2026-11-01T16:09:23.261566+08:00",
-        "tool_version": "2.4.5",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:22:01.226550+08:00",
+        "tool_version": "2.5.0",
         "install_method": "source",
         "replayed": true,
         "steps": [
           {
             "command": "git clone https://github.com/dialectforge/FlowState.git FlowState",
-            "purpose": "Clone FlowState repo"
+            "purpose": "git clone the repo"
           },
           {
             "command": "cd FlowState && python3 -m venv .venv && .venv/bin/python -m pip install -e mcp-server 2>&1",
-            "purpose": "Create venv and pip install -e mcp-server"
+            "purpose": "create .venv and pip install -e mcp-server"
           }
         ],
         "smoke_tests": [
           {
-            "command": "FlowState/.venv/bin/python -m flowstate --help 2>&1",
-            "expected_signal": "usage: flowstate",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "usage: flowstate [-h] [--transport {stdio,http}] [--host HOST] [--port PORT]",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "mkdir -p /tmp/fs-test && FLOWSTATE_WORKSPACE=/tmp/fs-test python3 ~/.pickfit/mcp_probe.py -- FlowState/.venv/bin/python -m flowstate",
+            "command": "cd FlowState && FLOWSTATE_DB=/tmp/fs/flowstate.db FLOWSTATE_UPDATE_CHECK=0 python3 ~/.pickfit/mcp_probe.py --timeout 120 -- .venv/bin/python -m flowstate",
             "expected_signal": "handshake: ok",
             "exit_code": 0,
             "passed": true,
@@ -409,70 +400,147 @@
             "offline": true
           },
           {
-            "command": "FLOWSTATE_WORKSPACE=/tmp/fs-test python3 ~/.pickfit/mcp_probe.py --call manage_projects --args '{\"action\":\"create\",\"project\":\"testproj\",\"name\":\"Test Project\",\"description\":\"demo\"}' -- FlowState/.venv/bin/python -m flowstate",
+            "command": "cd FlowState && FLOWSTATE_DB=/tmp/fs/flowstate.db FLOWSTATE_UPDATE_CHECK=0 FLOWSTATE_WORKSPACE=laptop-A python3 ~/.pickfit/mcp_probe.py --timeout 120 --call log_work --args '{\"project\":\"Atlas\",\"kind\":\"decision\",\"summary\":\"Use Postgres not SQLite because of multiple users\"}' -- .venv/bin/python -m flowstate",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=manage_projects content=text text_chars=254",
-            "setup": [],
+            "observed_excerpt": "tools/call: ok tool=log_work content=text text_chars=559",
+            "setup": [
+              {
+                "command": "cd FlowState && FLOWSTATE_DB=/tmp/fs/flowstate.db FLOWSTATE_UPDATE_CHECK=0 python3 ~/.pickfit/mcp_probe.py --timeout 120 --call manage_projects --args '{\"action\":\"create\",\"name\":\"Atlas\",\"description\":\"demo project\"}' -- .venv/bin/python -m flowstate",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           },
           {
-            "command": "FLOWSTATE_WORKSPACE=/tmp/fs-test python3 ~/.pickfit/mcp_probe.py --call start_here --args '{\"project\":\"testproj\"}' -- FlowState/.venv/bin/python -m flowstate",
+            "command": "cd FlowState && FLOWSTATE_DB=/tmp/fs/flowstate.db FLOWSTATE_UPDATE_CHECK=0 FLOWSTATE_WORKSPACE=laptop-A python3 ~/.pickfit/mcp_probe.py --timeout 120 --call log_work --args '{\"project\":\"Atlas\",\"kind\":\"todo\",\"summary\":\"Fix login redirect bug\"}' -- .venv/bin/python -m flowstate",
             "expected_signal": "tools/call: ok",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "tools/call: ok tool=start_here content=text text_chars=646",
-            "setup": [],
+            "observed_excerpt": "tools/call: ok tool=log_work content=text text_chars=445",
+            "setup": [
+              {
+                "command": "cd FlowState && FLOWSTATE_DB=/tmp/fs/flowstate.db FLOWSTATE_UPDATE_CHECK=0 python3 ~/.pickfit/mcp_probe.py --timeout 120 --call manage_projects --args '{\"action\":\"create\",\"name\":\"Atlas\",\"description\":\"demo project\"}' -- .venv/bin/python -m flowstate",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "cd FlowState && FLOWSTATE_DB=/tmp/fs/flowstate.db FLOWSTATE_UPDATE_CHECK=0 FLOWSTATE_WORKSPACE=desktop-B python3 ~/.pickfit/mcp_probe.py --timeout 120 --call start_here --args '{\"project\":\"Atlas\",\"size\":\"quick\"}' -- .venv/bin/python -m flowstate",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=start_here content=text text_chars=1022",
+            "setup": [
+              {
+                "command": "cd FlowState && FLOWSTATE_DB=/tmp/fs/flowstate.db FLOWSTATE_UPDATE_CHECK=0 python3 ~/.pickfit/mcp_probe.py --timeout 120 --call manage_projects --args '{\"action\":\"create\",\"name\":\"Atlas\",\"description\":\"demo project\"}' -- .venv/bin/python -m flowstate",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd FlowState && FLOWSTATE_DB=/tmp/fs/flowstate.db FLOWSTATE_UPDATE_CHECK=0 FLOWSTATE_WORKSPACE=laptop-A python3 ~/.pickfit/mcp_probe.py --timeout 120 --call log_work --args '{\"project\":\"Atlas\",\"kind\":\"decision\",\"summary\":\"Use Postgres not SQLite because of multiple users\"}' -- .venv/bin/python -m flowstate",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd FlowState && FLOWSTATE_DB=/tmp/fs/flowstate.db FLOWSTATE_UPDATE_CHECK=0 FLOWSTATE_WORKSPACE=laptop-A python3 ~/.pickfit/mcp_probe.py --timeout 120 --call log_work --args '{\"project\":\"Atlas\",\"kind\":\"todo\",\"summary\":\"Fix login redirect bug\"}' -- .venv/bin/python -m flowstate",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "cd FlowState && FLOWSTATE_DB=/tmp/fs/flowstate.db FLOWSTATE_UPDATE_CHECK=0 FLOWSTATE_WORKSPACE=desktop-B FLOWSTATE_MODEL=other-model python3 ~/.pickfit/mcp_probe.py --timeout 120 --call search --args '{\"query\":\"Postgres\",\"project\":\"Atlas\",\"limit\":1}' -- .venv/bin/python -m flowstate",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=search content=text text_chars=529",
+            "setup": [
+              {
+                "command": "cd FlowState && FLOWSTATE_DB=/tmp/fs/flowstate.db FLOWSTATE_UPDATE_CHECK=0 python3 ~/.pickfit/mcp_probe.py --timeout 120 --call manage_projects --args '{\"action\":\"create\",\"name\":\"Atlas\",\"description\":\"demo project\"}' -- .venv/bin/python -m flowstate",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd FlowState && FLOWSTATE_DB=/tmp/fs/flowstate.db FLOWSTATE_UPDATE_CHECK=0 FLOWSTATE_WORKSPACE=laptop-A python3 ~/.pickfit/mcp_probe.py --timeout 120 --call log_work --args '{\"project\":\"Atlas\",\"kind\":\"decision\",\"summary\":\"Use Postgres not SQLite because of multiple users\"}' -- .venv/bin/python -m flowstate",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "python3 -c \"import sqlite3;c=sqlite3.connect('/tmp/fs/flowstate.db');print(c.execute('select id,name from projects').fetchall());print(c.execute('select id,title,status from todos').fetchall());print([r for r in c.execute('select name from sqlite_master where type=\\'table\\'').fetchall() if 'decision' in r[0] or 'conversation' in r[0]])\"",
+            "expected_signal": "[(1, 'Fix login redirect bug', 'pending')]",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "[(1, 'Fix login redirect bug', 'pending')]",
+            "setup": [
+              {
+                "command": "cd FlowState && FLOWSTATE_DB=/tmp/fs/flowstate.db FLOWSTATE_UPDATE_CHECK=0 python3 ~/.pickfit/mcp_probe.py --timeout 120 --call manage_projects --args '{\"action\":\"create\",\"name\":\"Atlas\",\"description\":\"demo project\"}' -- .venv/bin/python -m flowstate",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd FlowState && FLOWSTATE_DB=/tmp/fs/flowstate.db FLOWSTATE_UPDATE_CHECK=0 FLOWSTATE_WORKSPACE=laptop-A python3 ~/.pickfit/mcp_probe.py --timeout 120 --call log_work --args '{\"project\":\"Atlas\",\"kind\":\"decision\",\"summary\":\"Use Postgres not SQLite because of multiple users\"}' -- .venv/bin/python -m flowstate",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd FlowState && FLOWSTATE_DB=/tmp/fs/flowstate.db FLOWSTATE_UPDATE_CHECK=0 FLOWSTATE_WORKSPACE=laptop-A python3 ~/.pickfit/mcp_probe.py --timeout 120 --call log_work --args '{\"project\":\"Atlas\",\"kind\":\"todo\",\"summary\":\"Fix login redirect bug\"}' -- .venv/bin/python -m flowstate",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           }
         ],
         "pitfalls": [
           {
-            "readme_said": ".venv/bin/python -m pip install -e mcp-server assumes .venv exists",
-            "actually_needed": "Create venv first with python3 -m venv .venv",
-            "kind": "sandbox"
-          },
-          {
-            "readme_said": "FLOWSTATE_WORKSPACE env var usage documented but default DB location not obvious",
-            "actually_needed": "Default SQLite is at ~/.local/share/flowstate/flowstate.db not in workspace; workspace name must match exact project name for log_work/manage_todos",
+            "readme_said": "Database created at FLOWSTATE_DB if set, else ~/.local/share/flowstate/flowstate.db on Linux",
+            "actually_needed": "Set FLOWSTATE_DB=/tmp/fs/flowstate.db for the checks so every probe launch shared one throwaway database, and FLOWSTATE_UPDATE_CHECK=0 to stop the daily GitHub check",
             "kind": "note"
           },
           {
-            "readme_said": "manage_todos action=\"create\" in README example",
-            "actually_needed": "Valid actions are add, list, next etc. - create returns validation error and list with wrong project name gives KeyError",
-            "kind": "readme_wrong"
+            "readme_said": "FlowState is not on PyPI; install it from the repository",
+            "actually_needed": "Later in the README it says the package is on PyPI as flowstatemcp. The clone plus pip install -e mcp-server worked here.",
+            "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show --help usage, MCP handshake with 12 tools, and successful manage_projects create returning Test Project.",
-          "model": "muse-spark-1.3"
+          "observed": "The MCP server handshake succeeded with 12 tools listed, and both log_work calls returned logged records (a decision and a todo).",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-flowstate-20261101-160740-ee50/report.json",
+          "trace_path": "runs/verify/verify-flowstate-20261216-061927-7e3a/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-flowstate-20261101-160740-ee50/check-1-cmd4.judged.png",
-            "runs/verify/verify-flowstate-20261101-160740-ee50/check-2-cmd6.judged.png",
-            "runs/verify/verify-flowstate-20261101-160740-ee50/check-3-cmd7.judged.png"
+            "runs/verify/verify-flowstate-20261216-061927-7e3a/check-1-cmd5.judged.png",
+            "runs/verify/verify-flowstate-20261216-061927-7e3a/check-2-cmd7.judged.png",
+            "runs/verify/verify-flowstate-20261216-061927-7e3a/check-3-cmd8.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "meta-models/muse-spark-open-1026",
-        "cost_usd": 0.107635,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.38132,
         "mcp": {
           "transport": "stdio",
           "launch": [
-            "FlowState/.venv/bin/python",
+            ".venv/bin/python",
             "-m",
             "flowstate"
           ],
           "url": null,
           "protocol_version": "2025-11-25",
           "server_name": "flowstate",
-          "server_version": "2.4.5",
+          "server_version": "2.5.0",
           "tools": [
             "start_here",
             "log_work",
@@ -488,17 +556,25 @@
             "manage_memory"
           ],
           "tool_count": 12,
-          "called_tool": "manage_projects",
-          "offline": true
+          "called_tool": "log_work",
+          "offline": true,
+          "description_flags": [],
+          "tool_annotations": {
+            "read_only": 2,
+            "destructive": 6,
+            "open_world": 0
+          }
         },
         "features": [
           {
             "feature": "Share project memory across AI apps",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              4
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows only a single project creation with no evidence of sharing across multiple apps."
+            "note": null
           },
           {
             "feature": "Read short project brief when starting",
@@ -512,26 +588,31 @@
           },
           {
             "feature": "Record decisions, changes, problems and todos",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_attempted",
+            "status": "checked",
+            "smoke_tests": [
+              1,
+              2
+            ],
+            "reason": null,
             "failure": null,
-            "note": "command budget exhausted before correct probe call; manual direct JSON call with project='Test Project' kind=decision succeeded"
+            "note": null
           },
           {
             "feature": "Store memory locally in SQLite file",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              4
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows project creation but cites no SQLite file or local storage location."
+            "note": null
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-01T19:32:11.383540+08:00",
+    "last_passed_at": "2026-12-16T06:22:01.226550+08:00",
     "reverify_cycle_days": 30,
-    "reverify_due_at": "2026-12-01T19:32:11.383540+08:00"
+    "reverify_due_at": "2027-01-15T06:22:01.226550+08:00"
   },
   "mcp": {
     "transports": [
@@ -1300,5 +1381,5 @@
     }
   ],
   "first_seen_at": "2026-10-31T13:37:31+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:22:01.231195+08:00"
 }

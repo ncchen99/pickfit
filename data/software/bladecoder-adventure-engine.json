@@ -84,21 +84,27 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-bladecoder-adventure-engine-20261102-011325-ba4c",
+      "run_id": "verify-bladecoder-adventure-engine-20261216-062602-7598",
       "method": "other",
       "steps": [
         {
           "command": "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
-          "purpose": "Add Flathub remote per user"
+          "purpose": "add Flathub remote for the user"
         },
         {
-          "command": "flatpak install --user -y flathub com.bladecoder.adventure-editor",
-          "purpose": "Install Bladecoder editor via Flatpak"
+          "command": "dbus-run-session -- sh -c 'DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS flatpak install --user -y --noninteractive flathub com.bladecoder.adventure-editor'",
+          "purpose": "install com.bladecoder.adventure-editor from Flathub (with a D-Bus session bus standing in for the missing system bus)"
         }
       ],
-      "manual_steps": [],
-      "check": null,
-      "first_task": "flatpak run com.bladecoder.adventure-editor"
+      "manual_steps": [
+        "sudo apt-get install -y flatpak",
+        "sudo apt-get install -y xvfb"
+      ],
+      "check": {
+        "command": "flatpak info --user com.bladecoder.adventure-editor",
+        "expected_signal": "ID: com.bladecoder.adventure-editor"
+      },
+      "first_task": "flatpak info --user com.bladecoder.adventure-editor"
     },
     "windows": null
   },
@@ -117,105 +123,151 @@
   "verification": {
     "level": "install",
     "unverified_reason": null,
-    "checked_at": "2026-11-02T01:16:19.529849+08:00",
+    "checked_at": "2026-12-16T06:35:44.883266+08:00",
     "runs": [
       {
-        "id": "verify-bladecoder-adventure-engine-20261102-011325-ba4c",
+        "id": "verify-bladecoder-adventure-engine-20261216-062602-7598",
         "level": "install",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx-gui:242bd3411e2e",
-        "checked_at": "2026-11-02T01:16:19.529849+08:00",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:35:44.883266+08:00",
         "tool_version": "4.4.0",
         "install_method": "other",
         "replayed": true,
         "steps": [
           {
             "command": "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
-            "purpose": "Add Flathub remote per user"
+            "purpose": "add Flathub remote for the user"
           },
           {
-            "command": "flatpak install --user -y flathub com.bladecoder.adventure-editor",
-            "purpose": "Install Bladecoder editor via Flatpak"
+            "command": "dbus-run-session -- sh -c 'DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS flatpak install --user -y --noninteractive flathub com.bladecoder.adventure-editor'",
+            "purpose": "install com.bladecoder.adventure-editor from Flathub (with a D-Bus session bus standing in for the missing system bus)"
           }
         ],
         "smoke_tests": [
           {
-            "command": "flatpak run com.bladecoder.adventure-editor",
-            "expected_signal": "gui tier: window",
+            "command": "flatpak info --user com.bladecoder.adventure-editor",
+            "expected_signal": "ID: com.bladecoder.adventure-editor",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "gui tier: window (a window of the app's own process is shown)",
+            "observed_excerpt": "ID: com.bladecoder.adventure-editor",
             "setup": [],
+            "offline": true
+          },
+          {
+            "command": "sleep 20 && ps -o pid,etime,args -C java",
+            "expected_signal": "/app/jdk/bin/java -Djava.awt.headless=true -classpath /app/lib/adventure-editor-4.",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "3184 00:26 /app/jdk/bin/java -Djava.awt.headless=true -classpath /app/lib/adventure-editor-4.",
+            "setup": [
+              {
+                "command": "xvfb-run -a -s '-screen 0 1280x800x24' flatpak run com.bladecoder.adventure-editor",
+                "background": true,
+                "port": null
+              }
+            ],
             "offline": true
           }
         ],
-        "pitfalls": [],
+        "pitfalls": [
+          {
+            "readme_said": "flatpak install flathub com.bladecoder.adventure-editor",
+            "actually_needed": "flatpak was not installed in the box; pickfit installed the system package flatpak",
+            "kind": "sandbox"
+          },
+          {
+            "readme_said": "flatpak install flathub com.bladecoder.adventure-editor",
+            "actually_needed": "The install failed at 'Getting parental controls details' with 'Could not connect: No such file or directory' because the box has no system D-Bus. It worked when run under dbus-run-session with DBUS_SYSTEM_BUS_ADDRESS set to the session bus.",
+            "kind": "sandbox"
+          },
+          {
+            "readme_said": "flatpak run com.bladecoder.adventure-editor",
+            "actually_needed": "With no X display it crashes with a NullPointerException in glfwGetVideoMode. It needs a display (Xvfb works: xvfb-run -a flatpak run ...).",
+            "kind": "sandbox"
+          },
+          {
+            "readme_said": "Prerequisites: Java JDK 21",
+            "actually_needed": "The Flatpak bundles its own JDK (/app/jdk), so you don't need a host Java to use the Flatpak",
+            "kind": "tool_handled"
+          }
+        ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "The Adventure Editor main window is fully drawn with editing panels and a central CREATE OR LOAD A PROJECT message.",
-          "model": "muse-spark-1.3"
+          "observed": "The flatpak is installed as version 4.4.0, and a java process for the adventure editor was still running after 26 seconds.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-bladecoder-adventure-engine-20261102-011325-ba4c/report.json",
+          "trace_path": "runs/verify/verify-bladecoder-adventure-engine-20261216-062602-7598/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-bladecoder-adventure-engine-20261102-011325-ba4c/replay-4-1.app.judged.png"
+            "runs/verify/verify-bladecoder-adventure-engine-20261216-062602-7598/check-1-cmd8.judged.png",
+            "runs/verify/verify-bladecoder-adventure-engine-20261216-062602-7598/check-2-cmd11.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.026946,
-        "gui": {
-          "tier": "ui_rendered",
-          "screen": "main_ui",
-          "command": "flatpak run com.bladecoder.adventure-editor",
-          "window_title": "Adventure Editor v4.4.0",
-          "display": "Xvfb 1280x800x24, no window manager, no GPU"
-        },
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.20658,
         "features": [
           {
             "feature": "create point and click games visually",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "other",
+            "reason": "needs_display",
             "failure": null,
-            "note": "install-only run"
+            "note": "Creating games visually means using the editor GUI. The editor only started under Xvfb, and no interactive display was granted to drive it."
           },
           {
             "feature": "create dialogs and puzzles with Ink",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "other",
+            "reason": "needs_display",
             "failure": null,
-            "note": "install-only run"
+            "note": "Ink dialogs are written and run inside a project from the editor GUI, and no interactive display was available."
           },
           {
             "feature": "use sprite and Spine animations",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "other",
+            "reason": "needs_display",
             "failure": null,
-            "note": "install-only run"
+            "note": "Sprite and Spine animations are set up and previewed in the editor GUI, and no interactive display was available."
           },
           {
             "feature": "run games on multiple platforms",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "other",
+            "reason": "needs_display",
             "failure": null,
-            "note": "install-only run"
+            "note": "Running a game needs a project built and run from the editor GUI on a display (Android/iOS need their SDKs or devices), and none was available."
+          }
+        ],
+        "grants": [
+          {
+            "kind": "system_package",
+            "name": "flatpak",
+            "tier": 2,
+            "requested_by": "agent",
+            "shown_in_guide": true
+          },
+          {
+            "kind": "system_package",
+            "name": "xvfb",
+            "tier": 2,
+            "requested_by": "agent",
+            "shown_in_guide": true
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-02T01:16:19.529849+08:00",
+    "last_passed_at": "2026-12-16T06:35:44.883266+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-01-31T01:16:19.529849+08:00"
+    "reverify_due_at": "2027-03-16T06:35:44.883266+08:00"
   },
   "visual_check": {
     "version": "comfort.v1",
@@ -358,8 +410,8 @@
     }
   },
   "scores": {
-    "formula_version": "b3.v8+visual.v1",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "formula_version": "b3.v8",
+    "computed_at": "2026-12-16T06:35:44+08:00",
     "quality": {
       "total": 63.2,
       "raw_total": 63.2,
@@ -401,11 +453,6 @@
         "basis": "assessment",
         "effect": "none",
         "deduction": 0.0
-      },
-      "visual": {
-        "factor": 1.0,
-        "before": 63.2,
-        "defects": 0
       }
     },
     "popularity": {
@@ -834,6 +881,13 @@
     },
     "history": [
       {
+        "formula_version": "b3.v8+visual.v1",
+        "computed_at": "2026-11-22T23:02:15+08:00",
+        "quality": 63.2,
+        "popularity": 76.9,
+        "is_treasure": false
+      },
+      {
         "formula_version": "b3.v7+visual.v1",
         "computed_at": "2026-11-22T19:53:21+08:00",
         "quality": 63.2,
@@ -1087,5 +1141,5 @@
     }
   ],
   "first_seen_at": "2026-11-01T16:42:41+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:35:44.884935+08:00"
 }

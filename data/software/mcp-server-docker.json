@@ -73,7 +73,23 @@
   },
   "install": {
     "macos": null,
-    "linux": null,
+    "linux": {
+      "basis": "replayed",
+      "run_id": "verify-mcp-server-docker-20261216-064453-d693",
+      "method": "uv",
+      "steps": [
+        {
+          "command": "sudo chown -R sbx:sbx /home/sbx/.local && uv tool install mcp-server-docker",
+          "purpose": "chown the root-owned ~/.local to sbx, then uv tool install mcp-server-docker"
+        }
+      ],
+      "manual_steps": [
+        "Needs administrator rights (sudo)",
+        "Needs docker installed and running"
+      ],
+      "check": null,
+      "first_task": null
+    },
     "windows": null
   },
   "pricing": {
@@ -89,65 +105,222 @@
     "url": "https://github.com/ckreiling/mcp-server-docker/releases/tag/v0.3.0"
   },
   "verification": {
-    "level": "unverified",
-    "unverified_reason": "needs_container",
-    "checked_at": "2026-11-16T02:09:12.575738+08:00",
+    "level": "service",
+    "unverified_reason": null,
+    "checked_at": "2026-12-16T06:47:34.331831+08:00",
     "runs": [
       {
-        "id": "verify-mcp-server-docker-20261116-020850-5ff9",
-        "level": "unverified",
-        "unverified_reason": "needs_container",
+        "id": "verify-mcp-server-docker-20261216-064453-d693",
+        "level": "service",
+        "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
-        "runner": "modal-gvisor",
-        "image": "pickfit-sbx:12c0a02edc50",
-        "checked_at": "2026-11-16T02:09:12.575738+08:00",
+        "runner": "ec2-rootvm",
+        "image": "pickfit-rootvm-host-e3646c5f8aa5",
+        "checked_at": "2026-12-16T06:47:34.331831+08:00",
         "tool_version": "0.3.0",
         "install_method": "uv",
-        "replayed": false,
+        "replayed": true,
         "steps": [
           {
-            "command": "uv tool install mcp-server-docker==0.3.0",
-            "purpose": "uv tool install mcp-server-docker==0.3.0 so the server's launch command is on PATH"
+            "command": "sudo chown -R sbx:sbx /home/sbx/.local && uv tool install mcp-server-docker",
+            "purpose": "chown the root-owned ~/.local to sbx, then uv tool install mcp-server-docker"
           }
         ],
         "smoke_tests": [
           {
             "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 -- mcp-server-docker",
             "expected_signal": "handshake: ok",
-            "exit_code": 2,
-            "passed": false,
-            "observed_excerpt": "+------------------------------------",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "handshake: ok",
             "setup": [],
-            "offline": null
+            "offline": true
+          },
+          {
+            "command": "python3 ~/.pickfit/mcp_probe.py --call create_volume --args '{\"name\":\"pickfit-vol\",\"labels\":{\"owner\":\"pickfit\"}}' -- mcp-server-docker",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=create_volume content=text text_chars=260",
+            "setup": [],
+            "offline": true
+          },
+          {
+            "command": "python3 ~/.pickfit/mcp_probe.py --call create_container --args '{\"image\":\"pickfit-empty:latest\",\"name\":\"pickfit-web\",\"command\":\"/noop\",\"labels\":{\"com.docker.compose.project\":\"pickfit\"},\"volumes\":{\"pickfit-vol\":{\"bind\":\"/data\",\"mode\":\"rw\"}}}' -- mcp-server-docker",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=create_container content=text text_chars=1342",
+            "setup": [
+              {
+                "command": "tar cf /tmp/empty.tar --files-from /dev/null && docker import /tmp/empty.tar pickfit-empty:latest",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "python3 ~/.pickfit/mcp_probe.py --call create_volume --args '{\"name\":\"pickfit-vol\",\"labels\":{\"owner\":\"pickfit\"}}' -- mcp-server-docker",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "python3 ~/.pickfit/mcp_probe.py --call list_containers --args '{\"all\":true}' -- mcp-server-docker",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=list_containers content=text text_chars=1342",
+            "setup": [
+              {
+                "command": "tar cf /tmp/empty.tar --files-from /dev/null && docker import /tmp/empty.tar pickfit-empty:latest",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "python3 ~/.pickfit/mcp_probe.py --call create_volume --args '{\"name\":\"pickfit-vol\",\"labels\":{\"owner\":\"pickfit\"}}' -- mcp-server-docker",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "python3 ~/.pickfit/mcp_probe.py --call create_container --args '{\"image\":\"pickfit-empty:latest\",\"name\":\"pickfit-web\",\"command\":\"/noop\",\"labels\":{\"com.docker.compose.project\":\"pickfit\"},\"volumes\":{\"pickfit-vol\":{\"bind\":\"/data\",\"mode\":\"rw\"}}}' -- mcp-server-docker",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "Launch with `uvx mcp-server-docker`",
-            "actually_needed": "A reachable Docker daemon (local socket or DOCKER_HOST) is needed before the server will answer initialize: it calls docker.from_env() in its lifespan and exits when it cannot connect",
+            "readme_said": "Launch with uvx mcp-server-docker",
+            "actually_needed": "Installed with uv tool install mcp-server-docker so the launch command stays on PATH when the network is off",
             "kind": "note"
           },
           {
-            "readme_said": "uvx mcp-server-docker",
-            "actually_needed": "uv tool install mcp-server-docker==0.3.0 installs it, so the server can be launched again later without the network",
+            "readme_said": "(nothing about the install directory)",
+            "actually_needed": "In this box ~/.local was owned by root, so uv could not create ~/.local/share/uv/tools. Running sudo chown -R sbx:sbx ~/.local fixed it",
+            "kind": "sandbox"
+          },
+          {
+            "readme_said": "docker_compose is a prompt that drives an LLM plan+apply loop",
+            "actually_needed": "No LLM was run here. Composing was checked with the create_container tool that the prompt drives, using a local empty image made with docker import so no pull was needed",
             "kind": "note"
           }
         ],
         "blocking_error": null,
-        "judge": null,
+        "judge": {
+          "verdict": "working",
+          "observed": "All three checks completed the MCP handshake and listed 19 tools, and the create_volume and create_container calls returned volume and container objects.",
+          "model": "claude-opus-5-5"
+        },
         "evidence": {
-          "trace_path": "runs/verify/verify-mcp-server-docker-20261116-020850-5ff9/report.json",
+          "trace_path": "runs/verify/verify-mcp-server-docker-20261216-064453-d693/report.json",
           "log_path": null,
-          "screenshot_paths": [],
+          "screenshot_paths": [
+            "runs/verify/verify-mcp-server-docker-20261216-064453-d693/check-1-cmd4.judged.png",
+            "runs/verify/verify-mcp-server-docker-20261216-064453-d693/check-2-cmd6.judged.png",
+            "runs/verify/verify-mcp-server-docker-20261216-064453-d693/check-3-cmd7.judged.png"
+          ],
           "evidence_url": null
         },
         "actor_model": "claude-opus-5-5",
-        "cost_usd": 0.07879
+        "cost_usd": 0.195098,
+        "mcp": {
+          "transport": "stdio",
+          "launch": [
+            "mcp-server-docker"
+          ],
+          "url": null,
+          "protocol_version": "2025-11-25",
+          "server_name": "docker-server",
+          "server_version": "0.3.0",
+          "tools": [
+            "list_containers",
+            "create_container",
+            "run_container",
+            "recreate_container",
+            "start_container",
+            "fetch_container_logs",
+            "stop_container",
+            "remove_container",
+            "list_images",
+            "pull_image",
+            "push_image",
+            "build_image",
+            "remove_image",
+            "list_networks",
+            "create_network",
+            "remove_network",
+            "list_volumes",
+            "create_volume",
+            "remove_volume"
+          ],
+          "tool_count": 19,
+          "called_tool": "create_volume",
+          "offline": true,
+          "description_flags": [],
+          "tool_annotations": {
+            "read_only": 5,
+            "destructive": 5,
+            "open_world": 2
+          }
+        },
+        "features": [
+          {
+            "feature": "compose containers with natural language",
+            "status": "checked",
+            "smoke_tests": [
+              2
+            ],
+            "reason": null,
+            "failure": null,
+            "note": null
+          },
+          {
+            "feature": "introspect and debug running containers",
+            "status": "checked",
+            "smoke_tests": [
+              3
+            ],
+            "reason": null,
+            "failure": null,
+            "note": null
+          },
+          {
+            "feature": "manage Docker volumes",
+            "status": "checked",
+            "smoke_tests": [
+              1
+            ],
+            "reason": null,
+            "failure": null,
+            "note": null
+          }
+        ],
+        "grants": [
+          {
+            "kind": "root",
+            "name": "sudo",
+            "tier": 4,
+            "requested_by": "plan",
+            "shown_in_guide": true
+          },
+          {
+            "kind": "container_engine",
+            "name": "docker",
+            "tier": 4,
+            "requested_by": "plan",
+            "shown_in_guide": true
+          }
+        ]
       }
     ],
-    "reverify_cycle_days": 30
+    "last_passed_at": "2026-12-16T06:47:34.331831+08:00",
+    "reverify_cycle_days": 30,
+    "reverify_due_at": "2027-01-15T06:47:34.331831+08:00"
   },
   "mcp": {
     "transports": [
@@ -254,16 +427,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:47:34+08:00",
     "quality": {
-      "total": 55.6,
-      "raw_total": 55.6,
-      "confidence": 0.42,
+      "total": 75.3,
+      "raw_total": 75.3,
+      "confidence": 0.77,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         },
         "install_docs": {
@@ -287,7 +460,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -316,8 +489,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 5.67,
-      "blocked_by": "unverified"
+      "value": 7.68
     },
     "docs_rubric": {
       "model": "claude-opus-5-5",
@@ -982,5 +1154,5 @@
     }
   ],
   "first_seen_at": "2026-11-16T01:24:13+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:47:34.336200+08:00"
 }

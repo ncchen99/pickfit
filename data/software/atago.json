@@ -125,12 +125,12 @@
     },
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-atago-20261031-032846-3ee6",
+      "run_id": "verify-atago-20261216-061731-34c5",
       "method": "binary",
       "steps": [
         {
-          "command": "mkdir -p ~/.local/bin /tmp/atago-dl && curl -fsSL -o /tmp/atago-dl/atago.tar.gz https://github.com/nao1215/atago/releases/download/v0.25.2/atago_0.25.2_linux_amd64.tar.gz && tar -xzf /tmp/atago-dl/atago.tar.gz -C /tmp/atago-dl && install -m 0755 /tmp/atago-dl/atago ~/.local/bin/atago && ~/.local/bin/atago --version",
-          "purpose": "Download prebuilt linux_amd64 tarball from releases and install atago to ~/.local/bin"
+          "command": "mkdir -p ~/.local/bin /tmp/atago-dl && curl -fsSL -o /tmp/atago-dl/atago.tar.gz https://github.com/nao1215/atago/releases/download/v0.25.2/atago_0.25.2_linux_amd64.tar.gz && tar -xzf /tmp/atago-dl/atago.tar.gz -C /tmp/atago-dl && install -m 0755 /tmp/atago-dl/atago ~/.local/bin/atago",
+          "purpose": "Download v0.25.2 linux amd64 release tarball and install atago into ~/.local/bin"
         }
       ],
       "manual_steps": [],
@@ -138,7 +138,7 @@
         "command": "atago --version",
         "expected_signal": "atago v0.25.2"
       },
-      "first_task": "atago run specs/f1.atago.yaml"
+      "first_task": "atago run --verbose --parallel 1 specs/f1.atago.yaml"
     },
     "windows": {
       "basis": "readme_claim",
@@ -170,7 +170,7 @@
   "verification": {
     "level": "function",
     "unverified_reason": null,
-    "checked_at": "2026-11-01T16:38:36.480741+08:00",
+    "checked_at": "2026-12-16T06:19:00.029575+08:00",
     "runs": [
       {
         "id": "verify-atago-20261101-163441-bbfa",
@@ -336,22 +336,22 @@
         ]
       },
       {
-        "id": "verify-atago-20261031-032846-3ee6",
+        "id": "verify-atago-20261216-061731-34c5",
         "level": "function",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T03:29:51.742252+08:00",
-        "tool_version": "v0.25.2",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:19:00.029575+08:00",
+        "tool_version": "atago v0.25.2",
         "install_method": "binary",
         "replayed": true,
         "steps": [
           {
-            "command": "mkdir -p ~/.local/bin /tmp/atago-dl && curl -fsSL -o /tmp/atago-dl/atago.tar.gz https://github.com/nao1215/atago/releases/download/v0.25.2/atago_0.25.2_linux_amd64.tar.gz && tar -xzf /tmp/atago-dl/atago.tar.gz -C /tmp/atago-dl && install -m 0755 /tmp/atago-dl/atago ~/.local/bin/atago && ~/.local/bin/atago --version",
-            "purpose": "Download prebuilt linux_amd64 tarball from releases and install atago to ~/.local/bin"
+            "command": "mkdir -p ~/.local/bin /tmp/atago-dl && curl -fsSL -o /tmp/atago-dl/atago.tar.gz https://github.com/nao1215/atago/releases/download/v0.25.2/atago_0.25.2_linux_amd64.tar.gz && tar -xzf /tmp/atago-dl/atago.tar.gz -C /tmp/atago-dl && install -m 0755 /tmp/atago-dl/atago ~/.local/bin/atago",
+            "purpose": "Download v0.25.2 linux amd64 release tarball and install atago into ~/.local/bin"
           }
         ],
         "smoke_tests": [
@@ -365,14 +365,14 @@
             "offline": true
           },
           {
-            "command": "atago run specs/f1.atago.yaml",
-            "expected_signal": "PASSED 1 scenario: 1 passed",
+            "command": "atago run --verbose --parallel 1 specs/f1.atago.yaml",
+            "expected_signal": "ok assert stderr contains \"oops\"",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "PASSED 1 scenario: 1 passed, 0 failed, 0 errored, 0 skipped (2ms)",
+            "observed_excerpt": "ok assert stderr contains \"oops\"",
             "setup": [
               {
-                "command": "mkdir -p specs && cat > specs/f1.atago.yaml <<'YAML'\nversion: \"1\"\nsuite:\n  name: example\nscenarios:\n  - name: echo greets the world\n    steps:\n      - run:\n          shell: true\n          command: echo \"hello atago\"\n      - assert:\n          exit_code: 0\n          stdout:\n            contains: atago\n          stderr:\n            empty: true\nYAML\ncat > specs/f2.atago.yaml <<'YAML'\nversion: \"1\"\nsuite:\n  name: files-example\nscenarios:\n  - name: the generator writes the expected files\n    steps:\n      - run:\n          shell: true\n          command: mkdir -p site && echo \"<html>hello</html>\" > site/index.html && cat site/index.html\n      - assert:\n          file:\n            path: site/index.html\n            contains:\n              - \"<html\"\nYAML\ncat > specs/f3.atago.yaml <<'YAML'\nversion: \"1\"\nsuite:\n  name: pty-example\nscenarios:\n  - name: the init wizard completes\n    steps:\n      - pty:\n          command: sh -c 'printf \"Project name: \"; read name; echo \"created $name/\"'\n          session:\n            - expect: \"Project name:\"\n            - send: \"demo\\n\"\n            - expect: \"created demo/\"\n      - assert:\n          exit_code: 0\nYAML\nls -la specs/ && cat specs/f1.atago.yaml",
+                "command": "mkdir -p specs/snapshots && cat > specs/f1.atago.yaml <<'EOF'\nversion: \"1\"\nsuite:\n  name: f1\nscenarios:\n  - name: echo greets the world\n    steps:\n      - run:\n          shell: true\n          command: echo \"hello atago\"\n      - assert:\n          exit_code: 0\n          stdout:\n            contains: atago\n          stderr:\n            empty: true\n  - name: failing command writes to stderr\n    steps:\n      - run:\n          shell: true\n          command: echo oops >&2; exit 3\n      - assert:\n          exit_code: 3\n          stdout:\n            empty: true\n          stderr:\n            contains: oops\nEOF\ncat > specs/f2.atago.yaml <<'EOF'\nversion: \"1\"\nsuite:\n  name: f2\nscenarios:\n  - name: the generator writes the expected files\n    steps:\n      - fixture:\n          path: input.txt\n          content: \"alpha\\nbeta\\n\"\n      - run:\n          shell: true\n          command: mkdir -p site && { echo \"<html>\"; cat input.txt; } > site/index.html && cat site/index.html\n      - assert:\n          file:\n            path: site/index.html\n            contains:\n              - \"<html\"\n              - \"beta\"\n      - assert:\n          stdout:\n            snapshot: snapshots/generate.txt\nEOF\ncat > specs/f3.atago.yaml <<'EOF'\nversion: \"1\"\nsuite:\n  name: f3\nscenarios:\n  - name: the init wizard completes\n    steps:\n      - pty:\n          shell: true\n          command: 'printf \"Project name: \"; read n; [ -t 0 ] && echo \"tty ok\"; echo \"created $n/\"'\n          session:\n            - expect: \"Project name:\"\n            - send: \"demo\\n\"\n            - expect: \"created demo/\"\n      - assert:\n          exit_code: 0\nEOF",
                 "background": false,
                 "port": null
               }
@@ -380,14 +380,19 @@
             "offline": true
           },
           {
-            "command": "atago run specs/f2.atago.yaml",
-            "expected_signal": "PASSED 1 scenario: 1 passed",
+            "command": "atago snapshot update specs/f2.atago.yaml && cat specs/snapshots/generate.txt && atago run --verbose specs/f2.atago.yaml",
+            "expected_signal": "ok assert stdout snapshot",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "PASSED 1 scenario: 1 passed, 0 failed, 0 errored, 0 skipped (5ms)",
+            "observed_excerpt": "ok assert stdout snapshot",
             "setup": [
               {
-                "command": "mkdir -p specs && cat > specs/f1.atago.yaml <<'YAML'\nversion: \"1\"\nsuite:\n  name: example\nscenarios:\n  - name: echo greets the world\n    steps:\n      - run:\n          shell: true\n          command: echo \"hello atago\"\n      - assert:\n          exit_code: 0\n          stdout:\n            contains: atago\n          stderr:\n            empty: true\nYAML\ncat > specs/f2.atago.yaml <<'YAML'\nversion: \"1\"\nsuite:\n  name: files-example\nscenarios:\n  - name: the generator writes the expected files\n    steps:\n      - run:\n          shell: true\n          command: mkdir -p site && echo \"<html>hello</html>\" > site/index.html && cat site/index.html\n      - assert:\n          file:\n            path: site/index.html\n            contains:\n              - \"<html\"\nYAML\ncat > specs/f3.atago.yaml <<'YAML'\nversion: \"1\"\nsuite:\n  name: pty-example\nscenarios:\n  - name: the init wizard completes\n    steps:\n      - pty:\n          command: sh -c 'printf \"Project name: \"; read name; echo \"created $name/\"'\n          session:\n            - expect: \"Project name:\"\n            - send: \"demo\\n\"\n            - expect: \"created demo/\"\n      - assert:\n          exit_code: 0\nYAML\nls -la specs/ && cat specs/f1.atago.yaml",
+                "command": "mkdir -p specs/snapshots && cat > specs/f1.atago.yaml <<'EOF'\nversion: \"1\"\nsuite:\n  name: f1\nscenarios:\n  - name: echo greets the world\n    steps:\n      - run:\n          shell: true\n          command: echo \"hello atago\"\n      - assert:\n          exit_code: 0\n          stdout:\n            contains: atago\n          stderr:\n            empty: true\n  - name: failing command writes to stderr\n    steps:\n      - run:\n          shell: true\n          command: echo oops >&2; exit 3\n      - assert:\n          exit_code: 3\n          stdout:\n            empty: true\n          stderr:\n            contains: oops\nEOF\ncat > specs/f2.atago.yaml <<'EOF'\nversion: \"1\"\nsuite:\n  name: f2\nscenarios:\n  - name: the generator writes the expected files\n    steps:\n      - fixture:\n          path: input.txt\n          content: \"alpha\\nbeta\\n\"\n      - run:\n          shell: true\n          command: mkdir -p site && { echo \"<html>\"; cat input.txt; } > site/index.html && cat site/index.html\n      - assert:\n          file:\n            path: site/index.html\n            contains:\n              - \"<html\"\n              - \"beta\"\n      - assert:\n          stdout:\n            snapshot: snapshots/generate.txt\nEOF\ncat > specs/f3.atago.yaml <<'EOF'\nversion: \"1\"\nsuite:\n  name: f3\nscenarios:\n  - name: the init wizard completes\n    steps:\n      - pty:\n          shell: true\n          command: 'printf \"Project name: \"; read n; [ -t 0 ] && echo \"tty ok\"; echo \"created $n/\"'\n          session:\n            - expect: \"Project name:\"\n            - send: \"demo\\n\"\n            - expect: \"created demo/\"\n      - assert:\n          exit_code: 0\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "sed -i 's/          path: input.txt/          file: input.txt/' specs/f2.atago.yaml",
                 "background": false,
                 "port": null
               }
@@ -395,14 +400,14 @@
             "offline": true
           },
           {
-            "command": "atago run specs/f3.atago.yaml",
-            "expected_signal": "PASSED 1 scenario: 1 passed",
+            "command": "atago run --verbose specs/f3.atago.yaml",
+            "expected_signal": "created demo/",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "PASSED 1 scenario: 1 passed, 0 failed, 0 errored, 0 skipped (6ms)",
+            "observed_excerpt": "created demo/",
             "setup": [
               {
-                "command": "cat > specs/f3.atago.yaml <<'YAML'\nversion: \"1\"\nsuite:\n  name: pty-example\nscenarios:\n  - name: the init wizard completes\n    steps:\n      - pty:\n          command: \"sh -c 'printf \\\"Project name: \\\"; read name; echo \\\"created $name/\\\"'\"\n          session:\n            - expect: \"Project name:\"\n            - send: \"demo\\n\"\n            - expect: \"created demo/\"\n      - assert:\n          exit_code: 0\nYAML\ncat specs/f3.atago.yaml",
+                "command": "mkdir -p specs/snapshots && cat > specs/f1.atago.yaml <<'EOF'\nversion: \"1\"\nsuite:\n  name: f1\nscenarios:\n  - name: echo greets the world\n    steps:\n      - run:\n          shell: true\n          command: echo \"hello atago\"\n      - assert:\n          exit_code: 0\n          stdout:\n            contains: atago\n          stderr:\n            empty: true\n  - name: failing command writes to stderr\n    steps:\n      - run:\n          shell: true\n          command: echo oops >&2; exit 3\n      - assert:\n          exit_code: 3\n          stdout:\n            empty: true\n          stderr:\n            contains: oops\nEOF\ncat > specs/f2.atago.yaml <<'EOF'\nversion: \"1\"\nsuite:\n  name: f2\nscenarios:\n  - name: the generator writes the expected files\n    steps:\n      - fixture:\n          path: input.txt\n          content: \"alpha\\nbeta\\n\"\n      - run:\n          shell: true\n          command: mkdir -p site && { echo \"<html>\"; cat input.txt; } > site/index.html && cat site/index.html\n      - assert:\n          file:\n            path: site/index.html\n            contains:\n              - \"<html\"\n              - \"beta\"\n      - assert:\n          stdout:\n            snapshot: snapshots/generate.txt\nEOF\ncat > specs/f3.atago.yaml <<'EOF'\nversion: \"1\"\nsuite:\n  name: f3\nscenarios:\n  - name: the init wizard completes\n    steps:\n      - pty:\n          shell: true\n          command: 'printf \"Project name: \"; read n; [ -t 0 ] && echo \"tty ok\"; echo \"created $n/\"'\n          session:\n            - expect: \"Project name:\"\n            - send: \"demo\\n\"\n            - expect: \"created demo/\"\n      - assert:\n          exit_code: 0\nEOF",
                 "background": false,
                 "port": null
               }
@@ -410,69 +415,75 @@
             "offline": true
           },
           {
-            "command": "atago record --out demo.atago.yaml -- git --version && atago run demo.atago.yaml",
-            "expected_signal": "PASSED 1 scenario: 1 passed",
+            "command": "atago record --out demo.atago.yaml -- git --version && cat demo.atago.yaml && atago run demo.atago.yaml",
+            "expected_signal": "Recorded by `atago record`",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "PASSED 1 scenario: 1 passed, 0 failed, 0 errored, 0 skipped (2ms)",
+            "observed_excerpt": "# Recorded by `atago record` — a starting point, not a verdict:",
             "setup": [],
             "offline": true
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "go install github.com/nao1215/atago@latest (requires Go 1.26.10+); yay -S atago-bin; aqua g -i nao1215/atago; mise use -g aqua:nao1215/atago",
-            "actually_needed": "downloaded atago_0.25.2_linux_amd64.tar.gz from GitHub releases page (documented in README) and installed atago binary to ~/.local/bin",
+            "readme_said": "go install github.com/nao1215/atago@latest (needs Go 1.26.10+)",
+            "actually_needed": "The prebuilt linux_amd64 tarball from the GitHub releases page works without Go",
             "kind": "sandbox"
           },
           {
-            "readme_said": "README wizard example uses a bare command without ': ' so needs no quoting",
-            "actually_needed": "quote a pty/run command value containing ': ' in double quotes or it fails to load with ATG2003",
+            "readme_said": "README section 2 says a fixture's source is content:/base64:/from:/symlink: but gives no example of the key that names the target file",
+            "actually_needed": "The fixture target key is `file:`, not `path:`. `path:` fails with ATG2005 unknown field \"path\"; examples/files_and_fixtures.atago.yaml shows the right syntax",
             "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "All three screenshots show expected PASSED results for both specs and version v0.25.2.",
-          "model": "muse-spark-1.3"
+          "observed": "All three checks succeeded: two scenarios passed with the expected stderr assertion, the snapshot was updated and then matched, and the version printed as atago v0.25.2.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-atago-20261031-032846-3ee6/report.json",
+          "trace_path": "runs/verify/verify-atago-20261216-061731-34c5/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-atago-20261031-032846-3ee6/check-1-cmd6.judged.png",
-            "runs/verify/verify-atago-20261031-032846-3ee6/check-2-cmd7.judged.png",
-            "runs/verify/verify-atago-20261031-032846-3ee6/check-3-cmd4.judged.png"
+            "runs/verify/verify-atago-20261216-061731-34c5/check-1-cmd4.judged.png",
+            "runs/verify/verify-atago-20261216-061731-34c5/check-2-cmd9.judged.png",
+            "runs/verify/verify-atago-20261216-061731-34c5/check-3-cmd2.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.072931,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.216873,
         "features": [
           {
             "feature": "Check exit code, stdout, and stderr",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              1
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only says 1 passed without showing any exit code, stdout, or stderr values."
+            "note": null
           },
           {
             "feature": "Check generated files and snapshots",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              2
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only says 1 passed without showing any file or snapshot comparison."
+            "note": null
           },
           {
             "feature": "Drive interactive prompts and TUIs",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              3
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only says 1 passed without showing any interactive prompt or TUI interaction."
+            "note": null
           },
           {
             "feature": "Record real runs as specs",
@@ -487,9 +498,9 @@
         ]
       }
     ],
-    "last_passed_at": "2026-11-01T16:38:36.480741+08:00",
+    "last_passed_at": "2026-12-16T06:19:00.029575+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-01-30T16:38:36.480741+08:00"
+    "reverify_due_at": "2027-03-16T06:19:00.029575+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -1083,5 +1094,5 @@
     }
   ],
   "first_seen_at": "2026-10-30T23:42:46+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:19:00.033652+08:00"
 }

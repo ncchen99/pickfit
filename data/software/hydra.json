@@ -108,20 +108,20 @@
     },
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-hydra-20261031-033417-15eb",
+      "run_id": "verify-hydra-20261216-062009-120d",
       "method": "npm",
       "steps": [
         {
           "command": "npm install -g hyctl 2>&1",
-          "purpose": "Install hyctl via npm global"
+          "purpose": "npm install -g hyctl"
         }
       ],
       "manual_steps": [],
       "check": {
-        "command": "hyctl version 2>&1",
-        "expected_signal": "hydra 1.5.0"
+        "command": "hyctl --version",
+        "expected_signal": "hydra 1.9.0"
       },
-      "first_task": "hyctl version 2>&1"
+      "first_task": "hyctl probe"
     },
     "windows": {
       "basis": "readme_claim",
@@ -153,75 +153,89 @@
   "verification": {
     "level": "function",
     "unverified_reason": null,
-    "checked_at": "2026-10-31T03:35:34.387601+08:00",
+    "checked_at": "2026-12-16T06:26:00.245809+08:00",
     "runs": [
       {
-        "id": "verify-hydra-20261031-033417-15eb",
+        "id": "verify-hydra-20261216-062009-120d",
         "level": "function",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T03:35:34.387601+08:00",
-        "tool_version": "1.5.0",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:26:00.245809+08:00",
+        "tool_version": null,
         "install_method": "npm",
         "replayed": true,
         "steps": [
           {
             "command": "npm install -g hyctl 2>&1",
-            "purpose": "Install hyctl via npm global"
+            "purpose": "npm install -g hyctl"
           }
         ],
         "smoke_tests": [
           {
-            "command": "hyctl version 2>&1",
-            "expected_signal": "hydra 1.5.0",
+            "command": "hyctl --version",
+            "expected_signal": "hydra 1.9.0",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "hydra 1.5.0",
+            "observed_excerpt": "hydra 1.9.0",
             "setup": [],
             "offline": true
           },
           {
-            "command": "hyctl probe 2>&1",
-            "expected_signal": "CORTEX",
+            "command": "hyctl probe",
+            "expected_signal": "smol (llama.cpp)",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "⚡ CORTEX ──▶ Claude Opus 4.6 (Thinking)",
-            "setup": [],
+            "observed_excerpt": "smol (llama.cpp) 55 port llamacpp",
+            "setup": [
+              {
+                "command": "mkdir -p ~/llama && cd ~/llama && curl -fL -o llama.zip https://github.com/ggml-org/llama.cpp/releases/download/b6000/llama-b6000-bin-ubuntu-x64.zip && curl -fL -o smol.gguf https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q8_0.gguf",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd ~/llama && unzip -oq llama.zip && find . -name llama-server",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd ~/llama/build/bin && LD_LIBRARY_PATH=. ./llama-server -m ~/llama/smol.gguf --host 127.0.0.1 --port 8080 -c 2048",
+                "background": true,
+                "port": 8080
+              }
+            ],
             "offline": true
           },
           {
-            "command": "hyctl trust benchmark 2>&1",
-            "expected_signal": "blended",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "blended (71/29) 3.41 97.9% 32%",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "hyctl dispatch --dry-run \"write a SQL migration\" 2>&1",
+            "command": "hyctl dispatch --dry-run \"process payment for card 4111-1111-1111-1111\"",
             "expected_signal": "",
             "exit_code": 1,
             "passed": false,
             "observed_excerpt": "Error: no hydra config at /home/sbx/.hydra/config.toml, run: hyctl init",
-            "setup": [],
+            "setup": [
+              {
+                "command": "mkdir -p ~/llama && cd ~/llama && curl -fL -o llama.zip https://github.com/ggml-org/llama.cpp/releases/download/b6000/llama-b6000-bin-ubuntu-x64.zip && curl -fL -o smol.gguf https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q8_0.gguf",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd ~/llama && unzip -oq llama.zip && find . -name llama-server",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd ~/llama/build/bin && LD_LIBRARY_PATH=. ./llama-server -m ~/llama/smol.gguf --host 127.0.0.1 --port 8080 -c 2048",
+                "background": true,
+                "port": 8080
+              }
+            ],
             "offline": null
           },
           {
-            "command": "hyctl dispatch --dry-run \"process payment for card 4111-1111-1111-1111\" 2>&1",
-            "expected_signal": "",
-            "exit_code": 1,
-            "passed": false,
-            "observed_excerpt": "Error: no hydra config at /home/sbx/.hydra/config.toml, run: hyctl init",
-            "setup": [],
-            "offline": null
-          },
-          {
-            "command": "hyctl cost 2>&1",
+            "command": "hyctl cost",
             "expected_signal": "",
             "exit_code": 1,
             "passed": false,
@@ -232,34 +246,38 @@
         ],
         "pitfalls": [
           {
-            "readme_said": "brew install ankit373/hydra/hyctl && hyctl init",
-            "actually_needed": "used README npm method `npm install -g hyctl` because Homebrew is not in the Linux box",
+            "readme_said": "hyctl init (a first-run wizard that takes about 60 seconds)",
+            "actually_needed": "init will not run without a TTY ('needs an interactive terminal'). Inside a pty it shows an arrow-key menu that empty Enter input does not get through. Without ~/.hydra/config.toml, dispatch refuses to run, and the README does not document the config schema.",
             "kind": "sandbox"
           },
           {
-            "readme_said": "hyctl init first-run wizard takes about 60 seconds",
-            "actually_needed": "hyctl init refuses without a TTY; error says write ~/.hydra/config.toml directly, so dispatch/cost cannot run after README init in a non-interactive box",
-            "kind": "readme_wrong"
+            "readme_said": "brew install ankit373/hydra/hyctl && hyctl init",
+            "actually_needed": "npm install -g hyctl works on Linux (the README lists npm in its platform table)",
+            "kind": "note"
+          },
+          {
+            "readme_said": "Port scan finds llama.cpp on 8080",
+            "actually_needed": "Confirmed: a llama.cpp b6000 llama-server with SmolLM2-135M on 127.0.0.1:8080 was discovered as head 'smol (llama.cpp)', score 55",
+            "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "All three commands succeeded showing hydra 1.5.0, a CORTEX probe table, and a trust benchmark with blended results.",
-          "model": "muse-spark-1.3"
+          "observed": "The probe listed 8 discovered heads with the local 'smol (llama.cpp)' head routable and 7 marked unroutable because the sandbox lacks the agy CLI, and --version printed 'hydra 1.9.0'.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-hydra-20261031-033417-15eb/report.json",
+          "trace_path": "runs/verify/verify-hydra-20261216-062009-120d/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-hydra-20261031-033417-15eb/check-1-cmd3.judged.png",
-            "runs/verify/verify-hydra-20261031-033417-15eb/check-2-cmd4.judged.png",
-            "runs/verify/verify-hydra-20261031-033417-15eb/check-3-cmd6.judged.png"
+            "runs/verify/verify-hydra-20261216-062009-120d/check-1-cmd9.judged.png",
+            "runs/verify/verify-hydra-20261216-062009-120d/check-2-cmd2.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.124079,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.387699,
         "features": [
           {
             "feature": "discover every model on machine",
@@ -275,38 +293,38 @@
             "feature": "route tasks by capability and cost",
             "status": "test_failed",
             "smoke_tests": [
-              3
+              2
             ],
             "reason": null,
             "failure": "sandbox",
-            "note": "dispatch needs config from interactive init with no TTY in box"
+            "note": "dispatch --dry-run: 'no hydra config ... run: hyctl init', and init needs a TTY this box lacks"
           },
           {
             "feature": "enforce PII policy",
             "status": "test_failed",
             "smoke_tests": [
-              4
+              2
             ],
             "reason": null,
             "failure": "sandbox",
-            "note": "PII dispatch needs config from interactive init with no TTY in box"
+            "note": "PII-routing dispatch blocked by the same missing config; the interactive init wizard could not be completed here"
           },
           {
             "feature": "track spend across models",
             "status": "test_failed",
             "smoke_tests": [
-              5
+              3
             ],
             "reason": null,
             "failure": "sandbox",
-            "note": "no cost log without a dispatch, which needs config from TTY init"
+            "note": "'no cost log ... has anything dispatched yet?': no dispatch was possible without a config"
           }
         ]
       }
     ],
-    "last_passed_at": "2026-10-31T03:35:34.387601+08:00",
+    "last_passed_at": "2026-12-16T06:26:00.245809+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-01-29T03:35:34.387601+08:00"
+    "reverify_due_at": "2027-03-16T06:26:00.245809+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -789,16 +807,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:26:00+08:00",
     "quality": {
       "total": 79.0,
-      "raw_total": 82.6,
+      "raw_total": 86.3,
       "confidence": 0.68,
       "cap": 79,
       "cap_reason": "known_vulnerability",
       "components": {
         "sandbox_verification": {
-          "score": 0.85,
+          "score": 1.0,
           "weight": 20.0
         },
         "install_docs": {
@@ -1339,5 +1357,5 @@
     }
   ],
   "first_seen_at": "2026-10-30T23:42:53+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:26:00.250720+08:00"
 }

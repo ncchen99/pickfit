@@ -146,18 +146,23 @@
       "first_task": "ocrmypdf --help"
     },
     "linux": {
-      "basis": "readme_claim",
-      "run_id": null,
-      "method": "brew",
+      "basis": "replayed",
+      "run_id": "verify-ocrmypdf-20261216-064944-ef42",
+      "method": "other",
       "steps": [
         {
-          "command": "brew install ocrmypdf",
-          "purpose": null
+          "command": "sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q ocrmypdf unpaper poppler-utils fonts-dejavu-core",
+          "purpose": "apt-get install ocrmypdf (plus unpaper for --clean, poppler-utils for pdftotext checks, fonts-dejavu-core for test input)"
         }
       ],
-      "manual_steps": [],
-      "check": null,
-      "first_task": "ocrmypdf --help"
+      "manual_steps": [
+        "Needs administrator rights (sudo)"
+      ],
+      "check": {
+        "command": "ocrmypdf --version",
+        "expected_signal": "16.7.0+dfsg1"
+      },
+      "first_task": "ocrmypdf --output-type pdfa input.pdf out_pdfa.pdf && pdftotext out_pdfa.pdf - && pdfinfo -meta out_pdfa.pdf"
     },
     "windows": {
       "basis": "readme_claim",
@@ -187,74 +192,202 @@
     "url": "https://github.com/ocrmypdf/OCRmyPDF/releases/tag/v17.14.2"
   },
   "verification": {
-    "level": "unverified",
-    "unverified_reason": "needs_root",
-    "checked_at": "2026-11-20T20:11:40.482208+08:00",
+    "level": "function",
+    "unverified_reason": null,
+    "checked_at": "2026-12-16T06:55:12.194534+08:00",
     "runs": [
       {
-        "id": "verify-ocrmypdf-20261120-201101-c115",
-        "level": "unverified",
-        "unverified_reason": "needs_root",
+        "id": "verify-ocrmypdf-20261216-064944-ef42",
+        "level": "function",
+        "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
-        "runner": "modal-gvisor",
-        "image": "pickfit-sbx:01363ad5a469",
-        "checked_at": "2026-11-20T20:11:40.482208+08:00",
-        "tool_version": "17.14.2",
-        "install_method": "pipx",
-        "replayed": false,
+        "runner": "ec2-rootvm",
+        "image": "pickfit-rootvm-host-e3646c5f8aa5",
+        "checked_at": "2026-12-16T06:55:12.194534+08:00",
+        "tool_version": "16.7.0+dfsg1",
+        "install_method": "other",
+        "replayed": true,
         "steps": [
           {
-            "command": "pipx install ocrmypdf",
-            "purpose": "pipx install ocrmypdf (PyPI) since apt/dnf/snap need root"
+            "command": "sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q ocrmypdf unpaper poppler-utils fonts-dejavu-core",
+            "purpose": "apt-get install ocrmypdf (plus unpaper for --clean, poppler-utils for pdftotext checks, fonts-dejavu-core for test input)"
           }
         ],
         "smoke_tests": [
           {
             "command": "ocrmypdf --version",
-            "expected_signal": "17.14.2",
+            "expected_signal": "16.7.0+dfsg1",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "17.14.2",
+            "observed_excerpt": "16.7.0+dfsg1",
             "setup": [],
-            "offline": null
+            "offline": true
           },
           {
-            "command": "ocrmypdf input.jpg output.pdf",
-            "expected_signal": "Output file is a PDF/A",
-            "exit_code": 3,
-            "passed": false,
-            "observed_excerpt": "Could not find program 'tesseract' on the PATH",
-            "setup": [],
-            "offline": null
+            "command": "ocrmypdf --output-type pdfa input.pdf out_pdfa.pdf && pdftotext out_pdfa.pdf - && pdfinfo -meta out_pdfa.pdf",
+            "expected_signal": "pdfaid:part=\"2\" pdfaid:conformance=\"B\"",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "<rdf:Description xmlns:pdfaid=\"http://www.aiim.org/pdfa/ns/id/\" rdf:about=\"\" pdfaid:part=\"2\" pdfaid:conformance=\"B\"/><rdf:Description rdf:about=\"\"><dc:creator xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><rdf:Seq><rdf:li/></rdf:Seq></dc:creator></rdf:Description></rdf:RDF>",
+            "setup": [
+              {
+                "command": "cat > mkscan.py <<'EOF'\nfrom PIL import Image, ImageDraw, ImageFont\nf = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 48)\nimg = Image.new('L', (1700, 2200), 255)\nd = ImageDraw.Draw(img)\nlines = ['The quick brown fox jumps', 'over the lazy dog.', 'Invoice number 48213', 'Searchable PDF test page']\nfor i, t in enumerate(lines):\n    d.text((150, 200 + i*90), t, font=f, fill=0)\nimg.save('input.pdf', resolution=200)\nimg.rotate(4, fillcolor=255, expand=False).save('skewed.pdf', resolution=200)\nEOF\npython3 mkscan.py && ls -l input.pdf skewed.pdf",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "ocrmypdf input.pdf out_layer.pdf && pdftotext -bbox -f 1 -l 1 out_layer.pdf -",
+            "expected_signal": ">Invoice</word>",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "<word xMin=\"55.800000\" yMin=\"140.040000\" xMax=\"114.840122\" yMax=\"157.536000\">Invoice</word>",
+            "setup": [
+              {
+                "command": "cat > mkscan.py <<'EOF'\nfrom PIL import Image, ImageDraw, ImageFont\nf = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 48)\nimg = Image.new('L', (1700, 2200), 255)\nd = ImageDraw.Draw(img)\nlines = ['The quick brown fox jumps', 'over the lazy dog.', 'Invoice number 48213', 'Searchable PDF test page']\nfor i, t in enumerate(lines):\n    d.text((150, 200 + i*90), t, font=f, fill=0)\nimg.save('input.pdf', resolution=200)\nimg.rotate(4, fillcolor=255, expand=False).save('skewed.pdf', resolution=200)\nEOF\npython3 mkscan.py && ls -l input.pdf skewed.pdf",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "ocrmypdf --optimize 2 --output-type pdf input.pdf out_opt.pdf && ls -l input.pdf out_opt.pdf && pdfimages -list out_opt.pdf",
+            "expected_signal": "Image optimization ratio",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "Image optimization ratio: 2.25 savings: 55.6%",
+            "setup": [
+              {
+                "command": "cat > mkscan.py <<'EOF'\nfrom PIL import Image, ImageDraw, ImageFont\nf = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 48)\nimg = Image.new('L', (1700, 2200), 255)\nd = ImageDraw.Draw(img)\nlines = ['The quick brown fox jumps', 'over the lazy dog.', 'Invoice number 48213', 'Searchable PDF test page']\nfor i, t in enumerate(lines):\n    d.text((150, 200 + i*90), t, font=f, fill=0)\nimg.save('input.pdf', resolution=200)\nimg.rotate(4, fillcolor=255, expand=False).save('skewed.pdf', resolution=200)\nEOF\npython3 mkscan.py && ls -l input.pdf skewed.pdf",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "ocrmypdf -v1 --deskew --clean skewed2.pdf out_deskew5.pdf 2> deskew5.log && grep -E 'Deskew angle|Running: \\[.unpaper' deskew5.log && pdftotext -l 1 out_deskew5.pdf -",
+            "expected_signal": "Deskew angle: -2.905",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "1 Deskew angle: -2.905",
+            "setup": [
+              {
+                "command": "cat > mkskew.py <<'EOF'\nfrom PIL import Image, ImageDraw, ImageFont\nf = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 40)\nimg = Image.new('L', (1700, 2200), 255)\nd = ImageDraw.Draw(img)\nwords = 'The quick brown fox jumps over the lazy dog while seven invoices wait on the desk'.split()\nfor i in range(20):\n    t = ' '.join(words[(i + k) % len(words)] for k in range(7))\n    d.text((150, 150 + i*95), t, font=f, fill=0)\nimg.rotate(3, fillcolor=255, resample=Image.BICUBIC).save('skewed2.pdf', resolution=200)\nEOF\npython3 mkskew.py",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
           }
         ],
         "pitfalls": [
           {
             "readme_said": "apt install ocrmypdf",
-            "actually_needed": "Root is needed for apt; without it, pipx install ocrmypdf installs the Python package, but the tesseract-ocr and ghostscript system packages still need root to install",
-            "kind": "sandbox"
+            "actually_needed": "Run as root (sudo apt-get update && sudo apt-get install ocrmypdf). --clean also needs the unpaper package, which the ocrmypdf apt package does not pull in.",
+            "kind": "note"
           },
           {
-            "readme_said": "Requires external programs Ghostscript and Tesseract",
-            "actually_needed": "pip/pipx installs do not provide them; the tool exits 3 with 'Could not find program tesseract on the PATH'",
+            "readme_said": "ocrmypdf --deskew input.pdf output.pdf",
+            "actually_needed": "On a page with only 4 short lines of text, Tesseract measured a deskew angle of 0.000 (command 10) and nothing was straightened. A full page of text (20 lines) was measured at -2.905 degrees and corrected.",
             "kind": "note"
           }
         ],
         "blocking_error": null,
-        "judge": null,
+        "judge": {
+          "verdict": "working",
+          "observed": "OCR produced a PDF/A-2B with extracted text, the bbox output contains the Invoice word, and the version printed 16.7.0+dfsg1.",
+          "model": "claude-opus-5-5"
+        },
         "evidence": {
-          "trace_path": "runs/verify/verify-ocrmypdf-20261120-201101-c115/report.json",
+          "trace_path": "runs/verify/verify-ocrmypdf-20261216-064944-ef42/report.json",
           "log_path": null,
-          "screenshot_paths": [],
+          "screenshot_paths": [
+            "runs/verify/verify-ocrmypdf-20261216-064944-ef42/check-1-cmd5.judged.png",
+            "runs/verify/verify-ocrmypdf-20261216-064944-ef42/check-2-cmd6.judged.png",
+            "runs/verify/verify-ocrmypdf-20261216-064944-ef42/check-3-cmd3.judged.png"
+          ],
           "evidence_url": null
         },
         "actor_model": "claude-opus-5-5",
-        "cost_usd": 0.106795
+        "cost_usd": 0.32178,
+        "features": [
+          {
+            "feature": "generate searchable PDF/A from scanned PDFs",
+            "status": "checked",
+            "smoke_tests": [
+              1
+            ],
+            "reason": null,
+            "failure": null,
+            "note": null
+          },
+          {
+            "feature": "place OCR text under image for copy/paste",
+            "status": "checked",
+            "smoke_tests": [
+              2
+            ],
+            "reason": null,
+            "failure": null,
+            "note": null
+          },
+          {
+            "feature": "optimize PDF images to reduce file size",
+            "status": "checked",
+            "smoke_tests": [
+              3
+            ],
+            "reason": null,
+            "failure": null,
+            "note": null
+          },
+          {
+            "feature": "deskew and clean images before OCR",
+            "status": "checked",
+            "smoke_tests": [
+              4
+            ],
+            "reason": null,
+            "failure": null,
+            "note": null
+          },
+          {
+            "feature": "recognize more than 100 languages",
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "beyond_budget",
+            "failure": null,
+            "note": "pickfit checks the first 4 listed features one by one"
+          },
+          {
+            "feature": "validate input and output files",
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "beyond_budget",
+            "failure": null,
+            "note": "pickfit checks the first 4 listed features one by one"
+          }
+        ],
+        "grants": [
+          {
+            "kind": "root",
+            "name": "sudo",
+            "tier": 4,
+            "requested_by": "plan",
+            "shown_in_guide": true
+          }
+        ]
       }
     ],
-    "reverify_cycle_days": 90
+    "last_passed_at": "2026-12-16T06:55:12.194534+08:00",
+    "reverify_cycle_days": 90,
+    "reverify_due_at": "2027-03-16T06:55:12.194534+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -317,16 +450,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:55:12+08:00",
     "quality": {
-      "total": 76.5,
-      "raw_total": 76.5,
-      "confidence": 0.42,
+      "total": 87.0,
+      "raw_total": 87.0,
+      "confidence": 0.77,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         },
         "install_docs": {
@@ -350,7 +483,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -379,8 +512,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 0.31,
-      "blocked_by": "unverified"
+      "value": 0.35
     },
     "docs_rubric": {
       "model": "claude-opus-5-5",
@@ -1267,5 +1399,5 @@
     }
   ],
   "first_seen_at": "2026-11-20T20:10:44+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:55:12.199292+08:00"
 }

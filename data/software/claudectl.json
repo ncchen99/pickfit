@@ -242,24 +242,24 @@
     },
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-claudectl-20261031-032725-4534",
+      "run_id": "verify-claudectl-20261216-055901-fbb8",
       "method": "script",
       "steps": [
         {
           "command": "curl -fsSL https://raw.githubusercontent.com/mercurialsolo/claudectl/main/install.sh -o /tmp/install-claudectl.sh",
-          "purpose": "Download install script only"
+          "purpose": "download install.sh"
         },
         {
           "command": "INSTALL_DIR=\"$HOME/.local/bin\" sh /tmp/install-claudectl.sh",
-          "purpose": "Install claudectl binary to local bin"
+          "purpose": "run installer with INSTALL_DIR=~/.local/bin (fetches musl release binary, checks sha256)"
         }
       ],
       "manual_steps": [],
       "check": {
-        "command": "claudectl --version",
-        "expected_signal": "claudectl 0.92.3"
+        "command": "claudectl --help",
+        "expected_signal": "Usage: claudectl [OPTIONS] [COMMAND]"
       },
-      "first_task": "claudectl doctor"
+      "first_task": "echo '{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rm -rf /\"}}' | claudectl --brain-query --tool Bash --tool-input \"rm -rf /\" --project demo --url http://127.0.0.1:9"
     },
     "windows": null
   },
@@ -278,179 +278,172 @@
   "verification": {
     "level": "function",
     "unverified_reason": null,
-    "checked_at": "2026-10-31T03:29:10.672592+08:00",
+    "checked_at": "2026-12-16T06:03:41.089987+08:00",
     "runs": [
       {
-        "id": "verify-claudectl-20261031-032725-4534",
+        "id": "verify-claudectl-20261216-055901-fbb8",
         "level": "function",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T03:29:10.672592+08:00",
-        "tool_version": "0.92.3",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:03:41.089987+08:00",
+        "tool_version": "v0.92.4",
         "install_method": "script",
         "replayed": true,
         "steps": [
           {
             "command": "curl -fsSL https://raw.githubusercontent.com/mercurialsolo/claudectl/main/install.sh -o /tmp/install-claudectl.sh",
-            "purpose": "Download install script only"
+            "purpose": "download install.sh"
           },
           {
             "command": "INSTALL_DIR=\"$HOME/.local/bin\" sh /tmp/install-claudectl.sh",
-            "purpose": "Install claudectl binary to local bin"
+            "purpose": "run installer with INSTALL_DIR=~/.local/bin (fetches musl release binary, checks sha256)"
           }
         ],
         "smoke_tests": [
           {
-            "command": "claudectl --version",
-            "expected_signal": "claudectl 0.92.3",
+            "command": "claudectl --help",
+            "expected_signal": "Usage: claudectl [OPTIONS] [COMMAND]",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "claudectl 0.92.3",
+            "observed_excerpt": "Usage: claudectl [OPTIONS] [COMMAND]",
             "setup": [],
             "offline": true
           },
           {
-            "command": "claudectl doctor",
-            "expected_signal": "7 passed, 3 advisory, 2 failed.",
-            "exit_code": 1,
+            "command": "echo '{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rm -rf /\"}}' | claudectl --brain-query --tool Bash --tool-input \"rm -rf /\" --project demo --url http://127.0.0.1:9",
+            "expected_signal": "\"action\":\"deny\"",
+            "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "7 passed, 3 advisory, 2 failed.",
+            "observed_excerpt": "{\"action\":\"deny\",\"confidence\":0.95,\"diff_digest\":{\"bytes_new\":0,\"edit_count\":0,\"files\":[],\"kind\":\"bash\",\"lines_added\":0,\"lines_removed\":0,\"risky_paths\":[],\"risky_tokens\":[\"rm -rf\"]},\"reasoning\":\"Matches a known destructive pattern; blocked without a model to confirm intent.\",\"risk_tier\":\"critical\",…",
             "setup": [],
             "offline": true
           },
           {
-            "command": "claudectl --brain-stats impact",
-            "expected_signal": "Not enough decisions yet (0).",
+            "command": "echo '{\"tool_name\":\"Read\",\"tool_input\":{\"file_path\":\"README.md\"}}' | claudectl --brain-query --tool Read --tool-input \"README.md\" --project demo --url http://127.0.0.1:9",
+            "expected_signal": "\"action\":\"approve\"",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "Not enough decisions yet (0). Need at least 5.",
+            "observed_excerpt": "{\"action\":\"approve\",\"confidence\":0.9,\"diff_digest\":{\"bytes_new\":0,\"edit_count\":0,\"files\":[\"README.md\"],\"kind\":\"other\",\"lines_added\":0,\"lines_removed\":0,\"risky_paths\":[],\"risky_tokens\":[]},\"reasoning\":\"Known-safe operation (read-only or non-destructive command).\",\"risk_tier\":\"low\",\"source\":\"heuristi…",
             "setup": [],
             "offline": true
           },
           {
-            "command": "claudectl hive status",
-            "expected_signal": "Hive Knowledge Store",
+            "command": "claudectl bus role bind planner /tmp/proj-plan && claudectl bus role bind impl /tmp/proj-impl && claudectl bus role list && claudectl bus send impl \"review the auth diff\" --from planner --priority high && mkdir -p /tmp/proj-impl && cd /tmp/proj-impl && claudectl bus inbox",
+            "expected_signal": "review the auth diff",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "Hive Knowledge Store [OFF] (config: disabled)",
+            "observed_excerpt": "review the auth diff",
             "setup": [],
             "offline": true
           },
           {
-            "command": "claudectl hive knowledge",
-            "expected_signal": "No knowledge units found.",
+            "command": "claudectl hive identity set --name test-hive --join-policy ask && claudectl hive invite && claudectl hive status",
+            "expected_signal": "Named this hive \"test-hive\"",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "No knowledge units found.",
+            "observed_excerpt": "Named this hive \"test-hive\" (hv_7e7466).",
             "setup": [],
             "offline": true
           },
           {
-            "command": "claudectl relay fleet",
-            "expected_signal": "Fleet: 0 session(s) across 1 machine(s)",
+            "command": "claudectl supervisor run /tmp/tasks.toml && claudectl supervisor status --graph",
+            "expected_signal": "3 task(s) submitted",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "Fleet: 0 session(s) across 1 machine(s)",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "claudectl coord leases",
-            "expected_signal": "No active leases.",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "No active leases.",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "claudectl supervisor status",
-            "expected_signal": "(no tasks)",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "(no tasks)",
-            "setup": [],
+            "observed_excerpt": "3 task(s) submitted",
+            "setup": [
+              {
+                "command": "mkdir -p /tmp/svc && cat > /tmp/tasks.toml <<'EOF'\n[[task]]\nname = \"user-schema\"\ncwd = \"/tmp/svc\"\nprompt = \"Create the user schema\"\n\n[[task]]\nname = \"auth-middleware\"\ncwd = \"/tmp/svc\"\nprompt = \"Add JWT auth middleware to all API routes\"\ndepends_on = [\"user-schema\"]\n\n[[task]]\nname = \"docs\"\ncwd = \"/tmp/svc\"\nprompt = \"Document the new auth flow\"\ndepends_on = [\"user-schema\"]\nEOF",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "cargo install claudectl",
-            "actually_needed": "Used prebuilt binary via install.sh with INSTALL_DIR=$HOME/.local/bin (v0.92.3); cargo path needs rustc>=1.88 which the box lacks and must not install",
+            "readme_said": "curl -fsSL .../install.sh | sh",
+            "actually_needed": "INSTALL_DIR=$HOME/.local/bin sh install.sh; the default /usr/local/bin needs sudo",
             "kind": "sandbox"
           },
           {
-            "readme_said": "curl ... install.sh | sh installs to /usr/local/bin",
-            "actually_needed": "INSTALL_DIR=$HOME/.local/bin sh /tmp/install-claudectl.sh because default /usr/local/bin is not writable without sudo",
-            "kind": "sandbox"
+            "readme_said": "Brain gate hook answers each tool call (claudectl --brain-query)",
+            "actually_needed": "--brain-query reads the hook payload from stdin and hung (killed after 60s and 90s) when stdin was not given; it answered at once with the JSON payload piped in",
+            "kind": "note"
           },
           {
-            "readme_said": "claudectl demo needs no live sessions",
-            "actually_needed": "Interactive TTY required; non-interactive run errors with Os code 6 and hangs waiting for input under script pty",
-            "kind": "sandbox"
+            "readme_said": "claudectl --decompose \"Add auth, write tests, update docs\"",
+            "actually_needed": "a reachable local LLM endpoint (ollama); without one it exits 1 with 'Decomposition failed: curl error'",
+            "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show doctor reporting 7 passed, 3 advisory, 2 failed, brain-stats reporting not enough decisions, and version reporting 0.92.3.",
-          "model": "muse-spark-1.3"
+          "observed": "All three checks exited 0 and showed their expected signals: a deny for rm -rf, an approve for the README read, and help text containing the Usage line.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-claudectl-20261031-032725-4534/report.json",
+          "trace_path": "runs/verify/verify-claudectl-20261216-055901-fbb8/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-claudectl-20261031-032725-4534/check-1-cmd6.judged.png",
-            "runs/verify/verify-claudectl-20261031-032725-4534/check-2-cmd7.judged.png",
-            "runs/verify/verify-claudectl-20261031-032725-4534/check-3-cmd4.judged.png"
+            "runs/verify/verify-claudectl-20261216-055901-fbb8/check-1-cmd8.judged.png",
+            "runs/verify/verify-claudectl-20261216-055901-fbb8/check-2-cmd9.judged.png",
+            "runs/verify/verify-claudectl-20261216-055901-fbb8/check-3-cmd3.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.094374,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.373069,
         "features": [
           {
             "feature": "Expand compute with on-demand agentic swarms",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              3
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows 0 sessions and no relay snapshot, not an on-demand swarm."
+            "note": null
           },
           {
             "feature": "Share learned knowledge across hive machines",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "not_shown",
+            "reason": "needs_more_resources",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows Knowledge Store OFF with 0 units and no shared knowledge."
+            "note": "Naming the hive and making an invite worked, but sharing knowledge needs a second machine running relay serve to join; that request was refused. The store held 0 units."
           },
           {
             "feature": "Auto-approve or deny tool calls locally",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_shown",
+            "status": "checked",
+            "smoke_tests": [
+              1,
+              2
+            ],
+            "reason": null,
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows 0 decisions and says not enough history, not auto-approval working."
+            "note": null
           },
           {
             "feature": "Run parallel tasks with orchestration",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "not_shown",
+            "reason": "needs_account",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output shows no active leases, not parallel tasks running."
+            "note": "supervisor run queued 3 tasks and status --graph showed the depends_on tree, but running them needs the claude CLI with an account. --decompose needs a local LLM (ollama request refused, needs_service)."
           }
         ]
       }
     ],
-    "last_passed_at": "2026-10-31T03:29:10.672592+08:00",
+    "last_passed_at": "2026-12-16T06:03:41.089987+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-01-29T03:29:10.672592+08:00"
+    "reverify_due_at": "2027-03-16T06:03:41.089987+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -585,11 +578,11 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:03:41+08:00",
     "quality": {
-      "total": 77.9,
-      "raw_total": 77.9,
-      "confidence": 0.59,
+      "total": 82.8,
+      "raw_total": 82.8,
+      "confidence": 0.77,
       "cap": null,
       "cap_reason": null,
       "components": {
@@ -618,7 +611,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 1.0,
           "weight": 20.0
         }
       },
@@ -647,8 +640,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 11.06,
-      "blocked_by": "function_coverage"
+      "value": 11.76
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -1576,5 +1568,5 @@
     }
   ],
   "first_seen_at": "2026-10-29T02:29:31+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:03:41.094634+08:00"
 }

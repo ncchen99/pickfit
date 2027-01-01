@@ -257,41 +257,75 @@
   },
   "verification": {
     "level": "unverified",
-    "unverified_reason": "needs_container",
-    "checked_at": "2026-10-31T00:31:00.629168+08:00",
+    "unverified_reason": "gui_only",
+    "checked_at": "2026-12-16T06:43:33.293380+08:00",
     "runs": [
       {
-        "id": "verify-kronn-20261031-002851-46b8",
+        "id": "verify-kronn-20261216-061928-626a",
         "level": "unverified",
-        "unverified_reason": "needs_container",
+        "unverified_reason": "gui_only",
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
-        "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T00:31:00.629168+08:00",
+        "runner": "ec2-rootvm",
+        "image": "pickfit-rootvm-host-e3646c5f8aa5",
+        "checked_at": "2026-12-16T06:43:33.293380+08:00",
         "tool_version": "0.15.1",
-        "install_method": null,
+        "install_method": "binary",
         "replayed": false,
-        "steps": [],
-        "smoke_tests": [],
+        "steps": [
+          {
+            "command": "curl -fsSLO https://github.com/DocRoms/Kronn/releases/download/0.15.1/Kronn_0.15.1_amd64.deb && sudo apt-get update -qq && sudo apt-get install -y ./Kronn_0.15.1_amd64.deb",
+            "purpose": "Download Kronn_0.15.1_amd64.deb and install it with apt-get, which pulls in libwebkit2gtk-4.1-0 and the other GTK dependencies"
+          }
+        ],
+        "smoke_tests": [
+          {
+            "command": "timeout 20 kronn-desktop --version",
+            "expected_signal": "Embedded backend port",
+            "exit_code": 101,
+            "passed": false,
+            "observed_excerpt": "2026-12-15T22:23:05.959421Z INFO kronn_desktop: Embedded backend port 38863 (new)",
+            "setup": [],
+            "offline": null
+          }
+        ],
         "pitfalls": [
           {
-            "readme_said": "./kronn start-dev runs backend + UI natively in one command",
-            "actually_needed": "answer 'n' to the symlink prompt (printf 'n\\n' | Kronn/kronn start-dev) or it waits on stdin forever; it then reports missing cargo, pnpm, watchexec and exits 1",
+            "readme_said": "Desktop app: download the installer for your OS from Releases. No Docker, no extra runtime.",
+            "actually_needed": "The .deb only ships the GUI binary /usr/bin/kronn-desktop, with the backend built into it. It ignores --version and stops at startup with 'Failed to initialize GTK' when there is no display, so you cannot run it headless.",
             "kind": "note"
+          },
+          {
+            "readme_said": "sudo dpkg -i Kronn_*_amd64.deb",
+            "actually_needed": "Use 'sudo apt-get install ./Kronn_0.15.1_amd64.deb' so apt pulls in libwebkit2gtk-4.1-0, GTK and GStreamer. Plain dpkg -i would leave those dependencies unmet on a fresh Debian.",
+            "kind": "readme_wrong"
+          },
+          {
+            "readme_said": "Self-hosted: ./kronn start (Docker)",
+            "actually_needed": "docker-compose.yml builds the Rust backend and the frontend from source. Here that build loaded the VM so heavily that even 'docker ps' could not answer within 2 minutes, and it did not finish within the time budget.",
+            "kind": "sandbox"
           }
         ],
         "blocking_error": null,
         "judge": null,
         "evidence": {
-          "trace_path": "runs/verify/verify-kronn-20261031-002851-46b8/report.json",
+          "trace_path": "runs/verify/verify-kronn-20261216-061928-626a/report.json",
           "log_path": null,
           "screenshot_paths": [],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.106554
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.465516,
+        "grants": [
+          {
+            "kind": "root",
+            "name": "sudo",
+            "tier": 4,
+            "requested_by": "plan",
+            "shown_in_guide": true
+          }
+        ]
       }
     ],
     "reverify_cycle_days": 30
@@ -1627,5 +1661,5 @@
     }
   ],
   "first_seen_at": "2026-10-29T02:27:54+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:43:33.298290+08:00"
 }

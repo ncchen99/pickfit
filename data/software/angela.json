@@ -110,16 +110,16 @@
     },
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-angela-20261101-162314-6c85",
+      "run_id": "verify-angela-20261216-061656-e410",
       "method": "binary",
       "steps": [
         {
           "command": "curl -fL https://github.com/NaturalSelect/angela/releases/download/v0.0.4/angela_0.0.4_Linux_x86_64.tar.gz -o /tmp/angela.tar.gz",
-          "purpose": "download Linux x86_64 tarball from GitHub releases"
+          "purpose": "Download v0.0.4 Linux x86_64 release tarball"
         },
         {
           "command": "mkdir -p ~/.local/bin && tar -xzf /tmp/angela.tar.gz -O angela_0.0.4_Linux_x86_64/angela > ~/.local/bin/angela && chmod +x ~/.local/bin/angela && ~/.local/bin/angela --version",
-          "purpose": "extract binary to ~/.local/bin and verify --version"
+          "purpose": "Extract binary to ~/.local/bin and print version"
         }
       ],
       "manual_steps": [],
@@ -161,29 +161,29 @@
   "verification": {
     "level": "function",
     "unverified_reason": null,
-    "checked_at": "2026-11-01T16:24:16.818788+08:00",
+    "checked_at": "2026-12-16T06:18:55.818739+08:00",
     "runs": [
       {
-        "id": "verify-angela-20261101-162314-6c85",
+        "id": "verify-angela-20261216-061656-e410",
         "level": "function",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:f56cd5b7aa53",
-        "checked_at": "2026-11-01T16:24:16.818788+08:00",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:18:55.818739+08:00",
         "tool_version": "v0.0.4",
         "install_method": "binary",
         "replayed": true,
         "steps": [
           {
             "command": "curl -fL https://github.com/NaturalSelect/angela/releases/download/v0.0.4/angela_0.0.4_Linux_x86_64.tar.gz -o /tmp/angela.tar.gz",
-            "purpose": "download Linux x86_64 tarball from GitHub releases"
+            "purpose": "Download v0.0.4 Linux x86_64 release tarball"
           },
           {
             "command": "mkdir -p ~/.local/bin && tar -xzf /tmp/angela.tar.gz -O angela_0.0.4_Linux_x86_64/angela > ~/.local/bin/angela && chmod +x ~/.local/bin/angela && ~/.local/bin/angela --version",
-            "purpose": "extract binary to ~/.local/bin and verify --version"
+            "purpose": "Extract binary to ~/.local/bin and print version"
           }
         ],
         "smoke_tests": [
@@ -198,7 +198,7 @@
           },
           {
             "command": "angela dirs",
-            "expected_signal": ".config/angela",
+            "expected_signal": "/home/sbx/.config/angela",
             "exit_code": 0,
             "passed": true,
             "observed_excerpt": "/home/sbx/.config/angela",
@@ -206,29 +206,11 @@
             "offline": true
           },
           {
-            "command": "angela logs",
-            "expected_signal": "No logs found",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "2026/11/01 08:24:08 WARN Looks like you are not in an angela project. No logs found.",
-            "setup": [],
-            "offline": true
-          },
-          {
             "command": "angela agent list",
-            "expected_signal": "coder primary",
+            "expected_signal": "explore subagent",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "coder primary main Angela's default agent — writes and edits code,...",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "cat > /tmp/test_mcp.json <<'EOF'\n{\n  \"mcp\": {\n    \"demo\": {\n      \"type\": \"stdio\",\n      \"command\": \"echo\",\n      \"args\": [\"hello\"]\n    }\n  }\n}\nEOF\ncat /tmp/test_mcp.json\nmkdir -p /tmp/mcp_test && cp /tmp/test_mcp.json /tmp/mcp_test/angela.json && angela -c /tmp/mcp_test config validate",
-            "expected_signal": "ok: 1 file(s) loaded",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "ok: 1 file(s) loaded, 3 warning(s)",
+            "observed_excerpt": "explore subagent main Fast read-only codebase scout — it locates and ...",
             "setup": [],
             "offline": true
           }
@@ -236,77 +218,72 @@
         "pitfalls": [
           {
             "readme_said": "go install github.com/NaturalSelect/angela@latest",
-            "actually_needed": "Go toolchain not installed in box; installed pre-built Linux x86_64 binary from GitHub Releases v0.0.4",
+            "actually_needed": "Pre-built release binary from GitHub Releases (no Go toolchain in box)",
             "kind": "sandbox"
           },
           {
-            "readme_said": "angela dirs shows config directories",
-            "actually_needed": "angela dirs prints to stderr, not stdout, but exits 0",
-            "kind": "note"
-          },
-          {
-            "readme_said": "angela stats shows usage",
-            "actually_needed": "angela stats exits 1 with No data available when no sessions exist",
+            "readme_said": "angela run \"<prompt>\" runs one prompt non-interactively and exits",
+            "actually_needed": "With no provider configured it printed nothing and hung until killed after 60s, with no error saying a provider is missing",
             "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show angela dirs listing config paths, logs reporting No logs found, and --version reporting v0.0.4.",
-          "model": "muse-spark-1.3"
+          "observed": "All three checks exited 0 and printed their expected signals: config dirs, the agent list including explore as a subagent, and version v0.0.4.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-angela-20261101-162314-6c85/report.json",
+          "trace_path": "runs/verify/verify-angela-20261216-061656-e410/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-angela-20261101-162314-6c85/check-1-cmd7.judged.png",
-            "runs/verify/verify-angela-20261101-162314-6c85/check-2-cmd8.judged.png",
-            "runs/verify/verify-angela-20261101-162314-6c85/check-3-cmd5.judged.png"
+            "runs/verify/verify-angela-20261216-061656-e410/check-1-cmd3.judged.png",
+            "runs/verify/verify-angela-20261216-061656-e410/check-2-cmd4.judged.png",
+            "runs/verify/verify-angela-20261216-061656-e410/check-3-cmd2.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "meta-models/muse-spark-open-1026",
-        "cost_usd": 0.062235,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.109773,
         "features": [
           {
             "feature": "read, write and execute code",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "not_shown",
+            "reason": "needs_service",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only lists agent definitions, not actual reading, writing, or executing code."
+            "note": "Reading, writing and running code needs an LLM provider (Ollama was refused, no API keys); `angela run` with no provider hung with no output"
           },
           {
             "feature": "delegate to specialized background sub-agents",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "not_shown",
+            "reason": "needs_service",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output lists sub-agent types but shows no delegation or background execution occurring."
+            "note": "`agent list` only lists the sub-agents; handing work to one needs an LLM provider (Ollama refused)"
           },
           {
             "feature": "resume, branch and export sessions",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "other",
+            "reason": "needs_service",
             "failure": null,
-            "note": "its check did not pass in the log; angela session list runs (empty DB) indicating session resume/branch/export support"
+            "note": "Sessions to resume, branch or export only exist after a model run, which needs an LLM provider (Ollama refused)"
           },
           {
             "feature": "extend with MCP servers",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "not_shown",
+            "reason": "needs_service",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Output only shows config file loaded, not an MCP server being connected or used."
+            "note": "The model only calls MCP server tools during a run, which needs an LLM provider (Ollama refused)"
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-01T16:24:16.818788+08:00",
+    "last_passed_at": "2026-12-16T06:18:55.818739+08:00",
     "reverify_cycle_days": 30,
-    "reverify_due_at": "2026-12-01T16:24:16.818788+08:00"
+    "reverify_due_at": "2027-01-15T06:18:55.818739+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -1189,5 +1166,5 @@
     }
   ],
   "first_seen_at": "2026-10-30T23:42:13+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:18:55.819991+08:00"
 }

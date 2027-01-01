@@ -97,12 +97,12 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-cad-mcp-server-20261031-025952-9753",
+      "run_id": "verify-cad-mcp-server-20261216-062201-36a0",
       "method": "npm",
       "steps": [
         {
           "command": "npm install -g cad-mcp-server",
-          "purpose": "install cad-mcp-server globally with npm"
+          "purpose": "npm install -g cad-mcp-server"
         }
       ],
       "manual_steps": [],
@@ -124,27 +124,27 @@
     "url": "https://github.com/ottonic/cad-mcp-server/releases/tag/cad-mcp-server-v0.10.1"
   },
   "verification": {
-    "level": "function",
+    "level": "service",
     "unverified_reason": null,
-    "checked_at": "2026-10-31T03:01:50.414805+08:00",
+    "checked_at": "2026-12-16T06:25:33.381554+08:00",
     "runs": [
       {
-        "id": "verify-cad-mcp-server-20261031-025952-9753",
-        "level": "function",
+        "id": "verify-cad-mcp-server-20261216-062201-36a0",
+        "level": "service",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:2649442dfa6d",
-        "checked_at": "2026-10-31T03:01:50.414805+08:00",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:25:33.381554+08:00",
         "tool_version": "0.3.2",
         "install_method": "npm",
         "replayed": true,
         "steps": [
           {
             "command": "npm install -g cad-mcp-server",
-            "purpose": "install cad-mcp-server globally with npm"
+            "purpose": "npm install -g cad-mcp-server"
           }
         ],
         "smoke_tests": [
@@ -156,41 +156,128 @@
             "observed_excerpt": "handshake: ok",
             "setup": [],
             "offline": true
+          },
+          {
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call inspect_step --args '{\"file_path\":\"/home/sbx/work/cad/revA.step\"}' -- cad-mcp-server",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=inspect_step content=text text_chars=3787",
+            "setup": [
+              {
+                "command": "mkdir -p ~/work/cad && cat > ~/work/cad/gen.py <<'EOF'\nimport sys\nL,W,H,R=[float(x) for x in sys.argv[1:5]]; out=sys.argv[5]\nE=[]\ndef a(s):\n    E.append(s); return '#%d'%len(E)\nf=lambda v:'%.6f'%v\nP=lambda p:a(\"CARTESIAN_POINT('',(%s))\"%','.join(f(c) for c in p))\nD=lambda d:a(\"DIRECTION('',(%s))\"%','.join(f(c) for c in d))\nmm=a(\"( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.) )\")\nrad=a(\"( NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.) )\")\nsr=a(\"( NAMED_UNIT(*) SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT() )\")\nunc=a(\"UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-07),%s,'distance_accuracy_value','')\"%mm)\nctx=a(\"( GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((%s)) GLOBAL_UNIT_ASSIGNED_CONTEXT((%s,%s,%s)) REPRESENTATION_CONTEXT('','') )\"%(unc,mm,rad,sr))\nV={}\ndef vx(p):\n    if p not in V: V[p]=a(\"VERTEX_POINT('',%s)\"%P(p))\n    return V[p]\nEG={}\ndef edge(p,q):\n    if (q,p) in EG: return a(\"ORIENTED_EDGE('',*,*,%s,.F.)\"%EG[(q,p)])\n    d=[q[i]-p[i] for i in range(3)]; n=sum(c*c for c in d)**.5\n    ln=a(\"LINE('',%s,%s)\"%(P(p),a(\"VECTOR('',%s,%s)\"%(D([c/n for c in d]),f(n)))))\n    EG[(p,q)]=a(\"EDGE_CURVE('',%s,%s,%s,.T.)\"%(vx(p),vx(q),ln))\n    return a(\"ORIENTED_EDGE('',*,*,%s,.T.)\"%EG[(p,q)])\ndef ax(o,z,x): return a(\"AXIS2_PLACEMENT_3D('',%s,%s,%s)\"%(P(o),D(z),D(x)))\ncx,cy=L/2,W/2\ndef circ(z):\n    v=vx((cx+R,cy,z)); c=a(\"CIRCLE('',%s,%s)\"%(ax((cx,cy,z),(0,0,1),(1,0,0)),f(R)))\n    return v,a(\"EDGE_CURVE('',%s,%s,%s,.T.)\"%(v,v,c))\nvb,cb=circ(0.0); vt,ct=circ(H)\noe=lambda e,s:a(\"ORIENTED_EDGE('',*,*,%s,%s)\"%(e,s))\nfaces=[]\ndef pface(pts,n,inner=None):\n    es=[edge(pts[i],pts[(i+1)%4]) for i in range(4)]\n    b=[a(\"FACE_OUTER_BOUND('',%s,.T.)\"%a(\"EDGE_LOOP('',(%s))\"%','.join(es)))]\n    if inner: b.append(a(\"FACE_BOUND('',%s,.T.)\"%a(\"EDGE_LOOP('',(%s))\"%inner)))\n    x=[pts[1][i]-pts[0][i] for i in range(3)]; m=sum(c*c for c in x)**.5\n    pl=a(\"PLANE('',%s)\"%ax(pts[0],n,[c/m for c in x]))\n    faces.append(a(\"ADVANCED_FACE('',(%s),%s,.T.)\"%(','.join(b),pl)))\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cat >> ~/work/cad/gen.py <<'EOF'\npface([(0,0,0),(0,W,0),(L,W,0),(L,0,0)],(0,0,-1),oe(cb,'.T.'))\npface([(0,0,H),(L,0,H),(L,W,H),(0,W,H)],(0,0,1),oe(ct,'.F.'))\npface([(0,0,0),(L,0,0),(L,0,H),(0,0,H)],(0,-1,0))\npface([(0,W,0),(0,W,H),(L,W,H),(L,W,0)],(0,1,0))\npface([(0,0,0),(0,0,H),(0,W,H),(0,W,0)],(-1,0,0))\npface([(L,0,0),(L,W,0),(L,W,H),(L,0,H)],(1,0,0))\nsl=a(\"LINE('',%s,%s)\"%(P((cx+R,cy,0)),a(\"VECTOR('',%s,%s)\"%(D((0,0,1)),f(H)))))\nse=a(\"EDGE_CURVE('',%s,%s,%s,.T.)\"%(vb,vt,sl))\ncyl=a(\"CYLINDRICAL_SURFACE('',%s,%s)\"%(ax((cx,cy,0),(0,0,1),(1,0,0)),f(R)))\nlp=a(\"EDGE_LOOP('',(%s,%s,%s,%s))\"%(oe(cb,'.F.'),oe(se,'.T.'),oe(ct,'.T.'),oe(se,'.F.')))\nhole=a(\"ADVANCED_FACE('',(%s),%s,.F.)\"%(a(\"FACE_OUTER_BOUND('',%s,.T.)\"%lp),cyl)); faces.append(hole)\nbrep=a(\"MANIFOLD_SOLID_BREP('block',%s)\"%a(\"CLOSED_SHELL('',(%s))\"%','.join(faces)))\nabsr=a(\"ADVANCED_BREP_SHAPE_REPRESENTATION('',(%s,%s),%s)\"%(ax((0,0,0),(0,0,1),(1,0,0)),brep,ctx))\nac=a(\"APPLICATION_CONTEXT('automotive design')\")\na(\"APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,%s)\"%ac)\npr=a(\"PRODUCT('block','block','',(%s))\"%a(\"PRODUCT_CONTEXT('',%s,'mechanical')\"%ac))\npd=a(\"PRODUCT_DEFINITION('design','',%s,%s)\"%(a(\"PRODUCT_DEFINITION_FORMATION('','',%s)\"%pr),a(\"PRODUCT_DEFINITION_CONTEXT('part definition',%s,'design')\"%ac)))\npds=a(\"PRODUCT_DEFINITION_SHAPE('','',%s)\"%pd)\na(\"SHAPE_DEFINITION_REPRESENTATION(%s,%s)\"%(pds,absr))\nsa=a(\"SHAPE_ASPECT('hole','',%s,.T.)\"%pds)\na(\"GEOMETRIC_ITEM_SPECIFIC_USAGE('','',%s,%s,%s)\"%(sa,absr,hole))\nds=a(\"DIMENSIONAL_SIZE(%s,'diameter')\"%sa)\nmv=lambda v,n:a(\"( LENGTH_MEASURE_WITH_UNIT() MEASURE_REPRESENTATION_ITEM() MEASURE_WITH_UNIT(LENGTH_MEASURE(%s),%s) REPRESENTATION_ITEM('%s') )\"%(f(v),mm,n))\nsdr=a(\"SHAPE_DIMENSION_REPRESENTATION('',(%s),%s)\"%(mv(2*R,'nominal value'),ctx))\na(\"DIMENSIONAL_CHARACTERISTIC_REPRESENTATION(%s,%s)\"%(ds,sdr))\ntv=a(\"TOLERANCE_VALUE(%s,%s)\"%(mv(-0.1,'lower limit'),mv(0.1,'upper limit')))\na(\"PLUS_MINUS_TOLERANCE(%s,%s)\"%(tv,ds))\nhdr=\"ISO-10303-21;\\nHEADER;\\nFILE_DESCRIPTION((''),'2;1');\\nFILE_NAME('%s','2025-01-01T00:00:00',(''),(''),'','','');\\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));\\nENDSEC;\\nDATA;\\n\"%out\nopen(out,'w').write(hdr+''.join('#%d=%s;\\n'%(i+1,s) for i,s in enumerate(E))+\"ENDSEC;\\nEND-ISO-10303-21;\\n\")\nEOF\ncd ~/work/cad && python3 gen.py 40 20 10 5 revA.step && python3 gen.py 40 20 12 6 revB.step",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call query_step --args '{\"file_path\":\"/home/sbx/work/cad/revA.step\",\"entities\":\"faces\",\"filter\":{\"surface_type\":\"cylinder\"}}' -- cad-mcp-server",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=query_step content=text text_chars=1189",
+            "setup": [
+              {
+                "command": "mkdir -p ~/work/cad && cat > ~/work/cad/gen.py <<'EOF'\nimport sys\nL,W,H,R=[float(x) for x in sys.argv[1:5]]; out=sys.argv[5]\nE=[]\ndef a(s):\n    E.append(s); return '#%d'%len(E)\nf=lambda v:'%.6f'%v\nP=lambda p:a(\"CARTESIAN_POINT('',(%s))\"%','.join(f(c) for c in p))\nD=lambda d:a(\"DIRECTION('',(%s))\"%','.join(f(c) for c in d))\nmm=a(\"( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.) )\")\nrad=a(\"( NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.) )\")\nsr=a(\"( NAMED_UNIT(*) SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT() )\")\nunc=a(\"UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-07),%s,'distance_accuracy_value','')\"%mm)\nctx=a(\"( GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((%s)) GLOBAL_UNIT_ASSIGNED_CONTEXT((%s,%s,%s)) REPRESENTATION_CONTEXT('','') )\"%(unc,mm,rad,sr))\nV={}\ndef vx(p):\n    if p not in V: V[p]=a(\"VERTEX_POINT('',%s)\"%P(p))\n    return V[p]\nEG={}\ndef edge(p,q):\n    if (q,p) in EG: return a(\"ORIENTED_EDGE('',*,*,%s,.F.)\"%EG[(q,p)])\n    d=[q[i]-p[i] for i in range(3)]; n=sum(c*c for c in d)**.5\n    ln=a(\"LINE('',%s,%s)\"%(P(p),a(\"VECTOR('',%s,%s)\"%(D([c/n for c in d]),f(n)))))\n    EG[(p,q)]=a(\"EDGE_CURVE('',%s,%s,%s,.T.)\"%(vx(p),vx(q),ln))\n    return a(\"ORIENTED_EDGE('',*,*,%s,.T.)\"%EG[(p,q)])\ndef ax(o,z,x): return a(\"AXIS2_PLACEMENT_3D('',%s,%s,%s)\"%(P(o),D(z),D(x)))\ncx,cy=L/2,W/2\ndef circ(z):\n    v=vx((cx+R,cy,z)); c=a(\"CIRCLE('',%s,%s)\"%(ax((cx,cy,z),(0,0,1),(1,0,0)),f(R)))\n    return v,a(\"EDGE_CURVE('',%s,%s,%s,.T.)\"%(v,v,c))\nvb,cb=circ(0.0); vt,ct=circ(H)\noe=lambda e,s:a(\"ORIENTED_EDGE('',*,*,%s,%s)\"%(e,s))\nfaces=[]\ndef pface(pts,n,inner=None):\n    es=[edge(pts[i],pts[(i+1)%4]) for i in range(4)]\n    b=[a(\"FACE_OUTER_BOUND('',%s,.T.)\"%a(\"EDGE_LOOP('',(%s))\"%','.join(es)))]\n    if inner: b.append(a(\"FACE_BOUND('',%s,.T.)\"%a(\"EDGE_LOOP('',(%s))\"%inner)))\n    x=[pts[1][i]-pts[0][i] for i in range(3)]; m=sum(c*c for c in x)**.5\n    pl=a(\"PLANE('',%s)\"%ax(pts[0],n,[c/m for c in x]))\n    faces.append(a(\"ADVANCED_FACE('',(%s),%s,.T.)\"%(','.join(b),pl)))\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cat >> ~/work/cad/gen.py <<'EOF'\npface([(0,0,0),(0,W,0),(L,W,0),(L,0,0)],(0,0,-1),oe(cb,'.T.'))\npface([(0,0,H),(L,0,H),(L,W,H),(0,W,H)],(0,0,1),oe(ct,'.F.'))\npface([(0,0,0),(L,0,0),(L,0,H),(0,0,H)],(0,-1,0))\npface([(0,W,0),(0,W,H),(L,W,H),(L,W,0)],(0,1,0))\npface([(0,0,0),(0,0,H),(0,W,H),(0,W,0)],(-1,0,0))\npface([(L,0,0),(L,W,0),(L,W,H),(L,0,H)],(1,0,0))\nsl=a(\"LINE('',%s,%s)\"%(P((cx+R,cy,0)),a(\"VECTOR('',%s,%s)\"%(D((0,0,1)),f(H)))))\nse=a(\"EDGE_CURVE('',%s,%s,%s,.T.)\"%(vb,vt,sl))\ncyl=a(\"CYLINDRICAL_SURFACE('',%s,%s)\"%(ax((cx,cy,0),(0,0,1),(1,0,0)),f(R)))\nlp=a(\"EDGE_LOOP('',(%s,%s,%s,%s))\"%(oe(cb,'.F.'),oe(se,'.T.'),oe(ct,'.T.'),oe(se,'.F.')))\nhole=a(\"ADVANCED_FACE('',(%s),%s,.F.)\"%(a(\"FACE_OUTER_BOUND('',%s,.T.)\"%lp),cyl)); faces.append(hole)\nbrep=a(\"MANIFOLD_SOLID_BREP('block',%s)\"%a(\"CLOSED_SHELL('',(%s))\"%','.join(faces)))\nabsr=a(\"ADVANCED_BREP_SHAPE_REPRESENTATION('',(%s,%s),%s)\"%(ax((0,0,0),(0,0,1),(1,0,0)),brep,ctx))\nac=a(\"APPLICATION_CONTEXT('automotive design')\")\na(\"APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,%s)\"%ac)\npr=a(\"PRODUCT('block','block','',(%s))\"%a(\"PRODUCT_CONTEXT('',%s,'mechanical')\"%ac))\npd=a(\"PRODUCT_DEFINITION('design','',%s,%s)\"%(a(\"PRODUCT_DEFINITION_FORMATION('','',%s)\"%pr),a(\"PRODUCT_DEFINITION_CONTEXT('part definition',%s,'design')\"%ac)))\npds=a(\"PRODUCT_DEFINITION_SHAPE('','',%s)\"%pd)\na(\"SHAPE_DEFINITION_REPRESENTATION(%s,%s)\"%(pds,absr))\nsa=a(\"SHAPE_ASPECT('hole','',%s,.T.)\"%pds)\na(\"GEOMETRIC_ITEM_SPECIFIC_USAGE('','',%s,%s,%s)\"%(sa,absr,hole))\nds=a(\"DIMENSIONAL_SIZE(%s,'diameter')\"%sa)\nmv=lambda v,n:a(\"( LENGTH_MEASURE_WITH_UNIT() MEASURE_REPRESENTATION_ITEM() MEASURE_WITH_UNIT(LENGTH_MEASURE(%s),%s) REPRESENTATION_ITEM('%s') )\"%(f(v),mm,n))\nsdr=a(\"SHAPE_DIMENSION_REPRESENTATION('',(%s),%s)\"%(mv(2*R,'nominal value'),ctx))\na(\"DIMENSIONAL_CHARACTERISTIC_REPRESENTATION(%s,%s)\"%(ds,sdr))\ntv=a(\"TOLERANCE_VALUE(%s,%s)\"%(mv(-0.1,'lower limit'),mv(0.1,'upper limit')))\na(\"PLUS_MINUS_TOLERANCE(%s,%s)\"%(tv,ds))\nhdr=\"ISO-10303-21;\\nHEADER;\\nFILE_DESCRIPTION((''),'2;1');\\nFILE_NAME('%s','2025-01-01T00:00:00',(''),(''),'','','');\\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));\\nENDSEC;\\nDATA;\\n\"%out\nopen(out,'w').write(hdr+''.join('#%d=%s;\\n'%(i+1,s) for i,s in enumerate(E))+\"ENDSEC;\\nEND-ISO-10303-21;\\n\")\nEOF\ncd ~/work/cad && python3 gen.py 40 20 10 5 revA.step && python3 gen.py 40 20 12 6 revB.step",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call diff_step --args '{\"baseline_file_path\":\"/home/sbx/work/cad/revA.step\",\"comparison_file_path\":\"/home/sbx/work/cad/revB.step\"}' -- cad-mcp-server",
+            "expected_signal": "tools/call: ok",
+            "exit_code": 0,
+            "passed": true,
+            "observed_excerpt": "tools/call: ok tool=diff_step content=text text_chars=3108",
+            "setup": [
+              {
+                "command": "mkdir -p ~/work/cad && cat > ~/work/cad/gen.py <<'EOF'\nimport sys\nL,W,H,R=[float(x) for x in sys.argv[1:5]]; out=sys.argv[5]\nE=[]\ndef a(s):\n    E.append(s); return '#%d'%len(E)\nf=lambda v:'%.6f'%v\nP=lambda p:a(\"CARTESIAN_POINT('',(%s))\"%','.join(f(c) for c in p))\nD=lambda d:a(\"DIRECTION('',(%s))\"%','.join(f(c) for c in d))\nmm=a(\"( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.) )\")\nrad=a(\"( NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.) )\")\nsr=a(\"( NAMED_UNIT(*) SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT() )\")\nunc=a(\"UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-07),%s,'distance_accuracy_value','')\"%mm)\nctx=a(\"( GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((%s)) GLOBAL_UNIT_ASSIGNED_CONTEXT((%s,%s,%s)) REPRESENTATION_CONTEXT('','') )\"%(unc,mm,rad,sr))\nV={}\ndef vx(p):\n    if p not in V: V[p]=a(\"VERTEX_POINT('',%s)\"%P(p))\n    return V[p]\nEG={}\ndef edge(p,q):\n    if (q,p) in EG: return a(\"ORIENTED_EDGE('',*,*,%s,.F.)\"%EG[(q,p)])\n    d=[q[i]-p[i] for i in range(3)]; n=sum(c*c for c in d)**.5\n    ln=a(\"LINE('',%s,%s)\"%(P(p),a(\"VECTOR('',%s,%s)\"%(D([c/n for c in d]),f(n)))))\n    EG[(p,q)]=a(\"EDGE_CURVE('',%s,%s,%s,.T.)\"%(vx(p),vx(q),ln))\n    return a(\"ORIENTED_EDGE('',*,*,%s,.T.)\"%EG[(p,q)])\ndef ax(o,z,x): return a(\"AXIS2_PLACEMENT_3D('',%s,%s,%s)\"%(P(o),D(z),D(x)))\ncx,cy=L/2,W/2\ndef circ(z):\n    v=vx((cx+R,cy,z)); c=a(\"CIRCLE('',%s,%s)\"%(ax((cx,cy,z),(0,0,1),(1,0,0)),f(R)))\n    return v,a(\"EDGE_CURVE('',%s,%s,%s,.T.)\"%(v,v,c))\nvb,cb=circ(0.0); vt,ct=circ(H)\noe=lambda e,s:a(\"ORIENTED_EDGE('',*,*,%s,%s)\"%(e,s))\nfaces=[]\ndef pface(pts,n,inner=None):\n    es=[edge(pts[i],pts[(i+1)%4]) for i in range(4)]\n    b=[a(\"FACE_OUTER_BOUND('',%s,.T.)\"%a(\"EDGE_LOOP('',(%s))\"%','.join(es)))]\n    if inner: b.append(a(\"FACE_BOUND('',%s,.T.)\"%a(\"EDGE_LOOP('',(%s))\"%inner)))\n    x=[pts[1][i]-pts[0][i] for i in range(3)]; m=sum(c*c for c in x)**.5\n    pl=a(\"PLANE('',%s)\"%ax(pts[0],n,[c/m for c in x]))\n    faces.append(a(\"ADVANCED_FACE('',(%s),%s,.T.)\"%(','.join(b),pl)))\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cat >> ~/work/cad/gen.py <<'EOF'\npface([(0,0,0),(0,W,0),(L,W,0),(L,0,0)],(0,0,-1),oe(cb,'.T.'))\npface([(0,0,H),(L,0,H),(L,W,H),(0,W,H)],(0,0,1),oe(ct,'.F.'))\npface([(0,0,0),(L,0,0),(L,0,H),(0,0,H)],(0,-1,0))\npface([(0,W,0),(0,W,H),(L,W,H),(L,W,0)],(0,1,0))\npface([(0,0,0),(0,0,H),(0,W,H),(0,W,0)],(-1,0,0))\npface([(L,0,0),(L,W,0),(L,W,H),(L,0,H)],(1,0,0))\nsl=a(\"LINE('',%s,%s)\"%(P((cx+R,cy,0)),a(\"VECTOR('',%s,%s)\"%(D((0,0,1)),f(H)))))\nse=a(\"EDGE_CURVE('',%s,%s,%s,.T.)\"%(vb,vt,sl))\ncyl=a(\"CYLINDRICAL_SURFACE('',%s,%s)\"%(ax((cx,cy,0),(0,0,1),(1,0,0)),f(R)))\nlp=a(\"EDGE_LOOP('',(%s,%s,%s,%s))\"%(oe(cb,'.F.'),oe(se,'.T.'),oe(ct,'.T.'),oe(se,'.F.')))\nhole=a(\"ADVANCED_FACE('',(%s),%s,.F.)\"%(a(\"FACE_OUTER_BOUND('',%s,.T.)\"%lp),cyl)); faces.append(hole)\nbrep=a(\"MANIFOLD_SOLID_BREP('block',%s)\"%a(\"CLOSED_SHELL('',(%s))\"%','.join(faces)))\nabsr=a(\"ADVANCED_BREP_SHAPE_REPRESENTATION('',(%s,%s),%s)\"%(ax((0,0,0),(0,0,1),(1,0,0)),brep,ctx))\nac=a(\"APPLICATION_CONTEXT('automotive design')\")\na(\"APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,%s)\"%ac)\npr=a(\"PRODUCT('block','block','',(%s))\"%a(\"PRODUCT_CONTEXT('',%s,'mechanical')\"%ac))\npd=a(\"PRODUCT_DEFINITION('design','',%s,%s)\"%(a(\"PRODUCT_DEFINITION_FORMATION('','',%s)\"%pr),a(\"PRODUCT_DEFINITION_CONTEXT('part definition',%s,'design')\"%ac)))\npds=a(\"PRODUCT_DEFINITION_SHAPE('','',%s)\"%pd)\na(\"SHAPE_DEFINITION_REPRESENTATION(%s,%s)\"%(pds,absr))\nsa=a(\"SHAPE_ASPECT('hole','',%s,.T.)\"%pds)\na(\"GEOMETRIC_ITEM_SPECIFIC_USAGE('','',%s,%s,%s)\"%(sa,absr,hole))\nds=a(\"DIMENSIONAL_SIZE(%s,'diameter')\"%sa)\nmv=lambda v,n:a(\"( LENGTH_MEASURE_WITH_UNIT() MEASURE_REPRESENTATION_ITEM() MEASURE_WITH_UNIT(LENGTH_MEASURE(%s),%s) REPRESENTATION_ITEM('%s') )\"%(f(v),mm,n))\nsdr=a(\"SHAPE_DIMENSION_REPRESENTATION('',(%s),%s)\"%(mv(2*R,'nominal value'),ctx))\na(\"DIMENSIONAL_CHARACTERISTIC_REPRESENTATION(%s,%s)\"%(ds,sdr))\ntv=a(\"TOLERANCE_VALUE(%s,%s)\"%(mv(-0.1,'lower limit'),mv(0.1,'upper limit')))\na(\"PLUS_MINUS_TOLERANCE(%s,%s)\"%(tv,ds))\nhdr=\"ISO-10303-21;\\nHEADER;\\nFILE_DESCRIPTION((''),'2;1');\\nFILE_NAME('%s','2025-01-01T00:00:00',(''),(''),'','','');\\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));\\nENDSEC;\\nDATA;\\n\"%out\nopen(out,'w').write(hdr+''.join('#%d=%s;\\n'%(i+1,s) for i,s in enumerate(E))+\"ENDSEC;\\nEND-ISO-10303-21;\\n\")\nEOF\ncd ~/work/cad && python3 gen.py 40 20 10 5 revA.step && python3 gen.py 40 20 12 6 revB.step",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": true
+          },
+          {
+            "command": "python3 ~/.pickfit/mcp_probe.py --timeout 120 --call query_step --args '{\"file_path\":\"/home/sbx/work/cad/revA.step\",\"entities\":\"pmi\"}' -- cad-mcp-server",
+            "expected_signal": "",
+            "exit_code": 5,
+            "passed": false,
+            "observed_excerpt": "pickfit-mcp: {\"annotations\": {\"destructive\": 0, \"open_world\": 0, \"read_only\": 0}, \"call_error\": \"query_step\", \"count\": 4, \"era\": \"legacy\", \"exit\": 0, \"flags\": {}, \"launch\": [\"cad-mcp-server\"], \"noise\": 0, \"ok\": false, \"probe\": 1, \"protocol\": \"2025-11-25\", \"server\": \"cad-mcp-server\", \"tools\": [\"insp…",
+            "setup": [
+              {
+                "command": "mkdir -p ~/work/cad && cat > ~/work/cad/gen.py <<'EOF'\nimport sys\nL,W,H,R=[float(x) for x in sys.argv[1:5]]; out=sys.argv[5]\nE=[]\ndef a(s):\n    E.append(s); return '#%d'%len(E)\nf=lambda v:'%.6f'%v\nP=lambda p:a(\"CARTESIAN_POINT('',(%s))\"%','.join(f(c) for c in p))\nD=lambda d:a(\"DIRECTION('',(%s))\"%','.join(f(c) for c in d))\nmm=a(\"( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.) )\")\nrad=a(\"( NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.) )\")\nsr=a(\"( NAMED_UNIT(*) SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT() )\")\nunc=a(\"UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-07),%s,'distance_accuracy_value','')\"%mm)\nctx=a(\"( GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((%s)) GLOBAL_UNIT_ASSIGNED_CONTEXT((%s,%s,%s)) REPRESENTATION_CONTEXT('','') )\"%(unc,mm,rad,sr))\nV={}\ndef vx(p):\n    if p not in V: V[p]=a(\"VERTEX_POINT('',%s)\"%P(p))\n    return V[p]\nEG={}\ndef edge(p,q):\n    if (q,p) in EG: return a(\"ORIENTED_EDGE('',*,*,%s,.F.)\"%EG[(q,p)])\n    d=[q[i]-p[i] for i in range(3)]; n=sum(c*c for c in d)**.5\n    ln=a(\"LINE('',%s,%s)\"%(P(p),a(\"VECTOR('',%s,%s)\"%(D([c/n for c in d]),f(n)))))\n    EG[(p,q)]=a(\"EDGE_CURVE('',%s,%s,%s,.T.)\"%(vx(p),vx(q),ln))\n    return a(\"ORIENTED_EDGE('',*,*,%s,.T.)\"%EG[(p,q)])\ndef ax(o,z,x): return a(\"AXIS2_PLACEMENT_3D('',%s,%s,%s)\"%(P(o),D(z),D(x)))\ncx,cy=L/2,W/2\ndef circ(z):\n    v=vx((cx+R,cy,z)); c=a(\"CIRCLE('',%s,%s)\"%(ax((cx,cy,z),(0,0,1),(1,0,0)),f(R)))\n    return v,a(\"EDGE_CURVE('',%s,%s,%s,.T.)\"%(v,v,c))\nvb,cb=circ(0.0); vt,ct=circ(H)\noe=lambda e,s:a(\"ORIENTED_EDGE('',*,*,%s,%s)\"%(e,s))\nfaces=[]\ndef pface(pts,n,inner=None):\n    es=[edge(pts[i],pts[(i+1)%4]) for i in range(4)]\n    b=[a(\"FACE_OUTER_BOUND('',%s,.T.)\"%a(\"EDGE_LOOP('',(%s))\"%','.join(es)))]\n    if inner: b.append(a(\"FACE_BOUND('',%s,.T.)\"%a(\"EDGE_LOOP('',(%s))\"%inner)))\n    x=[pts[1][i]-pts[0][i] for i in range(3)]; m=sum(c*c for c in x)**.5\n    pl=a(\"PLANE('',%s)\"%ax(pts[0],n,[c/m for c in x]))\n    faces.append(a(\"ADVANCED_FACE('',(%s),%s,.T.)\"%(','.join(b),pl)))\nEOF",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cat >> ~/work/cad/gen.py <<'EOF'\npface([(0,0,0),(0,W,0),(L,W,0),(L,0,0)],(0,0,-1),oe(cb,'.T.'))\npface([(0,0,H),(L,0,H),(L,W,H),(0,W,H)],(0,0,1),oe(ct,'.F.'))\npface([(0,0,0),(L,0,0),(L,0,H),(0,0,H)],(0,-1,0))\npface([(0,W,0),(0,W,H),(L,W,H),(L,W,0)],(0,1,0))\npface([(0,0,0),(0,0,H),(0,W,H),(0,W,0)],(-1,0,0))\npface([(L,0,0),(L,W,0),(L,W,H),(L,0,H)],(1,0,0))\nsl=a(\"LINE('',%s,%s)\"%(P((cx+R,cy,0)),a(\"VECTOR('',%s,%s)\"%(D((0,0,1)),f(H)))))\nse=a(\"EDGE_CURVE('',%s,%s,%s,.T.)\"%(vb,vt,sl))\ncyl=a(\"CYLINDRICAL_SURFACE('',%s,%s)\"%(ax((cx,cy,0),(0,0,1),(1,0,0)),f(R)))\nlp=a(\"EDGE_LOOP('',(%s,%s,%s,%s))\"%(oe(cb,'.F.'),oe(se,'.T.'),oe(ct,'.T.'),oe(se,'.F.')))\nhole=a(\"ADVANCED_FACE('',(%s),%s,.F.)\"%(a(\"FACE_OUTER_BOUND('',%s,.T.)\"%lp),cyl)); faces.append(hole)\nbrep=a(\"MANIFOLD_SOLID_BREP('block',%s)\"%a(\"CLOSED_SHELL('',(%s))\"%','.join(faces)))\nabsr=a(\"ADVANCED_BREP_SHAPE_REPRESENTATION('',(%s,%s),%s)\"%(ax((0,0,0),(0,0,1),(1,0,0)),brep,ctx))\nac=a(\"APPLICATION_CONTEXT('automotive design')\")\na(\"APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,%s)\"%ac)\npr=a(\"PRODUCT('block','block','',(%s))\"%a(\"PRODUCT_CONTEXT('',%s,'mechanical')\"%ac))\npd=a(\"PRODUCT_DEFINITION('design','',%s,%s)\"%(a(\"PRODUCT_DEFINITION_FORMATION('','',%s)\"%pr),a(\"PRODUCT_DEFINITION_CONTEXT('part definition',%s,'design')\"%ac)))\npds=a(\"PRODUCT_DEFINITION_SHAPE('','',%s)\"%pd)\na(\"SHAPE_DEFINITION_REPRESENTATION(%s,%s)\"%(pds,absr))\nsa=a(\"SHAPE_ASPECT('hole','',%s,.T.)\"%pds)\na(\"GEOMETRIC_ITEM_SPECIFIC_USAGE('','',%s,%s,%s)\"%(sa,absr,hole))\nds=a(\"DIMENSIONAL_SIZE(%s,'diameter')\"%sa)\nmv=lambda v,n:a(\"( LENGTH_MEASURE_WITH_UNIT() MEASURE_REPRESENTATION_ITEM() MEASURE_WITH_UNIT(LENGTH_MEASURE(%s),%s) REPRESENTATION_ITEM('%s') )\"%(f(v),mm,n))\nsdr=a(\"SHAPE_DIMENSION_REPRESENTATION('',(%s),%s)\"%(mv(2*R,'nominal value'),ctx))\na(\"DIMENSIONAL_CHARACTERISTIC_REPRESENTATION(%s,%s)\"%(ds,sdr))\ntv=a(\"TOLERANCE_VALUE(%s,%s)\"%(mv(-0.1,'lower limit'),mv(0.1,'upper limit')))\na(\"PLUS_MINUS_TOLERANCE(%s,%s)\"%(tv,ds))\nhdr=\"ISO-10303-21;\\nHEADER;\\nFILE_DESCRIPTION((''),'2;1');\\nFILE_NAME('%s','2025-01-01T00:00:00',(''),(''),'','','');\\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));\\nENDSEC;\\nDATA;\\n\"%out\nopen(out,'w').write(hdr+''.join('#%d=%s;\\n'%(i+1,s) for i,s in enumerate(E))+\"ENDSEC;\\nEND-ISO-10303-21;\\n\")\nEOF\ncd ~/work/cad && python3 gen.py 40 20 10 5 revA.step && python3 gen.py 40 20 12 6 revB.step",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": null
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "Requirements: Node.js 24+",
-            "actually_needed": "works on Node v22.23.4; package.json engines allows >=22",
+            "readme_said": "Prerequisites: Node.js 24+ (Requirements section says Node.js 26+)",
+            "actually_needed": "The server ran fine on Node 22 in this box; the README also gives two different minimum versions",
             "kind": "readme_wrong"
           },
           {
-            "readme_said": "Tools table lists inspect, find_entities, measure, describe_pmi, diff",
-            "actually_needed": "server exposes inspect_step, query_step, diff_step, transact_step over stdio",
+            "readme_said": "Tools: inspect, find_entities, measure, describe_pmi, diff",
+            "actually_needed": "The published npm 0.3.2 has a different set of tools: inspect_step, query_step, diff_step, transact_step. There is no describe_pmi tool",
             "kind": "readme_wrong"
           },
           {
-            "readme_said": "launch via npx -y cad-mcp-server",
-            "actually_needed": "binary starts stdio server and waits on stdin; no --help/--version output",
+            "readme_said": "describe_pmi reports declared dimensions, geometric tolerances and datums",
+            "actually_needed": "In 0.3.2, query_step with entities=\"pmi\" throws not_implemented (dist/src/query/engine.js supports only faces and edges)",
+            "kind": "readme_wrong"
+          },
+          {
+            "readme_said": "point your assistant at a STEP file",
+            "actually_needed": "The package ships no sample STEP files, so a small generator script (commands 5 and 6) wrote a 40x20x10 block with a Ø10 through-hole and a ±0.1 diameter dimension, plus a revision B",
             "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshot shows successful MCP probe with initialize ok and handshake ok listing 4 tools.",
-          "model": "muse-spark-1.3"
+          "observed": "The MCP handshake succeeded and listed 4 tools, and both inspect_step and query_step calls returned text results with STEP data.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-cad-mcp-server-20261031-025952-9753/report.json",
+          "trace_path": "runs/verify/verify-cad-mcp-server-20261216-062201-36a0/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-cad-mcp-server-20261031-025952-9753/check-1-cmd5.judged.png"
+            "runs/verify/verify-cad-mcp-server-20261216-062201-36a0/check-1-cmd2.judged.png",
+            "runs/verify/verify-cad-mcp-server-20261216-062201-36a0/check-2-cmd7.judged.png",
+            "runs/verify/verify-cad-mcp-server-20261216-062201-36a0/check-3-cmd8.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "muse-spark-1.3",
-        "cost_usd": 0.081852,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.559843,
         "mcp": {
           "transport": "stdio",
           "launch": [
@@ -207,48 +294,60 @@
             "transact_step"
           ],
           "tool_count": 4,
-          "called_tool": null,
-          "offline": true
+          "called_tool": "inspect_step",
+          "offline": true,
+          "description_flags": [],
+          "tool_annotations": {
+            "read_only": 0,
+            "destructive": 0,
+            "open_world": 0
+          }
         },
         "features": [
           {
             "feature": "measure real CAD geometry from STEP files",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_attempted",
+            "status": "checked",
+            "smoke_tests": [
+              1
+            ],
+            "reason": null,
             "failure": null,
-            "note": "handshake passed but no tool call attempted before budget exhausted"
+            "note": null
           },
           {
             "feature": "inspect size, volume and hole diameters",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "not_attempted",
+            "reason": "not_shown",
             "failure": null,
-            "note": "handshake passed but no tool call attempted before budget exhausted"
+            "note": "its check passed, but the output does not show it: The output is truncated at the bounding box and query results, so no volume or hole diameter values are visible."
           },
           {
             "feature": "describe declared PMI dimensions and tolerances",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_attempted",
-            "failure": null,
-            "note": "handshake passed but no tool call attempted before budget exhausted"
+            "status": "test_failed",
+            "smoke_tests": [
+              4
+            ],
+            "reason": null,
+            "failure": "tool",
+            "note": "query_step entities=pmi errors: the source stubs it as not_implemented, and there is no describe_pmi tool in 0.3.2"
           },
           {
             "feature": "compare two STEP revisions for changes",
-            "status": "not_checked",
-            "smoke_tests": [],
-            "reason": "not_attempted",
+            "status": "checked",
+            "smoke_tests": [
+              3
+            ],
+            "reason": null,
             "failure": null,
-            "note": "handshake passed but no tool call attempted before budget exhausted"
+            "note": null
           }
         ]
       }
     ],
-    "last_passed_at": "2026-10-31T03:01:50.414805+08:00",
+    "last_passed_at": "2026-12-16T06:25:33.381554+08:00",
     "reverify_cycle_days": 30,
-    "reverify_due_at": "2026-11-30T03:01:50.414805+08:00"
+    "reverify_due_at": "2027-01-15T06:25:33.381554+08:00"
   },
   "mcp": {
     "transports": [
@@ -331,16 +430,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:25:33+08:00",
     "quality": {
-      "total": 80.3,
-      "raw_total": 80.3,
-      "confidence": 0.51,
+      "total": 74.2,
+      "raw_total": 74.2,
+      "confidence": 0.68,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": 0.7225,
+          "score": 0.6141,
           "weight": 20.0
         },
         "install_docs": {
@@ -364,7 +463,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": null,
+          "score": 0.6667,
           "weight": 20.0
         }
       },
@@ -391,8 +490,7 @@
     },
     "treasure": {
       "is_treasure": false,
-      "value": 62.23,
-      "blocked_by": "function_coverage"
+      "value": 57.51
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -863,5 +961,5 @@
     }
   ],
   "first_seen_at": "2026-10-31T00:18:19+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:25:33.384890+08:00"
 }

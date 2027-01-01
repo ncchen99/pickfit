@@ -96,24 +96,24 @@
     "macos": null,
     "linux": {
       "basis": "replayed",
-      "run_id": "verify-bach-20261101-163415-e501",
-      "method": "npm",
+      "run_id": "verify-bach-20261216-061832-648e",
+      "method": "source",
       "steps": [
         {
-          "command": "npm install -g ellmos-codecommander-mcp ellmos-filecommander-mcp 2>&1",
-          "purpose": "npm install -g ellmos-codecommander-mcp ellmos-filecommander-mcp"
+          "command": "git clone --depth 1 https://github.com/ellmos-ai/bach.git /tmp/bach 2>&1",
+          "purpose": "git clone the BACH repository to /tmp/bach"
         },
         {
-          "command": "git clone https://github.com/ellmos-ai/bach.git /tmp/bach 2>&1",
-          "purpose": "git clone https://github.com/ellmos-ai/bach.git /tmp/bach for python CLI"
+          "command": "npm install -g ellmos-codecommander-mcp ellmos-filecommander-mcp 2>&1",
+          "purpose": "npm install -g the companion MCP servers (README candidate 1)"
         }
       ],
       "manual_steps": [],
       "check": {
-        "command": "cd /tmp/bach && python bach.py --version 2>&1",
+        "command": "cd /tmp/bach && python3 bach.py --version",
         "expected_signal": "BACH v3.15.0"
       },
-      "first_task": "cd /tmp/bach && python bach.py --startup 2>&1"
+      "first_task": "cd /tmp/bach && python3 bach.py task list 2>&1"
     },
     "windows": null
   },
@@ -132,34 +132,34 @@
   "verification": {
     "level": "function",
     "unverified_reason": null,
-    "checked_at": "2026-11-01T16:36:28.116865+08:00",
+    "checked_at": "2026-12-16T06:22:02.101016+08:00",
     "runs": [
       {
-        "id": "verify-bach-20261101-163415-e501",
+        "id": "verify-bach-20261216-061832-648e",
         "level": "function",
         "unverified_reason": null,
         "os": "linux",
         "arch": "x86_64",
         "method": "sandbox",
         "runner": "modal-gvisor",
-        "image": "pickfit-sbx:f56cd5b7aa53",
-        "checked_at": "2026-11-01T16:36:28.116865+08:00",
-        "tool_version": "3.15.0",
-        "install_method": "npm",
+        "image": "pickfit-sbx:0fc69b8367dd",
+        "checked_at": "2026-12-16T06:22:02.101016+08:00",
+        "tool_version": "BACH v3.15.0",
+        "install_method": "source",
         "replayed": true,
         "steps": [
           {
-            "command": "npm install -g ellmos-codecommander-mcp ellmos-filecommander-mcp 2>&1",
-            "purpose": "npm install -g ellmos-codecommander-mcp ellmos-filecommander-mcp"
+            "command": "git clone --depth 1 https://github.com/ellmos-ai/bach.git /tmp/bach 2>&1",
+            "purpose": "git clone the BACH repository to /tmp/bach"
           },
           {
-            "command": "git clone https://github.com/ellmos-ai/bach.git /tmp/bach 2>&1",
-            "purpose": "git clone https://github.com/ellmos-ai/bach.git /tmp/bach for python CLI"
+            "command": "npm install -g ellmos-codecommander-mcp ellmos-filecommander-mcp 2>&1",
+            "purpose": "npm install -g the companion MCP servers (README candidate 1)"
           }
         ],
         "smoke_tests": [
           {
-            "command": "cd /tmp/bach && python bach.py --version 2>&1",
+            "command": "cd /tmp/bach && python3 bach.py --version",
             "expected_signal": "BACH v3.15.0",
             "exit_code": 0,
             "passed": true,
@@ -168,122 +168,109 @@
             "offline": true
           },
           {
-            "command": "cd /tmp/bach && python bach.py --help 2>&1",
-            "expected_signal": "BACH v3.15.0 - Registry-Based CLI",
+            "command": "cd /tmp/bach && python3 bach.py task add \"Analyze project structure\" --priority P1 --due 2030-01-15 2>&1 && python3 bach.py task add \"Tidy notes\" --priority P4 2>&1 && python3 bach.py task list 2>&1",
+            "expected_signal": "[1] P1 Analyze project structure",
             "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "BACH v3.15.0 - Registry-Based CLI",
-            "setup": [],
-            "offline": true
+            "passed": false,
+            "observed_excerpt": "[12] P4 Tidy notes →OLLAMA",
+            "setup": [
+              {
+                "command": "cd /tmp/bach && python3 bach.py --startup 2>&1",
+                "background": false,
+                "port": null
+              }
+            ],
+            "offline": null
           },
           {
-            "command": "cd /tmp/bach && python bach.py --startup 2>&1",
-            "expected_signal": "BACH SESSION STARTUP",
+            "command": "cd /tmp/bach && python3 bach.py task list 2>&1",
+            "expected_signal": "ROADMAP.md Review",
             "exit_code": 0,
             "passed": true,
-            "observed_excerpt": "BACH SESSION STARTUP",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "cd /tmp/bach && python bach.py task add \"Test prioritization task\" 2>&1",
-            "expected_signal": "Task 1 erstellt",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "[OK] Task 1 erstellt: Test prioritization task",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "cd /tmp/bach && python bach.py task list 2>&1",
-            "expected_signal": "Test prioritization task",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "[1] P3 Test prioritization task →OLLAMA",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "cd /tmp/bach && python bach.py agent list 2>&1",
-            "expected_signal": "VERFUEGBARE AGENTS",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "=== VERFUEGBARE AGENTS ===",
-            "setup": [],
-            "offline": true
-          },
-          {
-            "command": "cd /tmp/bach && python bach.py scheduler status 2>&1",
-            "expected_signal": "SCHEDULER STATUS",
-            "exit_code": 0,
-            "passed": true,
-            "observed_excerpt": "=== SCHEDULER STATUS ===",
-            "setup": [],
+            "observed_excerpt": "[4] P2 ROADMAP.md Review: Erledigte Tasks markieren, Prio →OLLAMA",
+            "setup": [
+              {
+                "command": "cd /tmp/bach && python3 bach.py --startup 2>&1",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd /tmp/bach && python3 bach.py task add \"Analyze project structure\" --priority P1 --due 2030-01-15 2>&1 && python3 bach.py task add \"Tidy notes\" --priority P4 2>&1 && python3 bach.py task list 2>&1",
+                "background": false,
+                "port": null
+              },
+              {
+                "command": "cd /tmp/bach && python3 bach.py --recurring check 2>&1",
+                "background": false,
+                "port": null
+              }
+            ],
             "offline": true
           }
         ],
         "pitfalls": [
           {
-            "readme_said": "npm install -g ellmos-codecommander-mcp installs binary ellmos-codecommander-mcp",
-            "actually_needed": "binaries are installed as ellmos-codecommander and ellmos-filecommander in ~/.local/bin (symlinks to dist/index.js)",
+            "readme_said": "pip install -e . (install dependencies and make `bach` CLI available)",
+            "actually_needed": "pip/uv install -e . fails: requirements.txt pins git+https://github.com/ellmos-ai/ellmos-chat.git, which asks for GitHub credentials. Running `python bach.py` straight from the clone works for the core CLI, with a warning that httpx is missing.",
             "kind": "readme_wrong"
           },
           {
-            "readme_said": "pip install -e . installs BACH",
-            "actually_needed": "pip install fails without GitHub auth for private deps (assistant-core etc. git+https clone error 128); however python bach.py --version/startup/task/agent/scheduler work directly after git clone without pip install",
-            "kind": "sandbox"
+            "readme_said": "python bach.py task add \"Analyze project structure\" (Quick Start)",
+            "actually_needed": "On a fresh clone, task add fails with 'unable to open database file' until `python bach.py --startup` has run once.",
+            "kind": "readme_wrong"
           },
           {
-            "readme_said": "ellmos-filecommander-mcp --help",
-            "actually_needed": "MCP servers are stdio JSON-RPC servers that block on start and print 'ellmos FileCommander MCP Server gestartet' instead of showing help",
+            "readme_said": "bach scheduler status / jobs for time-based automation",
+            "actually_needed": "A fresh install has no scheduler jobs defined. Time-based recurring tasks were shown with `bach --recurring check` instead.",
+            "kind": "note"
+          },
+          {
+            "readme_said": "bach agent start bueroassistent",
+            "actually_needed": "Starting an agent needs the Claude Code CLI (and an account). `agent doctor` reports that the Claude Code CLI was not found.",
             "kind": "note"
           }
         ],
         "blocking_error": null,
         "judge": {
           "verdict": "working",
-          "observed": "Screenshots show version string, full CLI help listing, and complete session startup ending in READY.",
-          "model": "muse-spark-1.3"
+          "observed": "Check 1 listed pending tasks including the ROADMAP.md Review entry, and check 2 printed the version BACH v3.15.0; both exited 0.",
+          "model": "claude-opus-5-5"
         },
         "evidence": {
-          "trace_path": "runs/verify/verify-bach-20261101-163415-e501/report.json",
+          "trace_path": "runs/verify/verify-bach-20261216-061832-648e/report.json",
           "log_path": null,
           "screenshot_paths": [
-            "runs/verify/verify-bach-20261101-163415-e501/check-1-cmd6.judged.png",
-            "runs/verify/verify-bach-20261101-163415-e501/check-2-cmd7.judged.png",
-            "runs/verify/verify-bach-20261101-163415-e501/check-3-cmd8.judged.png"
+            "runs/verify/verify-bach-20261216-061832-648e/check-1-cmd15.judged.png",
+            "runs/verify/verify-bach-20261216-061832-648e/check-2-cmd4.judged.png"
           ],
           "evidence_url": null
         },
-        "actor_model": "meta-models/muse-spark-open-1026",
-        "cost_usd": 0.073886,
+        "actor_model": "claude-opus-5-5",
+        "cost_usd": 0.558007,
         "features": [
           {
             "feature": "work autonomously, learn and self-organize",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "not_shown",
+            "reason": "needs_account",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Startup prints status lists but shows no autonomous action, learning, or self-organization done."
+            "note": "Working autonomously needs an LLM agent backend (Claude Code CLI with an account). Only the lesson store was shown: one lesson saved and found by search."
           },
           {
             "feature": "manage tasks with prioritization and deadlines",
-            "status": "checked",
-            "smoke_tests": [
-              3,
-              4
-            ],
-            "reason": null,
+            "status": "not_checked",
+            "smoke_tests": [],
+            "reason": "other",
             "failure": null,
-            "note": null
+            "note": "its check passed in the agent's box but did not pass again in a fresh box; the fresh box showed: [12] P4 Tidy notes →OLLAMA"
           },
           {
             "feature": "orchestrate complex tasks with expert agents",
             "status": "not_checked",
             "smoke_tests": [],
-            "reason": "not_shown",
+            "reason": "needs_account",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Agent list only lists stopped agents without orchestrating any complex task."
+            "note": "Boss and expert agents are listed, but agent doctor says the agent cannot start because the Claude Code CLI is missing."
           },
           {
             "feature": "automate time-based jobs and workflows",
@@ -291,14 +278,14 @@
             "smoke_tests": [],
             "reason": "not_shown",
             "failure": null,
-            "note": "its check passed, but the output does not show it: Scheduler status shows STOPPED with 0 total and 0 active jobs."
+            "note": "its check passed, but the output does not show it: The output only lists pending tasks, so no time-based job is shown being scheduled or run automatically."
           }
         ]
       }
     ],
-    "last_passed_at": "2026-11-01T16:36:28.116865+08:00",
+    "last_passed_at": "2026-12-16T06:22:02.101016+08:00",
     "reverify_cycle_days": 90,
-    "reverify_due_at": "2027-01-30T16:36:28.116865+08:00"
+    "reverify_due_at": "2027-03-16T06:22:02.101016+08:00"
   },
   "security": {
     "version": "sec.v2",
@@ -386,16 +373,16 @@
   },
   "scores": {
     "formula_version": "b3.v8",
-    "computed_at": "2026-11-22T23:02:15+08:00",
+    "computed_at": "2026-12-16T06:22:02+08:00",
     "quality": {
-      "total": 80.6,
-      "raw_total": 80.6,
-      "confidence": 0.68,
+      "total": 69.9,
+      "raw_total": 69.9,
+      "confidence": 0.51,
       "cap": null,
       "cap_reason": null,
       "components": {
         "sandbox_verification": {
-          "score": 0.85,
+          "score": 0.7225,
           "weight": 20.0
         },
         "install_docs": {
@@ -419,7 +406,7 @@
           "weight": 10.0
         },
         "feature_results": {
-          "score": 1.0,
+          "score": null,
           "weight": 20.0
         }
       },
@@ -445,8 +432,9 @@
       "packages": []
     },
     "treasure": {
-      "is_treasure": true,
-      "value": 58.52
+      "is_treasure": false,
+      "value": 50.75,
+      "blocked_by": "function_coverage"
     },
     "docs_rubric": {
       "model": "muse-spark-1.3",
@@ -853,5 +841,5 @@
     }
   ],
   "first_seen_at": "2026-10-30T23:40:55+08:00",
-  "updated_at": "2026-11-22T23:02:15+08:00"
+  "updated_at": "2026-12-16T06:22:02.104906+08:00"
 }
